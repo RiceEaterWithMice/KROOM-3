@@ -44,6 +44,14 @@ class idImage;
 class idCinematic;
 class idUserInterface;
 
+// HUMANHEAD tmj: type of subview that this surface represents
+typedef enum
+{
+	SC_MIRROR,
+	SC_PORTAL,
+	SC_PORTAL_SKYBOX,
+} subviewClass_t;
+
 // moved from image.h for default parm
 typedef enum
 {
@@ -110,7 +118,8 @@ typedef enum
 	OP_TYPE_NE,
 	OP_TYPE_AND,
 	OP_TYPE_OR,
-	OP_TYPE_SOUND
+	OP_TYPE_SOUND,
+	OP_TYPE_FRAGMENTPROGRAMS	// HUMANHEAD CJR: 1 when the material has a usable program stage
 } expOpType_t;
 
 typedef enum
@@ -138,6 +147,8 @@ typedef enum
 	EXP_REG_GLOBAL5,
 	EXP_REG_GLOBAL6,
 	EXP_REG_GLOBAL7,
+
+	EXP_REG_DISTANCE,	// HUMANHEAD CJR: view distance, mirrors shaderParms[SHADERPARM_DISTANCE]
 
 	EXP_REG_NUM_PREDEFINED
 } expRegister_t;
@@ -199,13 +210,17 @@ typedef enum
 } stageVertexColor_t;
 
 static const int	MAX_FRAGMENT_IMAGES = 8;
-static const int	MAX_VERTEX_PARMS = 4;
+static const int	MAX_VERTEX_PARMS = 8;		// HUMANHEAD: was 4, bound to RENDERPARM_USER0..7
+static const int	MAX_FRAGMENT_PARMS = 8;		// HUMANHEAD: bound to RENDERPARM_USER8..15
 
 typedef struct
 {
 	int					vertexProgram;
 	int					numVertexParms;
 	int					vertexParms[MAX_VERTEX_PARMS][4];	// evaluated register indexes
+
+	int					numFragmentParms;					// HUMANHEAD
+	int					fragmentParms[MAX_FRAGMENT_PARMS][4];	// evaluated register indexes
 
 	int					fragmentProgram;
 	int					glslProgram;
@@ -241,6 +256,17 @@ typedef struct
 	float				depthBlendRange;	// world units, 0 = use the surface's softParticleRange
 
 	newShaderStage_t*	newStage;			// vertex / fragment program based stage
+
+	// HUMANHEAD: per view type stage visibility
+	bool				isGlow;				// CJR: glow overlay, skipped with r_skipGlowOverlay
+	bool				isScopeView;		// CJR: only drawn in the scope view
+	bool				isNotScopeView;		// CJR: not drawn in the scope view
+	bool				isShuttleView;		// pdm: only drawn in the shuttle view
+	bool				isSpiritWalk;		// CJR: only drawn while spiritwalking
+	bool				isNotSpiritWalk;	// CJR: not drawn while spiritwalking
+	float				specularExponent;	// bjk: specularEXP <exponent> <brightness>, 0 = engine default
+	float				specularBrightness;
+	// HUMANHEAD END
 } shaderStage_t;
 
 typedef enum
@@ -285,8 +311,8 @@ const int MAX_SHADER_STAGES			= 256;
 
 const int MAX_TEXGEN_REGISTERS		= 4;
 
-const int MAX_ENTITY_SHADER_PARMS	= 12;
-const int MAX_GLOBAL_SHADER_PARMS	= 12;	// ? this looks like it should only be 8
+const int MAX_ENTITY_SHADER_PARMS	= 13;	// HUMANHEAD pdm: increased from 12 (SHADERPARM_DISTANCE)
+const int MAX_GLOBAL_SHADER_PARMS	= 13;	// HUMANHEAD pdm: increased from 12 (see also: MAX_ENTITY_SHADER_PARMS)	// ? this looks like it should only be 8
 
 // material flags
 typedef enum
@@ -304,7 +330,13 @@ typedef enum
 	MF_LOD2						= BIT( 8 ),	 // motorsep 11-24-2014; material flag for LOD2 iteration
 	MF_LOD3						= BIT( 9 ),	 // motorsep 11-24-2014; material flag for LOD3 iteration
 	MF_LOD4						= BIT( 10 ), // motorsep 11-24-2014; material flag for LOD4 iteration
-	MF_LOD_PERSISTENT			= BIT( 11 )	 // motorsep 11-24-2014; material flag for persistent LOD iteration
+	MF_LOD_PERSISTENT			= BIT( 11 ),	 // motorsep 11-24-2014; material flag for persistent LOD iteration
+	// HUMANHEAD: Prey used bits 7-10, moved past the BFG LOD flags
+	MF_USESDISTANCE				= BIT( 12 ),	// pdm: distance optimization, material reads the distance register
+	MF_LIGHT_WHOLE_MESH			= BIT( 13 ),	// bjk: dont cull tris with light bounds
+	MF_SKIPCLIP					= BIT( 14 ),	// rww: surfaces using alpha coverage that do not want collision anyway
+	MF_UNLIT					= BIT( 15 )		// receive no lighting
+	// HUMANHEAD END
 } materialFlags_t;
 
 // contents flags, NOTE: make sure to keep the defines in doom_defs.script up to date with these!
@@ -327,15 +359,34 @@ typedef enum
 	CONTENTS_AAS_OBSTACLE		= BIT( 14 ),	// used to compile an obstacle into AAS that can be enabled/disabled
 	CONTENTS_FLASHLIGHT_TRIGGER	= BIT( 15 ),	// used for triggers that are activated by the flashlight
 
+	// HUMANHEAD CJR: Prey content flags. KROOM-3 uses the Prey bit layout engine wide, so
+	// AREAPORTAL / NOCSG moved from bits 20 / 21 to 18 / 19 (utility only, never stored in
+	// scripts or map files; .bcm collision caches are versioned).
+	CONTENTS_FORCEFIELD			= BIT( 16 ),	// forcefield matter, only passable in spirit mode
+	CONTENTS_SPIRITBRIDGE		= BIT( 17 ),	// cjr - Collidable only by spiritwalking players
+
 	// contents used by utils
-	CONTENTS_AREAPORTAL			= BIT( 20 ),	// portal separating renderer areas
-	CONTENTS_NOCSG				= BIT( 21 ),	// don't cut this brush with CSG operations in the editor
+	CONTENTS_AREAPORTAL			= BIT( 18 ),	// portal separating renderer areas
+	CONTENTS_NOCSG				= BIT( 19 ),	// don't cut this brush with CSG operations in the editor
+
+	CONTENTS_BLOCK_RADIUSDAMAGE = BIT( 20 ),	// aob - used by objects like forcefields and chaff
+	CONTENTS_SHOOTABLE			= BIT( 21 ),	// pdm - bullets collide with but not player or monsters
+	CONTENTS_DEATHVOLUME		= BIT( 22 ),	// AOB: used by death zones so the player can do a simple contents check
+	CONTENTS_VEHICLECLIP		= BIT( 23 ),	// PDM: used to clip off vehicle movement
+	CONTENTS_OWNER_TO_OWNER		= BIT( 24 ),	// bjk: used to disable owner to owner rejection for collision
+	CONTENTS_GAME_PORTAL		= BIT( 25 ),	// cjr: used for clipping against game portals (glow portals, etc)
+	CONTENTS_SHOOTABLEBYARROW	= BIT( 26 ),	// pdm: solid to spirit arrows specifically as opposed to other projectiles
+	CONTENTS_HUNTERCLIP			= BIT( 27 ),	// pdm: solid to hunters, but not hunters in vehicles
+	// HUMANHEAD END
 
 	CONTENTS_REMOVE_UTIL		= ~( CONTENTS_AREAPORTAL | CONTENTS_NOCSG )
 } contentsFlags_t;
 
 // surface types
-const int NUM_SURFACE_BITS		= 4;
+// HUMANHEAD / KROOM-3: widened from 4 to 5 bits so the Doom 3 types and the Prey types coexist
+// (Prey needs 16 types, D3 uses ricochet + surftype10..15). The D3 values are unchanged, Prey
+// types follow at 16+, each game maps the values to names through its own table.
+const int NUM_SURFACE_BITS		= 5;
 const int MAX_SURFACE_TYPES		= 1 << NUM_SURFACE_BITS;
 
 typedef enum
@@ -355,7 +406,17 @@ typedef enum
 	SURFTYPE_12,
 	SURFTYPE_13,
 	SURFTYPE_14,
-	SURFTYPE_15
+	SURFTYPE_15,
+	// HUMANHEAD matter types
+	SURFTYPE_TILE,
+	SURFTYPE_WALLWALK,
+	SURFTYPE_ALTMETAL,
+	SURFTYPE_FORCEFIELD,
+	SURFTYPE_PIPE,
+	SURFTYPE_SPIRIT,
+	SURFTYPE_CHAFF,
+	// HUMANHEAD END
+	NUM_SURFACE_TYPES
 } surfTypes_t;
 
 // surface flags
@@ -365,18 +426,19 @@ typedef enum
 	SURF_TYPE_BIT1				= BIT( 1 ),	// "
 	SURF_TYPE_BIT2				= BIT( 2 ),	// "
 	SURF_TYPE_BIT3				= BIT( 3 ),	// "
+	SURF_TYPE_BIT4				= BIT( 4 ),	// "
 	SURF_TYPE_MASK				= ( 1 << NUM_SURFACE_BITS ) - 1,
 
-	SURF_NODAMAGE				= BIT( 4 ),	// never give falling damage
-	SURF_SLICK					= BIT( 5 ),	// effects game physics
-	SURF_COLLISION				= BIT( 6 ),	// collision surface
-	SURF_LADDER					= BIT( 7 ),	// player can climb up this surface
-	SURF_NOIMPACT				= BIT( 8 ),	// don't make missile explosions
-	SURF_NOSTEPS				= BIT( 9 ),	// no footstep sounds
-	SURF_DISCRETE				= BIT( 10 ),	// not clipped or merged by utilities
-	SURF_NOFRAGMENT				= BIT( 11 ),	// dmap won't cut surface at each bsp boundary
-	SURF_NULLNORMAL				= BIT( 12 ),	// renderbump will draw this surface as 0x80 0x80 0x80, which won't collect light from any angle
-	SURF_OCCLUSION				= BIT( 13 ),	// RB: occluder surface
+	SURF_NODAMAGE				= BIT( 5 ),	// never give falling damage
+	SURF_SLICK					= BIT( 6 ),	// effects game physics
+	SURF_COLLISION				= BIT( 7 ),	// collision surface
+	SURF_LADDER					= BIT( 8 ),	// player can climb up this surface
+	SURF_NOIMPACT				= BIT( 9 ),	// don't make missile explosions
+	SURF_NOSTEPS				= BIT( 10 ),	// no footstep sounds
+	SURF_DISCRETE				= BIT( 11 ),	// not clipped or merged by utilities
+	SURF_NOFRAGMENT				= BIT( 12 ),	// dmap won't cut surface at each bsp boundary
+	SURF_NULLNORMAL				= BIT( 13 ),	// renderbump will draw this surface as 0x80 0x80 0x80, which won't collect light from any angle
+	SURF_OCCLUSION				= BIT( 14 ),	// RB: occluder surface
 } surfaceFlags_t;
 
 class idSoundEmitter;
@@ -465,6 +527,18 @@ public:
 		return hasSubview;
 	}
 
+	// HUMANHEAD tmj: returns how the subview should be rendered (i.e. mirror/portal/skybox)
+	subviewClass_t		GetSubviewClass() const
+	{
+		return subviewClass;
+	}
+
+	// HUMANHEAD CJR: expression register holding the direct render portal cull distance, -1 = none
+	int					GetDirectPortalDistance() const
+	{
+		return directPortalDistance;
+	}
+
 	// returns true if the material will generate shadows, not making a
 	// distinction between global and no-self shadows
 	bool				SurfaceCastsShadow() const
@@ -484,7 +558,7 @@ public:
 	// stages, and don't interact with lights at all
 	bool				ReceivesLighting() const
 	{
-		return numAmbientStages != numStages;
+		return ( numAmbientStages != numStages ) && ( materialFlags & MF_UNLIT ) == 0;	// HUMANHEAD: MF_UNLIT
 	}
 
 	// returns true if the material should generate interactions on sides facing away
@@ -842,6 +916,7 @@ private:
 	void				ParseDepthBlendMode( idLexer& src, shaderStage_t* stage );
 	void				ParseVertexParm( idLexer& src, newShaderStage_t* newStage );
 	void				ParseVertexParm2( idLexer& src, newShaderStage_t* newStage );
+	void				ParseFragmentParm( idLexer& src, newShaderStage_t* newStage );	// HUMANHEAD
 	void				ParseFragmentMap( idLexer& src, newShaderStage_t* newStage );
 	void				ParseStage( idLexer& src, const textureRepeat_t trpDefault = TR_REPEAT );
 	void				ParseDeform( idLexer& src );
@@ -921,6 +996,9 @@ private:
 	int					numAmbientStages;
 
 	shaderStage_t* 		stages;
+
+	subviewClass_t		subviewClass;			// HUMANHEAD tmj: type of subview this surface points to
+	int					directPortalDistance;	// HUMANHEAD CJR: register with the distance at which direct render portals are drawn
 
 	struct mtrParsingData_s*	pd;			// only used during parsing
 

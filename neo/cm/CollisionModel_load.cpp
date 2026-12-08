@@ -3282,6 +3282,12 @@ void idCollisionModelManagerLocal::ConvertPatch( cm_model_t* model, const idMapP
 		return;
 	}
 
+	// HUMANHEAD PCF rww 05/11/06: alpha coverage surfaces can opt out of collision explicitly
+	if( material->TestMaterialFlag( MF_SKIPCLIP ) )
+	{
+		return;
+	}
+
 	// copy the patch
 	cp = new( TAG_COLLISION ) idSurface_Patch( *patch );
 

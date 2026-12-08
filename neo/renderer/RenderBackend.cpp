@@ -3674,6 +3674,17 @@ int idRenderBackend::DrawShaderPasses( const drawSurf_t* const* const drawSurfs,
 					SetVertexParm( ( renderParm_t )( RENDERPARM_USER0 + j ), parm );
 				}
 
+				// HUMANHEAD: fragmentParms follow the vertexParms
+				for( int j = 0; j < newStage->numFragmentParms; j++ )
+				{
+					float parm[4];
+					parm[0] = regs[ newStage->fragmentParms[j][0] ];
+					parm[1] = regs[ newStage->fragmentParms[j][1] ];
+					parm[2] = regs[ newStage->fragmentParms[j][2] ];
+					parm[3] = regs[ newStage->fragmentParms[j][3] ];
+					SetFragmentParm( ( renderParm_t )( RENDERPARM_USER0 + MAX_VERTEX_PARMS + j ), parm );
+				}
+
 				// set rpEnableSkinning if the shader has optional support for skinning
 				if( surf->jointCache && renderProgManager.ShaderHasOptionalSkinning() )
 				{

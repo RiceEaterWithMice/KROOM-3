@@ -308,6 +308,11 @@ static const char* GLSLParmNames[RENDERPARM_TOTAL] =
 	"rpUser8",
 	"rpUser9",
 	"rpUser10",
+	"rpUser11",
+	"rpUser12",
+	"rpUser13",
+	"rpUser14",
+	"rpUser15",
 
 	"rpSoftParticleViewport",
 	"rpSoftParticleParms"

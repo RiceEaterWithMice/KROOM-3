@@ -74,7 +74,11 @@ idGame* 					game = &gameLocal;	// statically pointed at an idGameLocal
 const char* idGameLocal::sufaceTypeNames[ MAX_SURFACE_TYPES ] =
 {
 	"none",	"metal", "stone", "flesh", "wood", "cardboard", "liquid", "glass", "plastic",
-	"ricochet", "surftype10", "surftype11", "surftype12", "surftype13", "surftype14", "surftype15"
+	"ricochet", "surftype10", "surftype11", "surftype12", "surftype13", "surftype14", "surftype15",
+	// HUMANHEAD matter types (engine surfTypes_t 16..22), then unused slots
+	"tile", "wallwalk", "altmetal", "forcefield", "pipe", "spirit", "chaff",
+	"surftype23", "surftype24", "surftype25", "surftype26", "surftype27", "surftype28", "surftype29",
+	"surftype30", "surftype31"
 };
 
 idCVar net_usercmd_timing_debug( "net_usercmd_timing_debug", "0", CVAR_BOOL, "Print messages about usercmd timing." );

@@ -195,6 +195,12 @@ enum renderParm_t
 	RENDERPARM_USER8,
 	RENDERPARM_USER9,
 	RENDERPARM_USER10,
+	// HUMANHEAD: Prey materials use up to 8 vertexParms (USER0..7) + 8 fragmentParms (USER8..15)
+	RENDERPARM_USER11,
+	RENDERPARM_USER12,
+	RENDERPARM_USER13,
+	RENDERPARM_USER14,
+	RENDERPARM_USER15,
 
 	RENDERPARM_SOFTPARTICLE_VIEWPORT,	// xy = viewport origin in pixels, zw = 1 / viewport size
 	RENDERPARM_SOFTPARTICLE_PARMS,		// x = fade range in world units, y = depthBlendMode_t

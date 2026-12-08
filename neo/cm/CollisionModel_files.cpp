@@ -43,6 +43,9 @@ If you have questions concerning this license or the applicable additional terms
 #define CM_BINARYFILE_EXT	"bcm"
 #define CM_FILEID			"CM"
 #define CM_FILEVERSION		"1.00"
+// binary generated/*.bcm caches store raw contents bits; bumped when the Prey contents layout
+// (CONTENTS_AREAPORTAL / NOCSG moved to bits 18 / 19) was adopted so stale caches get rebuilt
+#define CM_BINARY_FILEVERSION	"1.00-prey1"
 
 /*
 ===============================================================================
@@ -638,7 +641,7 @@ bool idCollisionModelManagerLocal::LoadCollisionModelFile( const char* name, uns
 		idStrStatic< 32 > fileVersion;
 		file->ReadString( fileID );
 		file->ReadString( fileVersion );
-		if( fileID == CM_FILEID && fileVersion == CM_FILEVERSION && crc == mapFileCRC && numEntries > 0 )
+		if( fileID == CM_FILEID && fileVersion == CM_BINARY_FILEVERSION && crc == mapFileCRC && numEntries > 0 )
 		{
 			loaded = true; // DG: moved this up here to prevent segfaults, see below
 			for( int i = 0; i < numEntries; i++ )
@@ -678,7 +681,7 @@ bool idCollisionModelManagerLocal::LoadCollisionModelFile( const char* name, uns
 			outputFile->WriteString( mapName );
 			outputFile->WriteBig( mapFileCRC );
 			outputFile->WriteString( CM_FILEID );
-			outputFile->WriteString( CM_FILEVERSION );
+			outputFile->WriteString( CM_BINARY_FILEVERSION );
 		}
 
 		if( !src->ExpectTokenString( CM_FILEID ) )

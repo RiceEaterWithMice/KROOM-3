@@ -507,6 +507,10 @@ public:
 	bool			GetModelBounds( cmHandle_t model, idBounds& bounds ) const;
 	// all contents flags of brushes and polygons ored together
 	bool			GetModelContents( cmHandle_t model, int& contents ) const;
+	const char*		ContentsName( const int contents ) const
+	{
+		return StringFromContents( contents );	// HUMANHEAD
+	}
 	// get the vertex of a model
 	bool			GetModelVertex( cmHandle_t model, int vertexNum, idVec3& vertex ) const;
 	// get the edge of a model

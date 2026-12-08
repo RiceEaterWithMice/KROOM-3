@@ -57,6 +57,13 @@ const int SHADERPARM_ALPHA			= 3;
 const int SHADERPARM_TIMESCALE		= 3;
 const int SHADERPARM_TIMEOFFSET		= 4;
 const int SHADERPARM_DIVERSITY		= 5;	// random between 0.0 and 1.0 for some effects (muzzle flashes, etc)
+// HUMANHEAD pdm
+const int SHADERPARM_MISC				= 6;	// aob
+const int SHADERPARM_ANY_DEFORM			= 9;	// Model deformation
+const int SHADERPARM_ANY_DEFORM_PARM1	= 10;	// Model deformation parameter1
+const int SHADERPARM_ANY_DEFORM_PARM2	= 11;	// Model deformation parameter2
+const int SHADERPARM_DISTANCE			= 12;	// CJR -- distance shader parm index, filled by the renderer
+// HUMANHEAD END
 const int SHADERPARM_MODE			= 7;	// for selecting which shader passes to enable
 const int SHADERPARM_TIME_OF_DEATH	= 7;	// for the monster skin-burn-away effect enable and time offset
 

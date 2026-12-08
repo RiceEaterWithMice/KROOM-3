@@ -110,6 +110,8 @@ void idMaterial::CommonInit()
 	ambientLight = false;
 	noFog = false;
 	hasSubview = false;
+	subviewClass = SC_MIRROR;			// HUMANHEAD tmj
+	directPortalDistance = -1;			// HUMANHEAD CJR
 	allowOverlays = true;
 	unsmoothedTangents = false;
 	gui = NULL;
@@ -351,6 +353,28 @@ static infoParm_t	infoParms[] =
 	{"glass",		0,	SURFTYPE_GLASS,		0 },	// glass
 	{"plastic",		0,	SURFTYPE_PLASTIC,	0 },	// plastic
 	{"ricochet",	0,	SURFTYPE_RICOCHET,	0 },	// behaves like metal but causes a ricochet sound
+
+	// HUMANHEAD: Prey contents and matter types
+	{"tile",					0,	SURFTYPE_TILE,			0 },
+	{"wallwalk",				0,	SURFTYPE_WALLWALK,		0 },
+	{"forcefield",				0,	SURFTYPE_FORCEFIELD,	CONTENTS_FORCEFIELD },
+	{"forcefield_nobullets",	1,	SURFTYPE_FORCEFIELD,	CONTENTS_FORCEFIELD },
+	{"pipe",					0,	SURFTYPE_PIPE,			0 },
+	{"spirit",					0,	SURFTYPE_SPIRIT,		0 },
+	{"chaff",					0,	SURFTYPE_CHAFF,			0 },
+	{"vehicleclip",				0,	0,						CONTENTS_VEHICLECLIP },
+	{"hunterClip",				0,	0,						CONTENTS_HUNTERCLIP },
+	{"matter_metal",			0,	SURFTYPE_METAL,			0 },
+	{"matter_altmetal",			0,	SURFTYPE_ALTMETAL,		0 },
+	{"matter_wood",				0,	SURFTYPE_WOOD,			0 },
+	{"matter_cardboard",		0,	SURFTYPE_CARDBOARD,		0 },
+	{"matter_tile",				0,	SURFTYPE_TILE,			0 },
+	{"matter_stone",			0,	SURFTYPE_STONE,			0 },
+	{"matter_flesh",			0,	SURFTYPE_FLESH,			0 },
+	{"matter_glass",			0,	SURFTYPE_GLASS,			0 },
+	{"matter_pipe",				0,	SURFTYPE_PIPE,			0 },
+	{"glass_macro",				0,	SURFTYPE_GLASS,			0 },
+	// HUMANHEAD END
 
 	// unassigned surface types
 	{"surftype10",	0,	SURFTYPE_10,	0 },
@@ -656,6 +680,13 @@ int idMaterial::ParseTerm( idLexer& src )
 		pd->registersAreConstant = false;
 		return EXP_REG_TIME;
 	}
+	// HUMANHEAD CJR: view distance register
+	if( !token.Icmp( "distance" ) )
+	{
+		pd->registersAreConstant = false;
+		SetMaterialFlag( MF_USESDISTANCE );
+		return EXP_REG_DISTANCE;
+	}
 	if( !token.Icmp( "parm0" ) )
 	{
 		pd->registersAreConstant = false;
@@ -758,7 +789,11 @@ int idMaterial::ParseTerm( idLexer& src )
 	}
 	if( !token.Icmp( "fragmentPrograms" ) )
 	{
-		return 1.0f;
+		// HUMANHEAD CJR: evaluated per material, 1 only when a program stage actually resolved,
+		// so Prey materials fall back to their non-program stages when an ARB program has no
+		// renderprog equivalent
+		pd->registersAreConstant = false;
+		return EmitOp( 0, 0, OP_TYPE_FRAGMENTPROGRAMS );
 	}
 
 	if( !token.Icmp( "sound" ) )
@@ -919,6 +954,16 @@ void idMaterial::ClearStage( shaderStage_t* ss )
 {
 	ss->drawStateBits = 0;
 	ss->depthBlendMode = DBM_UNDEFINED;
+	// HUMANHEAD
+	ss->isGlow = false;
+	ss->isScopeView = false;
+	ss->isNotScopeView = false;
+	ss->isShuttleView = false;
+	ss->isSpiritWalk = false;
+	ss->isNotSpiritWalk = false;
+	ss->specularExponent = 0.0f;
+	ss->specularBrightness = 1.0f;
+	// HUMANHEAD END
 	ss->depthBlendRange = 0.0f;
 	ss->conditionRegister = GetExpressionConstant( 1 );
 	ss->color.registers[0] =
@@ -1121,6 +1166,12 @@ void idMaterial::ParseBlend( idLexer& src, shaderStage_t* stage )
 		stage->lighting = SL_SPECULAR;
 		return;
 	}
+	// HUMANHEAD CJR: "blend shader" is additive, no destination blend follows
+	if( !token.Icmp( "shader" ) )
+	{
+		stage->drawStateBits = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE;
+		return;
+	}
 
 	srcBlend = NameToSrcBlendMode( token );
 
@@ -1191,6 +1242,63 @@ void idMaterial::ParseVertexParm( idLexer& src, newShaderStage_t* newStage )
 	}
 
 	newStage->vertexParms[parm][3] = ParseExpression( src );
+}
+
+/*
+================
+idMaterial::ParseFragmentParm
+
+HUMANHEAD: same syntax as vertexParm, bound to RENDERPARM_USER8 + n
+================
+*/
+void idMaterial::ParseFragmentParm( idLexer& src, newShaderStage_t* newStage )
+{
+	idToken				token;
+
+	src.ReadTokenOnLine( &token );
+	int	parm = token.GetIntValue();
+	if( !token.IsNumeric() || parm < 0 || parm >= MAX_FRAGMENT_PARMS )
+	{
+		common->Warning( "bad fragmentParm number\n" );
+		SetMaterialFlag( MF_DEFAULTED );
+		return;
+	}
+	if( parm >= newStage->numFragmentParms )
+	{
+		newStage->numFragmentParms = parm + 1;
+	}
+
+	newStage->fragmentParms[parm][0] = ParseExpression( src );
+
+	src.ReadTokenOnLine( &token );
+	if( !token[0] || token.Icmp( "," ) )
+	{
+		newStage->fragmentParms[parm][1] =
+			newStage->fragmentParms[parm][2] =
+				newStage->fragmentParms[parm][3] = newStage->fragmentParms[parm][0];
+		return;
+	}
+
+	newStage->fragmentParms[parm][1] = ParseExpression( src );
+
+	src.ReadTokenOnLine( &token );
+	if( !token[0] || token.Icmp( "," ) )
+	{
+		newStage->fragmentParms[parm][2] = GetExpressionConstant( 0 );
+		newStage->fragmentParms[parm][3] = GetExpressionConstant( 1 );
+		return;
+	}
+
+	newStage->fragmentParms[parm][2] = ParseExpression( src );
+
+	src.ReadTokenOnLine( &token );
+	if( !token[0] || token.Icmp( "," ) )
+	{
+		newStage->fragmentParms[parm][3] = GetExpressionConstant( 1 );
+		return;
+	}
+
+	newStage->fragmentParms[parm][3] = ParseExpression( src );
 }
 
 /*
@@ -1825,6 +1933,79 @@ void idMaterial::ParseStage( idLexer& src, const textureRepeat_t trpDefault )
 			ParseDepthBlendMode( src, ss );
 			continue;
 		}
+
+		// HUMANHEAD: Prey stage keywords
+		if( !token.Icmp( "glowStage" ) )
+		{
+			ss->isGlow = true;
+			continue;
+		}
+		if( !token.Icmp( "specularEXP" ) )
+		{
+			// specularEXP <exponent> [<brightness>]
+			ss->specularExponent = src.ParseFloat();
+			idToken next;
+			if( src.ReadTokenOnLine( &next ) )
+			{
+				if( next.IsNumeric() )
+				{
+					ss->specularBrightness = next.GetFloatValue();
+				}
+				else
+				{
+					src.UnreadToken( &next );
+				}
+			}
+			continue;
+		}
+		if( !token.Icmp( "fragmentParm" ) )
+		{
+			ParseFragmentParm( src, &newStage );
+			continue;
+		}
+		if( !token.Icmp( "scopeView" ) )
+		{
+			ss->isScopeView = true;
+			ss->isNotScopeView = false;
+			continue;
+		}
+		if( !token.Icmp( "notScopeView" ) )
+		{
+			ss->isNotScopeView = true;
+			ss->isScopeView = false;
+			continue;
+		}
+		if( !token.Icmp( "shuttleView" ) )
+		{
+			ss->isShuttleView = true;
+			continue;
+		}
+		if( !token.Icmp( "spiritWalk" ) )
+		{
+			ss->isSpiritWalk = true;
+			ss->isNotSpiritWalk = false;
+			continue;
+		}
+		if( !token.Icmp( "notSpiritWalk" ) )
+		{
+			ss->isNotSpiritWalk = true;
+			ss->isSpiritWalk = false;
+			continue;
+		}
+		// shader quality tiers and LOD hints, no meaning on BFG hardware tiers
+		if( !token.Icmp( "shaderFallback1" ) || !token.Icmp( "shaderFallback2" ) || !token.Icmp( "shaderFallback3" ) ||
+				!token.Icmp( "shaderLevel1" ) || !token.Icmp( "shaderLevel2" ) || !token.Icmp( "shaderLevel3" ) ||
+				!token.Icmp( "highres" ) )
+		{
+			continue;
+		}
+		// growIn / growOut carry a color expression the Prey renderer never evaluated
+		if( !token.Icmp( "growIn" ) || !token.Icmp( "growOut" ) )
+		{
+			src.SkipRestOfLine();
+			continue;
+		}
+		// HUMANHEAD END
 		if( !token.Icmp( "depthBlendRange" ) )
 		{
 			ss->depthBlendRange = src.ParseFloat();
@@ -2063,6 +2244,15 @@ void idMaterial::ParseDeform( idLexer& src )
 	{
 		deform = DFRM_SPRITE;
 		cullType = CT_TWO_SIDED;
+		SetMaterialFlag( MF_NOSHADOWS );
+		return;
+	}
+	// HUMANHEAD: corona / jitter / beam deforms. The Prey2006 reconstruction only parses them
+	// (the surfaces are generated by the beam model / corona code), the deform stays DFRM_NONE.
+	if( !token.Icmp( "corona" ) || !token.Icmp( "jitter" ) || !token.Icmp( "beam" ) )
+	{
+		cullType = CT_TWO_SIDED;
+		src.SkipRestOfLine();
 		SetMaterialFlag( MF_NOSHADOWS );
 		return;
 	}
@@ -2468,6 +2658,67 @@ void idMaterial::ParseMaterial( idLexer& src )
 			coverage = MC_OPAQUE;
 			continue;
 		}
+		// HUMANHEAD: Prey general material keywords
+		else if( !token.Icmp( "unlit" ) )
+		{
+			SetMaterialFlag( MF_UNLIT );
+			continue;
+		}
+		else if( !token.Icmp( "skipClip" ) )
+		{
+			SetMaterialFlag( MF_SKIPCLIP );
+			continue;
+		}
+		else if( !token.Icmp( "lightWholeMesh" ) )
+		{
+			SetMaterialFlag( MF_LIGHT_WHOLE_MESH );
+			continue;
+		}
+		else if( !token.Icmp( "noSeeThru" ) || !token.Icmp( "seeThru" ) || !token.Icmp( "overlay_macro" ) )
+		{
+			continue;
+		}
+		else if( !token.Icmp( "decal_alphatest_macro" ) || !token.Icmp( "scorch_macro" ) )
+		{
+			// same as DECAL_MACRO
+			SetMaterialFlag( MF_POLYGONOFFSET );
+			polygonOffset = 1;
+			surfaceFlags |= SURF_DISCRETE;
+			contentFlags &= ~CONTENTS_SOLID;
+			sort = SS_DECAL;
+			SetMaterialFlag( MF_NOSHADOWS );
+			coverage = MC_TRANSLUCENT;
+			continue;
+		}
+		else if( !token.Icmp( "skybox_macro" ) )
+		{
+			surfaceFlags |= SURF_NOFRAGMENT;
+			coverage = MC_OPAQUE;
+			allowOverlays = false;
+			SetMaterialFlag( MF_NOSHADOWS );
+			continue;
+		}
+		else if( !token.Icmp( "skyboxportal" ) )
+		{
+			src.SkipRestOfLine();
+			sort = SS_SUBVIEW;
+			subviewClass = SC_PORTAL_SKYBOX;
+			continue;
+		}
+		else if( !token.Icmp( "directportal" ) )
+		{
+			// directportal <expression>, e.g. directportal parm5
+			directPortalDistance = ParseExpression( src );
+			sort = SS_SUBVIEW;
+			subviewClass = SC_PORTAL;
+			coverage = MC_OPAQUE;
+			SetMaterialFlag( MF_NOSHADOWS );
+			idToken t;
+			t = "discrete";
+			CheckSurfaceParm( &t );
+			continue;
+		}
+		// HUMANHEAD END
 		// noFog
 		else if( !token.Icmp( "noFog" ) )
 		{
@@ -2991,7 +3242,9 @@ const char* opNames[] =
 	"OP_TYPE_EQ",
 	"OP_TYPE_NE",
 	"OP_TYPE_AND",
-	"OP_TYPE_OR"
+	"OP_TYPE_OR",
+	"OP_TYPE_SOUND",
+	"OP_TYPE_FRAGMENTPROGRAMS"	// HUMANHEAD CJR
 };
 
 void idMaterial::Print() const
@@ -3095,6 +3348,7 @@ void idMaterial::EvaluateRegisters(
 	registers[EXP_REG_GLOBAL5] = globalShaderParms[5];
 	registers[EXP_REG_GLOBAL6] = globalShaderParms[6];
 	registers[EXP_REG_GLOBAL7] = globalShaderParms[7];
+	registers[EXP_REG_DISTANCE] = localShaderParms[SHADERPARM_DISTANCE];	// HUMANHEAD CJR
 
 	op = ops;
 	for( i = 0 ; i < numOps ; i++, op++ )
@@ -3122,6 +3376,20 @@ void idMaterial::EvaluateRegisters(
 			{
 				const idDeclTable* table = static_cast<const idDeclTable*>( declManager->DeclByIndex( DECL_TABLE, op->a ) );
 				registers[op->c] = table->TableLookup( registers[op->b] );
+			}
+			break;
+			case OP_TYPE_FRAGMENTPROGRAMS:	// HUMANHEAD CJR
+			{
+				float f = 0.0f;
+				for( int m = 0; m < numStages; m++ )
+				{
+					if( stages[m].newStage && stages[m].newStage->glslProgram >= 0 )
+					{
+						f = 1.0f;
+						break;
+					}
+				}
+				registers[op->c] = f;
 			}
 			break;
 			case OP_TYPE_SOUND:
