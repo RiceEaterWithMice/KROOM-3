@@ -240,6 +240,68 @@ idPolar3 idVec3::ToPolar() const
 
 /*
 =============
+idVec3::hhToMat3
+
+HUMANHEAD nla: Returns a Mat3 with Z up instead of down
+=============
+*/
+idMat3 idVec3::hhToMat3() const
+{
+	idVec3	left;
+	idVec3	down;
+
+	// NormalVectors actually returns left and down
+	NormalVectors( left, down );
+	return idMat3( *this, left, -down );
+}
+
+/*
+=============
+idVec3::DirectionMask
+
+HUMANHEAD PDM: Vector conversion to/from axis aligned direction masks (6-bit vector compression)
+=============
+*/
+int idVec3::DirectionMask() const
+{
+	int mask = 0;
+	for( int term = 0; term < 3; term++ )
+	{
+		mask += ( *this )[term] < 0 ? 1 << ( term << 1 ) : ( *this )[term] > 0 ? 1 << ( ( term << 1 ) + 1 ) : 0;
+	}
+	return mask;
+}
+
+/*
+=============
+idVec3::FromDirectionMask
+=============
+*/
+idVec3 idVec3::FromDirectionMask( int directionMask )
+{
+	idVec3 v;
+	for( int term = 0; term < 3; term++ )
+	{
+		const int negativeMask = 1 << ( term << 1 );
+		const int positiveMask = 1 << ( ( term << 1 ) + 1 );
+		v[term] = ( directionMask & negativeMask ) ? -1.0f : ( directionMask & positiveMask ) ? 1.0f : 0.0f;
+	}
+	return v;
+}
+
+/*
+=============
+idVec3::ToNormal
+=============
+*/
+idVec3 idVec3::ToNormal() const
+{
+	const float sqrLength = x * x + y * y + z * z;
+	return *this * idMath::InvSqrt( sqrLength );
+}
+
+/*
+=============
 idVec3::ToMat3
 =============
 */

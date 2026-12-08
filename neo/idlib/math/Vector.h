@@ -42,6 +42,16 @@ If you have questions concerning this license or the applicable additional terms
 
 #define VECTOR_EPSILON		0.001f
 
+// HUMANHEAD pdm: support for 6 bit vector compression, direction masks
+#define INDEX_IN_MASK(mask, index) ( ((mask) & (1<<(index)) ) != 0 )
+#define MASK_NEGX			0x0001
+#define MASK_POSX			0x0002
+#define MASK_NEGY			0x0004
+#define MASK_POSY			0x0008
+#define MASK_NEGZ			0x0010
+#define MASK_POSZ			0x0020
+// HUMANHEAD END
+
 class idAngles;
 class idPolar3;
 class idMat3;
@@ -430,6 +440,15 @@ public:
 	idAngles		ToAngles() const;
 	idPolar3		ToPolar() const;
 	idMat3			ToMat3() const;		// vector should be normalized
+
+	// HUMANHEAD nla - Returns a Mat3 with Z up instead of down
+	idMat3			hhToMat3() const;		// vector should be normalized
+	int				DirectionMask() const;	// calculate direction bitmask
+	// KROOM-3: Prey's implicit idVec3( int directionMask ) constructor is a named factory here,
+	// an int constructor would silently change the meaning of existing idVec3( 1 ) style calls
+	static idVec3	FromDirectionMask( int directionMask );
+	idVec3			ToNormal() const;
+	// HUMANHEAD END
 	const idVec2& 	ToVec2() const;
 	idVec2& 		ToVec2();
 	const float* 	ToFloatPtr() const;

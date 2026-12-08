@@ -193,6 +193,8 @@ int		IntForSixtets( byte* in );
 #include "math/Extrapolate.h"
 #include "math/Interpolate.h"
 #include "math/Curve.h"
+#include "math/prey_math.h"			// HUMANHEAD
+#include "math/prey_interpolate.h"	// HUMANHEAD
 #include "math/Ode.h"
 #include "math/Lcp.h"
 #include "math/SphericalHarmonics.h"
@@ -235,6 +237,7 @@ int		IntForSixtets( byte* in );
 #include "containers/Hierarchy.h"
 #include "containers/Queue.h"
 #include "containers/Stack.h"
+#include "containers/PreyStack.h"		// HUMANHEAD
 #include "containers/StrList.h"
 #include "containers/StrPool.h"
 #include "containers/VectorSet.h"

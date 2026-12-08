@@ -212,6 +212,15 @@ ID_INLINE_EXTERN bool IEEE_FLT_IS_DENORMAL( float x )
 			 ( reinterpret_cast<const unsigned int&>( x ) & 0x007fffff ) != 0x00000000 );
 }
 
+// Doom 3 (2004) / Prey SDK float checks, mapped onto the BFG IEEE helpers.
+// Note the D3 FLOAT_IS_NAN tested the exponent only, so it is true for INF as well.
+#define FLOAT_IS_NAN( x )		IEEE_FLT_IS_INF_NAN( x )
+#define FLOAT_IS_INF( x )		IEEE_FLT_IS_INF( x )
+#define FLOAT_IS_IND( x )		IEEE_FLT_IS_IND( x )
+#define FLOAT_IS_DENORMAL( x )	IEEE_FLT_IS_DENORMAL( x )
+// HUMANHEAD rww
+#define FLOAT_IS_INVALID( x )	( FLOAT_IS_NAN( x ) || FLOAT_IS_DENORMAL( x ) )
+
 
 /*
 ========================

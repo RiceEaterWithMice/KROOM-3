@@ -158,6 +158,8 @@ public:
 	void			WriteFloat( float f, int exponentBits, int mantissaBits );
 	void			WriteAngle8( float f );
 	void			WriteAngle16( float f );
+	void			WriteVec3( const idVec3& v );		// HUMANHEAD
+	void			WriteMat3( const idMat3& m );		// HUMANHEAD
 	void			WriteDir( const idVec3& dir, int numBits );
 	void			WriteString( const char* s, int maxLength = -1, bool make7Bit = true );
 	void			WriteData( const void* data, int length );
@@ -275,6 +277,8 @@ public:
 	float			ReadFloat( int exponentBits, int mantissaBits ) const;
 	float			ReadAngle8() const;
 	float			ReadAngle16() const;
+	idVec3			ReadVec3() const;					// HUMANHEAD
+	idMat3			ReadMat3() const;					// HUMANHEAD
 	idVec3			ReadDir( int numBits ) const;
 	int				ReadString( char* buffer, int bufferSize ) const;
 	int				ReadString( idStr& str ) const;
@@ -1171,6 +1175,46 @@ _arrayType_ ReadDeltaFloatArray( const idBitMsg& message, const _arrayType_ & ol
 	}
 
 	return result;
+}
+
+
+/*
+========================
+idBitMsg::WriteVec3 / WriteMat3 / ReadVec3 / ReadMat3
+
+HUMANHEAD: full precision vector / matrix serialization
+========================
+*/
+ID_INLINE void idBitMsg::WriteVec3( const idVec3& v )
+{
+	WriteFloat( v.x );
+	WriteFloat( v.y );
+	WriteFloat( v.z );
+}
+
+ID_INLINE void idBitMsg::WriteMat3( const idMat3& m )
+{
+	WriteVec3( m[0] );
+	WriteVec3( m[1] );
+	WriteVec3( m[2] );
+}
+
+ID_INLINE idVec3 idBitMsg::ReadVec3() const
+{
+	idVec3 v;
+	v.x = ReadFloat();
+	v.y = ReadFloat();
+	v.z = ReadFloat();
+	return v;
+}
+
+ID_INLINE idMat3 idBitMsg::ReadMat3() const
+{
+	idMat3 m;
+	m[0] = ReadVec3();
+	m[1] = ReadVec3();
+	m[2] = ReadVec3();
+	return m;
 }
 
 #endif /* !__BITMSG_H__ */

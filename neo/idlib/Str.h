@@ -1135,7 +1135,7 @@ ID_INLINE void idStr::ToLower()
 {
 	for( int i = 0; data[i]; i++ )
 	{
-		if( CharIsUpper( data[i] ) )
+		if( CharIsUpper( ( unsigned char )data[i] ) )
 		{
 			data[i] += ( 'a' - 'A' );
 		}
@@ -1146,7 +1146,7 @@ ID_INLINE void idStr::ToUpper()
 {
 	for( int i = 0; data[i]; i++ )
 	{
-		if( CharIsLower( data[i] ) )
+		if( CharIsLower( ( unsigned char )data[i] ) )
 		{
 			data[i] -= ( 'a' - 'A' );
 		}
@@ -1339,7 +1339,7 @@ ID_INLINE char* idStr::ToLower( char* s )
 {
 	for( int i = 0; s[i]; i++ )
 	{
-		if( CharIsUpper( s[i] ) )
+		if( CharIsUpper( ( unsigned char )s[i] ) )
 		{
 			s[i] += ( 'a' - 'A' );
 		}
@@ -1351,7 +1351,7 @@ ID_INLINE char* idStr::ToUpper( char* s )
 {
 	for( int i = 0; s[i]; i++ )
 	{
-		if( CharIsLower( s[i] ) )
+		if( CharIsLower( ( unsigned char )s[i] ) )
 		{
 			s[i] -= ( 'a' - 'A' );
 		}
