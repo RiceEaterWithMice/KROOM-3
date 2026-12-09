@@ -536,6 +536,12 @@ void idRenderWorldLocal::FloodViewThroughArea_r( const idVec3& origin, int areaN
 	// go through all the portals
 	for( const portal_t* p = area->portals; p != NULL; p = p->next )
 	{
+		// HUMANHEAD: game portals are connectivity only
+		if( p->isGamePortal )
+		{
+			continue;
+		}
+
 		// an enclosing door may have sealed the portal off
 		if( p->doublePortal->blockingBits & PS_BLOCK_VIEW )
 		{
@@ -710,7 +716,7 @@ void idRenderWorldLocal::BuildConnectedAreas_r( int areaNum )
 	portalArea_t* area = &portalAreas[ areaNum ];
 	for( const portal_t* portal = area->portals; portal; portal = portal->next )
 	{
-		if( ( portal->doublePortal->blockingBits & PS_BLOCK_VIEW ) == 0 )
+		if( !portal->isGamePortal && ( portal->doublePortal->blockingBits & PS_BLOCK_VIEW ) == 0 )
 		{
 			BuildConnectedAreas_r( portal->intoArea );
 		}
@@ -862,6 +868,12 @@ void idRenderWorldLocal::FloodLightThroughArea_r( idRenderLightLocal* light, int
 	// go through all the portals
 	for( p = area->portals; p; p = p->next )
 	{
+		// HUMANHEAD: game portals are connectivity only
+		if( p->isGamePortal )
+		{
+			continue;
+		}
+
 		// make sure this portal is facing away from the view
 		d = p->plane.Distance( light->globalLightOrigin );
 		if( d < -0.1f )
@@ -1032,6 +1044,10 @@ qhandle_t idRenderWorldLocal::FindPortal( const idBounds& b ) const
 	for( i = 0; i < numInterAreaPortals; i++ )
 	{
 		portal = &doublePortals[i];
+		if( portal->portals[0]->isGamePortal )
+		{
+			continue;	// HUMANHEAD: doors don't enclose game portals
+		}
 		w = portal->portals[0]->w;
 
 		wb.Clear();
@@ -1135,7 +1151,9 @@ void idRenderWorldLocal::SetPortalState( qhandle_t portal, int blockTypes )
 		if( ( old ^ blockTypes ) & ( 1 << i ) )
 		{
 			connectedAreaNum++;
-			FloodConnectedAreas( &portalAreas[doublePortals[portal - 1].portals[1]->intoArea], i );
+			// HUMANHEAD: game portals are one way, only portals[0] exists
+			const doublePortal_t& dp = doublePortals[portal - 1];
+			FloodConnectedAreas( &portalAreas[( dp.portals[1] != NULL ? dp.portals[1] : dp.portals[0] )->intoArea], i );
 		}
 	}
 

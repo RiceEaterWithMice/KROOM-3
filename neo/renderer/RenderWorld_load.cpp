@@ -100,6 +100,8 @@ void idRenderWorldLocal::FreeWorld()
 		R_StaticFree( doublePortals );
 		doublePortals = NULL;
 		numInterAreaPortals = 0;
+		numMapInterAreaPortals = 0;
+		gamePortalInfos.Clear();
 	}
 
 	if( areaNodes )
@@ -400,6 +402,7 @@ void idRenderWorldLocal::ParseInterAreaPortals( idLexer* src, idFile* fileOut )
 		src->Error( "R_ParseInterAreaPortals: bad numInterAreaPortals" );
 		return;
 	}
+	numMapInterAreaPortals = numInterAreaPortals;	// HUMANHEAD
 
 	if( fileOut != NULL )
 	{
@@ -482,6 +485,7 @@ void idRenderWorldLocal::ReadBinaryAreaPortals( idFile* file )
 
 	file->ReadBig( numPortalAreas );
 	file->ReadBig( numInterAreaPortals );
+	numMapInterAreaPortals = numInterAreaPortals;	// HUMANHEAD
 
 	portalAreas = ( portalArea_t* )R_ClearedStaticAlloc( numPortalAreas * sizeof( portalAreas[0] ) );
 	areaScreenRect = ( idScreenRect* ) R_ClearedStaticAlloc( numPortalAreas * sizeof( idScreenRect ) );

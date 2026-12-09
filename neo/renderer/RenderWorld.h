@@ -270,6 +270,7 @@ const int RDF_PORTALSKY_VIEW			= BIT( 6 ); // this view is the sky room render o
 const int RDF_PORTALSKY_ACTIVE			= BIT( 7 ); // a portal sky view was rendered before this view
 const int RDF_ATMOS_REPLACE_PORTALSKY	= BIT( 8 ); // portal sky was skipped, drop portal sky surfaces and let the atmos fill them
 
+class idMapFile;
 class idRenderWorld;
 class idRenderWorldLocal;
 class idRenderEntityCommitted;
@@ -570,6 +571,18 @@ public:
 
 	// Used by the sound system to do area flowing
 	virtual	int				NumPortalsInArea( int areaNum ) = 0;
+
+	// HUMANHEAD: game portals. Connect two areas that don't touch (Prey hhPortal / camera target pairs)
+	// for the game's PVS and sound connectivity. They have a winding and a portal handle like map portals
+	// (GetPortal, SetPortalState, NumPortals include them) but the renderer never flows a view or a light through them.
+	// RegisterGamePortals scans the map file's hhPortal entities that have a cameraTarget, call it right after InitFromMap.
+	virtual void			RegisterGamePortals( idMapFile* mapFile ) = 0;
+	virtual qhandle_t		FindGamePortal( const char* name ) const = 0;	// 0 if not found
+	virtual bool			IsGamePortal( qhandle_t handle ) const = 0;
+	virtual idVec3			GetGamePortalSrc( qhandle_t handle ) const = 0;
+	virtual idVec3			GetGamePortalDst( qhandle_t handle ) const = 0;
+	virtual int				NumGamePortalsInArea( int areaNum ) const = 0;
+	virtual void			DrawGamePortals( int mode, const idMat3& viewAxis ) = 0;	// mode 0 off, -1 all, n = portal n-1
 
 	// returns one portal from an area
 	virtual exitPortal_t	GetPortal( int areaNum, int portalNum ) = 0;

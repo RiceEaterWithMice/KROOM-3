@@ -660,6 +660,10 @@ static void R_CreateLightDefFogPortals( idRenderLightLocal* ldef )
 
 		for( portal_t* prt = area->portals; prt != NULL; prt = prt->next )
 		{
+			if( prt->isGamePortal )
+			{
+				continue;
+			}
 			doublePortal_t* dp = prt->doublePortal;
 
 			// we only handle a single fog volume covering a portal

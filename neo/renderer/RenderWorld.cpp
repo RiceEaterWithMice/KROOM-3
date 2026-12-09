@@ -142,6 +142,8 @@ idRenderWorldLocal::idRenderWorldLocal()
 
 	doublePortals = NULL;
 	numInterAreaPortals = 0;
+	numMapInterAreaPortals = 0;
+	gamePortalInfos.Clear();
 
 	for( int i = 0; i < decals.Num(); i++ )
 	{

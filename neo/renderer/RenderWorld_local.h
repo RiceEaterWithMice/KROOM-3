@@ -46,7 +46,18 @@ typedef struct portal_s
 	idPlane					plane;			// view must be on the positive side of the plane to cross
 	struct portal_s* 		next;			// next portal of the area
 	struct doublePortal_s* 	doublePortal;
+	bool					isGamePortal;	// HUMANHEAD: connectivity only, views and lights never flow through it
 } portal_t;
+
+// HUMANHEAD: what a game portal connects, kept per game portal in registration order
+struct gamePortalInfo_t
+{
+	idStr					name;
+	int						srcArea;
+	int						dstArea;
+	idVec3					srcPosition;
+	idVec3					dstPosition;
+};
 
 
 typedef struct doublePortal_s
@@ -218,6 +229,14 @@ public:
 	virtual exitPortal_t	GetPortal( int areaNum, int portalNum );
 	virtual	idBounds		AreaBounds( int areaNum ) const; // RB
 
+	virtual void			RegisterGamePortals( idMapFile* mapFile );
+	virtual qhandle_t		FindGamePortal( const char* name ) const;
+	virtual bool			IsGamePortal( qhandle_t handle ) const;
+	virtual idVec3			GetGamePortalSrc( qhandle_t handle ) const;
+	virtual idVec3			GetGamePortalDst( qhandle_t handle ) const;
+	virtual int				NumGamePortalsInArea( int areaNum ) const;
+	virtual void			DrawGamePortals( int mode, const idMat3& viewAxis );
+
 	virtual	guiPoint_t		GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end, int interactiveMask = -1 ) const;
 	virtual bool			ModelTrace( modelTrace_t& trace, qhandle_t entityHandle, const idVec3& start, const idVec3& end, const float radius ) const;
 	virtual bool			Trace( modelTrace_t& trace, const idVec3& start, const idVec3& end, const float radius, bool skipDynamic = true, bool skipPlayer = false ) const;
@@ -255,7 +274,9 @@ public:
 	idScreenRect* 			areaScreenRect;
 
 	doublePortal_t* 		doublePortals;
-	int						numInterAreaPortals;
+	int						numInterAreaPortals;			// includes game portals
+	int						numMapInterAreaPortals;			// HUMANHEAD: portals that came from the map, game portals follow them
+	idList<gamePortalInfo_t> gamePortalInfos;
 
 	idList<idRenderModel*, TAG_MODEL>	localModels;
 
