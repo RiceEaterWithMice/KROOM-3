@@ -443,6 +443,115 @@ void R_XrayRender( const drawSurf_t* surf, textureStage_t* stage, idScreenRect s
 }
 
 /*
+=================
+R_PortalSubview
+
+HUMANHEAD: SC_PORTAL / SC_PORTAL_SKYBOX subviews.
+
+SC_PORTAL maps the viewer's pose relative to the portal surface onto the entity's
+remoteRenderView, turned half way around its up axis so that looking into the surface
+looks out of the remote view. The remote view's forward plane clips geometry behind it.
+
+SC_PORTAL_SKYBOX renders the remoteRenderView as is, once per frame, never from inside a subview.
+
+materials/portals.mtr: "directPortal <parm>" names an entity shaderParm holding a maximum
+distance, further away the portal is not rendered (0 = unlimited).
+=================
+*/
+static bool R_PortalSubview( const drawSurf_t* drawSurf, const idScreenRect& scissor )
+{
+	const renderEntity_t& ent = drawSurf->space->entityDef->parms;
+	const idMaterial* shader = drawSurf->material;
+	const renderView_t* remote = ent.remoteRenderView;
+
+	if( remote == NULL )
+	{
+		return false;
+	}
+
+	const bool skybox = ( shader->GetSubviewClass() == SC_PORTAL_SKYBOX );
+
+	if( skybox )
+	{
+		// one skybox per frame, and none from inside another subview
+		if( tr.skyboxFrame == tr.frameCount || tr.viewDef->isSubview )
+		{
+			return false;
+		}
+	}
+	else
+	{
+		const int distanceParm = shader->GetDirectPortalDistance();
+		if( distanceParm >= 0 && distanceParm < MAX_ENTITY_SHADER_PARMS )
+		{
+			const float maxDistance = ent.shaderParms[distanceParm];
+			if( maxDistance > 0.0f && ( tr.viewDef->renderView.vieworg - ent.origin ).LengthFast() > maxDistance )
+			{
+				return false;
+			}
+		}
+	}
+
+	viewDef_t* parms = ( viewDef_t* )R_FrameAlloc( sizeof( *parms ) );
+	*parms = *tr.viewDef;
+	parms->renderView.viewID = 0;	// clear to allow player bodies to show up, and suppress view weapons
+	parms->isSubview = true;
+	parms->isMirror = false;
+	parms->scissor = scissor;
+
+	if( skybox )
+	{
+		tr.skyboxFrame = tr.frameCount;
+		parms->renderView.vieworg = remote->vieworg;
+		parms->initialViewAreaOrigin = remote->vieworg;
+	}
+	else
+	{
+		// viewer relative to the portal surface, then half way around its up axis, then into the remote frame
+		const idVec3 surfaceOrigin( drawSurf->space->modelMatrix[12], drawSurf->space->modelMatrix[13], drawSurf->space->modelMatrix[14] );
+		idMat3 surfaceAxis;
+		for( int i = 0; i < 3; i++ )
+		{
+			surfaceAxis[i].Set( drawSurf->space->modelMatrix[i], drawSurf->space->modelMatrix[4 + i], drawSurf->space->modelMatrix[8 + i] );
+		}
+
+		const idMat3& viewAxis = tr.viewDef->renderView.viewaxis;
+		idVec3 mappedAxis[3];
+		for( int i = 0; i < 3; i++ )
+		{
+			idVec3 local = surfaceAxis * viewAxis[i];
+			local.x = -local.x;
+			local.y = -local.y;
+			mappedAxis[i] = local * remote->viewaxis;
+		}
+		idVec3 localOrigin = surfaceAxis * ( tr.viewDef->renderView.vieworg - surfaceOrigin );
+		localOrigin.x = -localOrigin.x;
+		localOrigin.y = -localOrigin.y;
+
+		parms->renderView.viewaxis = idMat3( mappedAxis[0], mappedAxis[1], mappedAxis[2] );
+		parms->renderView.vieworg = remote->vieworg + localOrigin * remote->viewaxis;
+
+		// start the area search a little in front of the remote view if the mapped origin lies in solid
+		parms->initialViewAreaOrigin = parms->renderView.vieworg;
+		if( tr.primaryWorld != NULL && tr.primaryWorld->PointInArea( parms->initialViewAreaOrigin ) < 0 )
+		{
+			parms->initialViewAreaOrigin = remote->vieworg + remote->viewaxis[0] * 16.0f;
+		}
+
+		// nothing behind the remote view's plane may show up in front of the portal
+		parms->numClipPlanes = 1;
+		parms->clipPlanes[0].SetNormal( remote->viewaxis[0] );
+		parms->clipPlanes[0].SetDist( remote->viewaxis[0] * remote->vieworg );
+	}
+
+	parms->superView = tr.viewDef;
+	parms->subviewSurface = drawSurf;
+
+	R_RenderView( parms );
+	return true;
+}
+
+/*
 ==================
 R_GenerateSurfaceSubview
 ==================
@@ -522,6 +631,17 @@ bool R_GenerateSurfaceSubview( const drawSurf_t* drawSurf )
 			}
 		}
 		return true;
+	}
+
+	// HUMANHEAD: portal subviews see the world from the entity's remoteRenderView
+	switch( shader->GetSubviewClass() )
+	{
+		case SC_PORTAL:
+		case SC_PORTAL_SKYBOX:
+			return R_PortalSubview( drawSurf, scissor );
+		case SC_MIRROR:
+		default:
+			break;
 	}
 
 	// issue a new view command

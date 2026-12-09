@@ -261,6 +261,15 @@ void R_SetupDrawSurfShader( drawSurf_t* drawSurf, const idMaterial* shader, cons
 			shaderParms = generatedShaderParms;
 		}
 
+		// HUMANHEAD CJR: materials that read "distance" get the view distance in SHADERPARM_DISTANCE
+		float distanceShaderParms[MAX_ENTITY_SHADER_PARMS];
+		if( unlikely( shader->TestMaterialFlag( MF_USESDISTANCE ) ) )
+		{
+			memcpy( distanceShaderParms, shaderParms, sizeof( distanceShaderParms ) );
+			distanceShaderParms[SHADERPARM_DISTANCE] = ( tr.viewDef->renderView.vieworg - renderEntity->origin ).LengthFast();
+			shaderParms = distanceShaderParms;
+		}
+
 		// allocate frame memory for the shader register values
 		float* regs = ( float* )R_FrameAlloc( shader->GetNumRegisters() * sizeof( float ), FRAME_ALLOC_SHADER_REGISTER );
 		drawSurf->shaderRegisters = regs;

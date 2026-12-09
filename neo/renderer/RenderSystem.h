@@ -263,6 +263,12 @@ public:
 
 	virtual					~idRenderSystem() {}
 
+	// HUMANHEAD: view classes that material stages can filter on (scopeView / notScopeView / shuttleView)
+	virtual bool			IsScopeView() = 0;			// CJR
+	virtual void			SetScopeView( bool view ) = 0;
+	virtual bool			IsShuttleView() = 0;		// pdm
+	virtual void			SetShuttleView( bool view ) = 0;
+
 	// set up cvars and basic data structures, but don't
 	// init OpenGL, so it can also be used for dedicated servers
 	virtual void			Init() = 0;

@@ -229,7 +229,16 @@ static void R_AddSingleLight( viewLight_t* vLight )
 
 	// evaluate the light shader registers
 	float* lightRegs = ( float* )R_FrameAlloc( lightShader->GetNumRegisters() * sizeof( float ), FRAME_ALLOC_SHADER_REGISTER );
-	lightShader->EvaluateRegisters( lightRegs, light->parms.shaderParms, viewDef->renderView.shaderParms,
+	const float* lightShaderParms = light->parms.shaderParms;
+	float lightDistParms[MAX_ENTITY_SHADER_PARMS];
+	if( lightShader->TestMaterialFlag( MF_USESDISTANCE ) )
+	{
+		// HUMANHEAD CJR: SHADERPARM_DISTANCE is renderer-owned, never touch the light's own parms
+		memcpy( lightDistParms, light->parms.shaderParms, sizeof( lightDistParms ) );
+		lightDistParms[SHADERPARM_DISTANCE] = ( viewDef->renderView.vieworg - light->parms.origin ).LengthFast();
+		lightShaderParms = lightDistParms;
+	}
+	lightShader->EvaluateRegisters( lightRegs, lightShaderParms, viewDef->renderView.shaderParms,
 									tr.viewDef->renderView.time[0] * 0.001f, light->parms.referenceSound );
 
 	// if this is a purely additive light and no stage in the light shader evaluates
@@ -602,6 +611,12 @@ static void R_AddSingleLight( viewLight_t* vLight )
 
 			// if the model doesn't accept lighting or cast shadows, it doesn't need to be added
 			if( eModel && !eModel->ModelHasInteractingSurfaces() && !eModel->ModelHasShadowCastingSurfaces() )
+			{
+				continue;
+			}
+
+			// HUMANHEAD: spirit-only entities neither light nor shadow in normal views, and vice versa
+			if( !R_EntityVisibleInSpiritState( edef->parms, viewDef->renderView.viewSpiritEntities ) )
 			{
 				continue;
 			}

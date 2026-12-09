@@ -388,6 +388,39 @@ private:
 ===============================================================================
 */
 
+// HUMANHEAD: Prey .beam model, a camera facing ribbon through the entity's beamNodes plus optional end quads.
+// Written for the BFG renderer (dynamic model instantiated per view); see .github/README.md (Prey port).
+class hhRenderModelBeam : public idRenderModelStatic
+{
+public:
+	hhRenderModelBeam() : declBeam( NULL ) {}
+
+	virtual void				InitFromFile( const char* fileName );
+	virtual bool				SupportsBinaryModel()
+	{
+		return false;
+	}
+	virtual dynamicModel_t		IsDynamicModel() const;
+	virtual idRenderModel* 		InstantiateDynamicModel( const struct renderEntity_s* ent, const viewDef_t* view, idRenderModel* cachedModel );
+	virtual idBounds			Bounds( const struct renderEntity_s* ent ) const;
+	virtual bool				ModelHasDrawingSurfaces() const
+	{
+		return true;
+	}
+	virtual bool				ModelHasInteractingSurfaces() const
+	{
+		return false;
+	}
+	virtual bool				ModelHasShadowCastingSurfaces() const
+	{
+		return false;
+	}
+
+private:
+	const hhDeclBeam*			DeclFor( const struct renderEntity_s* ent ) const;
+	const hhDeclBeam*			declBeam;
+};
+
 class idRenderModelBeam : public idRenderModelStatic
 {
 public:

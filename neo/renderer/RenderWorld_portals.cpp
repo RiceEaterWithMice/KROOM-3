@@ -236,6 +236,12 @@ void idRenderWorldLocal::AddAreaViewEntities( int areaNum, const portalStack_t* 
 		// remove decals that are completely faded away
 		R_FreeEntityDefFadedDecals( entity, tr.viewDef->renderView.time[0] );
 
+		// HUMANHEAD: spirit walk / deathwalk entity filtering
+		if( !R_EntityVisibleInSpiritState( entity->parms, tr.viewDef->renderView.viewSpiritEntities ) )
+		{
+			continue;
+		}
+
 		// check for completely suppressing the model
 		if( !r_skipSuppress.GetBool() )
 		{

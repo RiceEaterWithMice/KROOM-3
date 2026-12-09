@@ -365,6 +365,10 @@ idRenderModel* idRenderModelManagerLocal::GetModel( const char* _modelName, bool
 	{
 		model = new( TAG_MODEL ) idRenderModelLiquid;
 	}
+	else if( extension.Icmp( "beam" ) == 0 )	// HUMANHEAD
+	{
+		model = new( TAG_MODEL ) hhRenderModelBeam;
+	}
 
 	idStrStatic< MAX_OSPATH > generatedFileName;
 

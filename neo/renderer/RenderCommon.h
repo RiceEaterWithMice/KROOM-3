@@ -839,6 +839,24 @@ public:
 	virtual void			SetGLState( const uint64 glState ) ;
 	virtual void			DrawFilled( const idVec4& color, float x, float y, float w, float h );
 	virtual void			DrawStretchPic( float x, float y, float w, float h, float s1, float t1, float s2, float t2, const idMaterial* material );
+
+	// HUMANHEAD
+	virtual bool			IsScopeView()
+	{
+		return scopeView;
+	}
+	virtual void			SetScopeView( bool view )
+	{
+		scopeView = view;
+	}
+	virtual bool			IsShuttleView()
+	{
+		return shuttleView;
+	}
+	virtual void			SetShuttleView( bool view )
+	{
+		shuttleView = view;
+	}
 	virtual void			DrawStretchPic( const idVec4& topLeft, const idVec4& topRight, const idVec4& bottomRight, const idVec4& bottomLeft, const idMaterial* material );
 	virtual void			DrawStretchTri( const idVec2& p1, const idVec2& p2, const idVec2& p3, const idVec2& t1, const idVec2& t2, const idVec2& t3, const idMaterial* material );
 	virtual idDrawVert* 	AllocTris( int numVerts, const triIndex_t* indexes, int numIndexes, const idMaterial* material );
@@ -902,6 +920,10 @@ public:
 
 	bool					takingScreenshot;
 	bool					takingEnvprobe;
+
+	int						skyboxFrame = -1;		// HUMANHEAD lvonasek: frameCount a skybox portal last rendered in
+	bool					scopeView = false;		// HUMANHEAD CJR
+	bool					shuttleView = false;	// HUMANHEAD pdm
 
 	int						frameCount;		// incremented every frame
 	int						viewCount;		// incremented every view (twice a scene if subviewed)
@@ -1059,6 +1081,7 @@ extern idCVar r_skipStaticInteractions;		// skip interactions created at level l
 extern idCVar r_skipDynamicInteractions;	// skip interactions created after level load
 extern idCVar r_skipPostProcess;			// skip all post-process renderings
 extern idCVar r_skipBloom;					// Admer: skip bloom
+extern idCVar r_skipGlowOverlay;			// HUMANHEAD: skip stages marked glowStage
 extern idCVar r_skipSuppress;				// ignore the per-view suppressions
 extern idCVar r_skipInteractions;			// skip all light/surface interaction drawing
 extern idCVar r_skipFrontEnd;				// bypasses all front end work, but 2D gui rendering still draws
@@ -1266,6 +1289,17 @@ void R_FreeEntityDefCachedDynamicModel( idRenderEntityLocal* def );
 void R_FreeEntityDefDecals( idRenderEntityLocal* def );
 void R_FreeEntityDefOverlay( idRenderEntityLocal* def );
 void R_FreeEntityDefFadedDecals( idRenderEntityLocal* def, int time );
+
+// HUMANHEAD: spirit walk / deathwalk filtering. A view with viewSpiritEntities sees onlyVisibleInSpirit
+// entities and not onlyInvisibleInSpirit ones; every other view sees the opposite.
+// HUMANHEAD: material stages restricted to a view class (scope / shuttle / spirit walk) or glow overlays.
+// Returns true when the stage must be skipped in the current view.
+extern bool R_StageSkippedByView( const shaderStage_t* stage, bool viewSpiritEntities );
+
+ID_INLINE bool R_EntityVisibleInSpiritState( const renderEntity_t& parms, bool viewSpiritEntities )
+{
+	return viewSpiritEntities ? !parms.onlyInvisibleInSpirit : !parms.onlyVisibleInSpirit;
+}
 
 // Called by the editor and dmap to operate on light volumes
 void R_RenderLightFrustum( const renderLight_t& renderLight, idPlane lightFrustum[6] );

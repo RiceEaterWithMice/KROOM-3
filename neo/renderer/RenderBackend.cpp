@@ -880,7 +880,7 @@ void idRenderBackend::FillDepthBufferGeneric( const drawSurf_t* const* drawSurfs
 		{
 			const shaderStage_t* pStage = shader->GetStage( stage );
 			// check the stage enable condition
-			if( regs[ pStage->conditionRegister ] != 0 )
+			if( regs[ pStage->conditionRegister ] != 0 && !R_StageSkippedByView( pStage, viewDef->renderView.viewSpiritEntities ) )
 			{
 				break;
 			}
@@ -951,7 +951,7 @@ void idRenderBackend::FillDepthBufferGeneric( const drawSurf_t* const* drawSurfs
 				}
 
 				// check the stage enable condition
-				if( regs[ pStage->conditionRegister ] == 0 )
+				if( regs[ pStage->conditionRegister ] == 0 || R_StageSkippedByView( pStage, viewDef->renderView.viewSpiritEntities ) )
 				{
 					continue;
 				}
@@ -2339,7 +2339,7 @@ void idRenderBackend::AmbientPass( const drawSurf_t* const* drawSurfs, int numDr
 		{
 			const shaderStage_t* pStage = surfaceMaterial->GetStage( stage );
 			// check the stage enable condition
-			if( surfaceRegs[ pStage->conditionRegister ] != 0 )
+			if( surfaceRegs[ pStage->conditionRegister ] != 0 && !R_StageSkippedByView( pStage, viewDef->renderView.viewSpiritEntities ) )
 			{
 				break;
 			}
@@ -3194,7 +3194,7 @@ void idRenderBackend::ShadowMapPass( const drawSurf_t* drawSurfs, const viewLigh
 				}
 
 				// check the stage enable condition
-				if( regs[ pStage->conditionRegister ] == 0 )
+				if( regs[ pStage->conditionRegister ] == 0 || R_StageSkippedByView( pStage, viewDef->renderView.viewSpiritEntities ) )
 				{
 					continue;
 				}
@@ -3622,7 +3622,7 @@ int idRenderBackend::DrawShaderPasses( const drawSurf_t* const* const drawSurfs,
 			const shaderStage_t* pStage = shader->GetStage( stage );
 
 			// check the enable condition
-			if( regs[ pStage->conditionRegister ] == 0 )
+			if( regs[ pStage->conditionRegister ] == 0 || R_StageSkippedByView( pStage, viewDef->renderView.viewSpiritEntities ) )
 			{
 				continue;
 			}

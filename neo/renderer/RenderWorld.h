@@ -101,6 +101,13 @@ ID_INLINE void SIMD_INIT_LAST_JOINT( idJointMat* joints, int numJoints )
 typedef bool( *deferredEntityCallback_t )( renderEntity_s*, const renderView_s* );
 
 
+// HUMANHEAD CJR: Beam node information, one entry per beam in the beam decl
+typedef struct hhBeamNodes_s
+{
+	idVec3					nodes[MAX_BEAM_NODES];
+} hhBeamNodes_t;
+// HUMANHEAD END
+
 typedef struct renderEntity_s
 {
 	idRenderModel* 			hModel;				// this can only be null if callback is set
@@ -175,6 +182,17 @@ typedef struct renderEntity_s
 	// this automatically implies noShadow
 	bool					noOverlays;				// force no overlays on this model
 	bool					skipMotionBlur;			// Mask out this object during motion blur
+
+	// HUMANHEAD: Prey entity render flags
+	bool					onlyVisibleInSpirit;	// only visible to views with viewSpiritEntities (spirit/deathwalk)
+	bool					onlyInvisibleInSpirit;	// hidden from views with viewSpiritEntities
+	bool					lowSkippable;			// bjk: skippable in low quality
+	bool					notInRenderDemos;		// rww: not recorded in render demos
+	float					eyeDistance;			// pdm: precalculated distance to eye, feeds SHADERPARM_DISTANCE
+	const hhDeclBeam*		declBeam;				// beam model information, NULL for non-beam models
+	hhBeamNodes_t*			beamNodes;				// beam node array (one hhBeamNodes_t per beam in the decl), not freed by the renderer
+	// HUMANHEAD END
+
 	int						forceUpdate;			// force an update (NOTE: not a bool to keep this struct a multiple of 4 bytes)
 	int						timeGroup;
 	int						xrayIndex;
@@ -201,6 +219,7 @@ typedef struct renderLight_s
 	bool					forceShadows;		// Used to override the material parameters
 	bool					noShadows;			// (should we replace this with material parameters on the shader?)
 	bool					noSpecular;			// (should we replace this with material parameters on the shader?)
+	bool					lowSkippable;		// HUMANHEAD bjk: skippable in low quality
 
 	bool					pointLight;			// otherwise a projection light (should probably invert the sense of this, because points are way more common)
 	bool					parallel;			// lightCenter gives the direction to the light at infinity
@@ -337,6 +356,7 @@ typedef struct renderView_s
 	bool					cramZNear;			// for cinematics, we want to set ZNear much lower
 	bool					flipProjection;
 	bool					forceUpdate;		// for an update
+	bool					viewSpiritEntities;	// HUMANHEAD cjr: this view sees onlyVisibleInSpirit entities and not onlyInvisibleInSpirit ones
 
 	// time in milliseconds for shader effects and other time dependent rendering issues
 	int						time[2];
@@ -377,7 +397,7 @@ typedef struct modelTrace_s
 } modelTrace_t;
 
 
-static const int NUM_PORTAL_ATTRIBUTES = 4;
+static const int NUM_PORTAL_ATTRIBUTES = 5;	// HUMANHEAD: +1 for PS_BLOCK_SOUND
 
 typedef enum
 {
@@ -387,6 +407,7 @@ typedef enum
 	PS_BLOCK_LOCATION = 2,		// game map location strings often stop in hallways
 	PS_BLOCK_AIR = 4,			// windows between pressurized and unpresurized areas
 	PS_BLOCK_HAZARD = 8,		// toxic gas, lava, etc
+	PS_BLOCK_SOUND = 16,		// HUMANHEAD pdm: blocks sound completely, used on game portals (Prey uses bit 8, which is HAZARD here)
 
 	PS_BLOCK_ALL = ( 1 << NUM_PORTAL_ATTRIBUTES ) - 1
 } portalConnection_t;
@@ -562,7 +583,7 @@ public:
 	// fraction location of the trace on the gui surface, or -1,-1 if no hit.
 	// This doesn't do any occlusion testing, simply ignoring non-gui surfaces.
 	// start / end are in global world coordinates.
-	virtual guiPoint_t		GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end ) const = 0;
+	virtual guiPoint_t		GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end, int interactiveMask = -1 ) const = 0;	// HUMANHEAD pdm: interactiveMask is accepted but unused, as in Prey
 
 	// Traces vs the render model, possibly instantiating a dynamic version, and returns true if something was hit
 	virtual bool			ModelTrace( modelTrace_t& trace, qhandle_t entityHandle, const idVec3& start, const idVec3& end, const float radius ) const = 0;

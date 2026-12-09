@@ -1132,3 +1132,28 @@ bool idRenderSystemLocal::UploadImage( const char* imageName, const byte* data, 
 	image->UploadScratch( data, width, height );
 	return true;
 }
+
+
+/*
+===================
+R_StageSkippedByView
+
+HUMANHEAD: stage filters from Prey materials
+===================
+*/
+bool R_StageSkippedByView( const shaderStage_t* stage, bool viewSpiritEntities )
+{
+	if( tr.IsScopeView() ? stage->isNotScopeView : stage->isScopeView )
+	{
+		return true;
+	}
+	if( !tr.IsShuttleView() && stage->isShuttleView )
+	{
+		return true;
+	}
+	if( viewSpiritEntities ? stage->isNotSpiritWalk : stage->isSpiritWalk )
+	{
+		return true;
+	}
+	return stage->isGlow && r_skipGlowOverlay.GetBool();
+}
