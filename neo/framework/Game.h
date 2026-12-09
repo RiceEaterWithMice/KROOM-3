@@ -176,6 +176,12 @@ public:
 	// Close Caption
 	virtual void				ClearCaptions( idStr shaderName ) = 0;
 	virtual void				SetCaption( idStr caption, idVec4 color, int priority, idStr shaderName ) = 0;
+
+	// HUMANHEAD: the engine refuses to save while the player is in the deathwalk (Prey), false for other games
+	virtual bool				PlayerIsDeathwalking() const
+	{
+		return false;
+	}
 };
 
 extern idGame* 					game;
@@ -791,7 +797,7 @@ extern idAnimManager* 			animationLib;
 ===============================================================================
 */
 
-const int GAME_API_VERSION		= 9;
+const int GAME_API_VERSION		= 10;	// 10: Prey port (idGame::PlayerIsDeathwalking, idCommon Prey hooks, DECL_BEAM)
 
 class idKey;
 class idSession;

@@ -81,6 +81,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "framework/DeclEntityDef.h"
 #include "framework/DeclFX.h"
 #include "framework/DeclParticle.h"
+#include "framework/DeclPreyBeam.h"		// HUMANHEAD
 #include "framework/DeclAF.h"
 
 // We have expression parsing and evaluation code in multiple places:

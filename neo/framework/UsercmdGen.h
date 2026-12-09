@@ -48,6 +48,7 @@ const int BUTTON_USE			= BIT( 4 );
 const int BUTTON_JUMP			= BIT( 5 );
 const int BUTTON_CROUCH			= BIT( 6 );
 const int BUTTON_CHATTING		= BIT( 7 );
+const int BUTTON_ATTACK_ALT		= BIT( 8 );	// HUMANHEAD: Prey alternate fire (_attackalt)
 
 // usercmd_t->impulse commands
 const int IMPULSE_0				= 0;			// weap 0
@@ -103,7 +104,7 @@ public:
 	short		angles[3];						// view angles
 	signed char	forwardmove;					// forward/backward movement
 	signed char	rightmove;						// left/right movement
-	byte		buttons;						// buttons
+	uint16		buttons;						// buttons (HUMANHEAD: widened from byte for BUTTON_ATTACK_ALT)
 	int			clientGameMilliseconds;			// time this usercmd was sent from the client
 	int			serverGameMilliseconds;			// interpolated server time this was applied on
 	uint16		fireCount;						// number of times we've fired
@@ -154,6 +155,8 @@ typedef enum
 	UB_USE,
 
 	UB_TALK,
+
+	UB_ATTACK_ALT,	// HUMANHEAD
 
 	UB_IMPULSE0,
 	UB_IMPULSE1,
@@ -238,6 +241,9 @@ public:
 
 	// return the current usercmd
 	virtual usercmd_t	GetCurrentUsercmd() = 0;
+
+	// HUMANHEAD rww: game logic scales view input (Prey uses it while zoomed / in vehicles), 1.0 = off
+	virtual void		SetGameSensitivityFactor( float factor ) = 0;
 };
 
 extern idUsercmdGen*	usercmdGen;

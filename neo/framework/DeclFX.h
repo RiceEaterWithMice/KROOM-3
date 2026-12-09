@@ -51,6 +51,9 @@ enum
 	FX_SHOCKWAVE
 };
 
+// HUMANHEAD nla: axis selection for the 'useAxis' keyword
+enum fxAxis { AXIS_CURRENT, AXIS_NORMAL, AXIS_BOUNCE, AXIS_INCOMING, AXIS_CUSTOMLOCAL };
+
 //
 // single fx structure
 //
@@ -82,6 +85,11 @@ typedef struct
 	idVec3					offset;
 	idMat3					axis;
 
+	// HUMANHEAD nla
+	int						useAxis;		// fxAxis
+	idVec3					dir;			// explicit axis / angle forward vector
+	// HUMANHEAD END
+
 	bool					soundStarted;
 	bool					shakeStarted;
 	bool					shakeFalloff;
@@ -111,6 +119,7 @@ public:
 
 private:
 	void					ParseSingleFXAction( idLexer& src, idFXSingleAction& FXAction );
+	void					ParseUseAxis( const idStr& text, idFXSingleAction& action ) const;	// HUMANHEAD nla
 };
 
 #endif /* !__DECLFX_H__ */

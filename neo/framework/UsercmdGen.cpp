@@ -133,6 +133,8 @@ userCmdString_t	userCmdStrings[] =
 
 	{ "_talk",			UB_TALK },
 
+	{ "_attackalt",		UB_ATTACK_ALT },	// HUMANHEAD
+
 	{ "_impulse0",		UB_IMPULSE0 },
 	{ "_impulse1",		UB_IMPULSE1 },
 	{ "_impulse2",		UB_IMPULSE2 },
@@ -248,6 +250,11 @@ public:
 		return cmd;
 	};
 
+	void			SetGameSensitivityFactor( float factor )
+	{
+		gameSensitivityFactor = factor;
+	}
+
 	void			MouseState( int* x, int* y, int* button, bool* down );
 
 	int				ButtonState( int key );
@@ -289,6 +296,8 @@ private:
 	int				inhibitCommands;	// true when in console or menu locally
 
 	bool			initialized;
+
+	float			gameSensitivityFactor;	// HUMANHEAD rww
 
 	usercmd_t		cmd;		// the current cmd being built
 
@@ -340,6 +349,7 @@ idUsercmdGenLocal::idUsercmdGenLocal
 idUsercmdGenLocal::idUsercmdGenLocal()
 {
 	initialized = false;
+	gameSensitivityFactor = 1.0f;
 
 	pollTime = 0;
 	lastPollTime = 0;
@@ -1071,6 +1081,12 @@ void idUsercmdGenLocal::CmdButtons()
 		cmd.buttons |= BUTTON_ATTACK;
 	}
 
+	// HUMANHEAD: alternate fire
+	if( ButtonState( UB_ATTACK_ALT ) )
+	{
+		cmd.buttons |= BUTTON_ATTACK_ALT;
+	}
+
 	// check the use button
 	if( ButtonState( UB_USE ) )
 	{
@@ -1148,6 +1164,12 @@ void idUsercmdGenLocal::MakeCurrent()
 
 		// keyboard angle adjustment
 		AdjustAngles();
+
+		// HUMANHEAD rww: game requested input scaling
+		if( gameSensitivityFactor != 1.0f )
+		{
+			viewangles = oldAngles + ( viewangles - oldAngles ) * gameSensitivityFactor;
+		}
 
 		// Recenter the player view
 		if( ButtonState( UB_CENTER_VIEW ) )
@@ -1260,6 +1282,8 @@ void idUsercmdGenLocal::InitForNewMap()
 	toggled_run.Clear();
 	toggled_zoom.Clear();
 	toggled_run.on = false;
+
+	gameSensitivityFactor = 1.0f;	// HUMANHEAD
 
 	Clear();
 	ClearAngles();

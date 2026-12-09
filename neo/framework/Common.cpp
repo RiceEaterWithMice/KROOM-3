@@ -164,6 +164,9 @@ idCommonLocal::idCommonLocal() :
 	currentMapName.Clear();
 	aviDemoShortName.Clear();
 
+	deathwalkMapName.Clear();		// HUMANHEAD
+	appendDeathwalkLevel = false;
+
 	renderWorld = NULL;
 	soundWorld = NULL;
 	menuSoundWorld = NULL;
@@ -2147,3 +2150,85 @@ CONSOLE_COMMAND( testFormattingSizes, "test printf format security", 0 )
 	common->Printf( " sizeof( int64 ): %" PRIuSIZE " bytes\n", sizeof( int64 ) );
 }
 // RB end
+
+/*
+===================
+idCommonLocal::MaterialKeyForBinding
+
+HUMANHEAD: picks the tip material Prey draws for the first key bound to a command
+===================
+*/
+void idCommonLocal::MaterialKeyForBinding( const char* binding, char* keyMaterial, char* key, bool& isBound )
+{
+	isBound = false;
+	keyMaterial[0] = '\0';
+	key[0] = '\0';
+
+	int keyNum = -1;
+	if( binding != NULL && binding[0] != '\0' )
+	{
+		for( int i = 0; i < K_LAST_KEY; i++ )
+		{
+			if( idKeyInput::KeyIsBoundTo( i, binding ) )
+			{
+				keyNum = i;
+				break;
+			}
+		}
+	}
+
+	if( keyNum >= 0 )
+	{
+		const char* mouseTip = NULL;
+		switch( keyNum )
+		{
+			case K_MOUSE1:
+				mouseTip = "textures/interface/tips/mouse1";
+				break;
+			case K_MOUSE2:
+				mouseTip = "textures/interface/tips/mouse2";
+				break;
+			case K_MOUSE3:
+				mouseTip = "textures/interface/tips/mouse3";
+				break;
+			case K_MWHEELDOWN:
+				mouseTip = "textures/interface/tips/mousedn";
+				break;
+			case K_MWHEELUP:
+				mouseTip = "textures/interface/tips/mouseup";
+				break;
+			default:
+				break;
+		}
+
+		if( mouseTip != NULL )
+		{
+			idStr::Copynz( keyMaterial, mouseTip, MAX_KEY_MATERIAL_LENGTH );
+		}
+		else
+		{
+			const char* name = idKeyInput::KeyNumToString( ( keyNum_t )keyNum );
+			if( name != NULL && name[0] != '\0' )
+			{
+				isBound = idStr::Length( name ) > 1;
+				idStr::Copynz( key, name, MAX_KEY_MATERIAL_LENGTH );
+				idStr::ToLower( key );
+			}
+		}
+	}
+
+	if( keyMaterial[0] == '\0' )
+	{
+		idStr::Copynz( keyMaterial, isBound ? "textures/interface/tips/keywide" : "textures/interface/tips/key", MAX_KEY_MATERIAL_LENGTH );
+	}
+}
+
+/*
+===================
+idCommonLocal::SetGameSensitivityFactor
+===================
+*/
+void idCommonLocal::SetGameSensitivityFactor( float factor )
+{
+	usercmdGen->SetGameSensitivityFactor( factor );
+}

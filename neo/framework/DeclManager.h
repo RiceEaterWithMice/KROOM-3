@@ -84,6 +84,7 @@ typedef enum
 
 	// new decl types can be added here
 	DECL_ATMOS,		// procedural sky
+	DECL_BEAM,		// HUMANHEAD: Prey beam decl (hhDeclBeam)
 
 	DECL_MAX_TYPES			= 32
 } declType_t;
@@ -329,6 +330,7 @@ ID_INLINE idDecl* idDeclAllocator()
 class idMaterial;
 class idDeclSkin;
 class idSoundShader;
+class hhDeclBeam;
 
 class idDeclManager
 {
@@ -405,6 +407,15 @@ public:
 	virtual const idSoundShader* 	SoundByIndex( int index, bool forceParse = true ) = 0;
 
 	virtual void					Touch( const idDecl* decl ) = 0;
+
+	// HUMANHEAD
+	virtual const hhDeclBeam* 		FindBeam( const char* name, bool makeDefault = true ) = 0;
+	virtual const hhDeclBeam* 		BeamByIndex( int index, bool forceParse = true ) = 0;
+	// decls parsed while this is set are treated as level decls (not purged at the next level load);
+	// the Prey game toggles it around mid level precaching (e.g. the give command)
+	virtual void					SetInsideLevelLoad( bool b ) = 0;
+	virtual bool					GetInsideLevelLoad() const = 0;
+	// HUMANHEAD END
 
 	virtual void					SetDictInt( idDict* dict, const char* key, int val ) = 0;
 	virtual void					SetDictStr( idDict* dict, const char* key, const char* val ) = 0;

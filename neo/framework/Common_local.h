@@ -414,6 +414,19 @@ public:
 	virtual void				LoadPacifierBinarizeProgressTotal( int total );
 	virtual void				LoadPacifierBinarizeProgressIncrement( int step );
 
+	// HUMANHEAD: Prey port hooks
+	virtual const char* 		GetDeathwalkMapName() const
+	{
+		return deathwalkMapName.c_str();
+	}
+	virtual bool				ShouldAppendLevel() const
+	{
+		return appendDeathwalkLevel;
+	}
+	virtual void				MaterialKeyForBinding( const char* binding, char* keyMaterial, char* key, bool& isBound );
+	virtual void				SetGameSensitivityFactor( float factor );
+	// HUMANHEAD END
+
 	virtual bool				GetServerDedicated()
 	{
 		return serverDedicated;
@@ -458,6 +471,13 @@ public:	// These are public because they are called directly by static functions
 	void	LocalizeSpecificMapData( const char* fileName, idLangDict& langDict, const idLangDict& replaceArgs );
 
 private:
+	// HUMANHEAD: deathwalk level appending, latched from the match serverInfo in ExecuteMapChange
+	static void					SetDeathwalkServerInfo( idDict& serverInfo, const char* mapName );
+	void						StartLevelLoadMusic();
+	idStr						deathwalkMapName;
+	bool						appendDeathwalkLevel;
+	// HUMANHEAD END
+
 	bool						com_fullyInitialized;
 	bool						com_refreshOnPrint;		// update the screen every print for dmap
 	errorParm_t					com_errorEntered;

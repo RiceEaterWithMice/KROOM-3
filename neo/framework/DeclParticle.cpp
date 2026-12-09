@@ -214,20 +214,30 @@ void idDeclParticle::ParseParametric( idLexer& src, idParticleParm* parm )
 		return;
 	}
 
-	if( token.IsNumeric() )
+	if( token.IsNumeric() || token == "-" )
 	{
+		// HUMANHEAD: Prey particles use a leading unary minus ("- 5") which the lexer splits off
+		src.UnreadToken( &token );
 		// can have a to + 2nd parm
-		parm->from = parm->to = atof( token );
+		parm->from = parm->to = src.ParseFloat();
 		if( src.ReadToken( &token ) )
 		{
 			if( !token.Icmp( "to" ) )
 			{
-				if( !src.ReadToken( &token ) )
-				{
-					src.Error( "missing second parameter" );
-					return;
-				}
-				parm->to = atof( token );
+				parm->to = src.ParseFloat();
+			}
+			else
+			{
+				src.UnreadToken( &token );
+			}
+		}
+
+		// HUMANHEAD bjk: "a to b with c" - the random weight is parsed but not used by the engine
+		if( src.ReadToken( &token ) )
+		{
+			if( !token.Icmp( "with" ) )
+			{
+				src.ParseFloat();
 			}
 			else
 			{
@@ -499,6 +509,11 @@ idParticleStage* idDeclParticle::ParseParticleStage( idLexer& src )
 			stage->softness = src.ParseFloat();
 			continue;
 		}
+		if( !token.Icmp( "lowSkippable" ) )	// HUMANHEAD bjk: low-detail hint, ignored
+		{
+			src.ReadToken( &token );
+			continue;
+		}
 		if( !token.Icmp( "gravity" ) )
 		{
 			src.ReadToken( &token );
@@ -600,6 +615,16 @@ bool idDeclParticle::Parse( const char* text, const int textLength, bool allowBi
 		if( !token.Icmp( "depthHack" ) )
 		{
 			depthHack = src.ParseFloat();
+			continue;
+		}
+
+		// HUMANHEAD: precomputed editor bounds in Prey particles, bounds are derived here instead
+		if( !token.Icmp( "bounds" ) )
+		{
+			for( int i = 0; i < 6; i++ )
+			{
+				src.ParseFloat();
+			}
 			continue;
 		}
 

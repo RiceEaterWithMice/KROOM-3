@@ -100,6 +100,39 @@ void idDeclFX::List() const
 
 /*
 ================
+idDeclFX::ParseUseAxis
+================
+*/
+void idDeclFX::ParseUseAxis( const idStr& text, idFXSingleAction& action ) const
+{
+	if( !text.Icmp( "current" ) )
+	{
+		action.useAxis = AXIS_CURRENT;
+	}
+	else if( !text.Icmp( "normal" ) )
+	{
+		action.useAxis = AXIS_NORMAL;
+	}
+	else if( !text.Icmp( "bounce" ) )
+	{
+		action.useAxis = AXIS_BOUNCE;
+	}
+	else if( !text.Icmp( "incoming" ) )
+	{
+		action.useAxis = AXIS_INCOMING;
+	}
+	else if( !text.Icmp( "customlocal" ) )
+	{
+		action.useAxis = AXIS_CUSTOMLOCAL;
+	}
+	else
+	{
+		common->Warning( "FX '%s': unknown useAxis '%s'", GetName(), text.c_str() );
+	}
+}
+
+/*
+================
 idDeclFX::ParseSingleFXAction
 ================
 */
@@ -140,6 +173,8 @@ void idDeclFX::ParseSingleFXAction( idLexer& src, idFXSingleAction& FXAction )
 	FXAction.noshadows = false;
 	FXAction.particleTrackVelocity = false;
 	FXAction.trackOrigin = false;
+	FXAction.useAxis = AXIS_CURRENT;	// HUMANHEAD nla
+	FXAction.dir = vec3_origin;
 	FXAction.soundStarted = false;
 
 	while( 1 )
@@ -266,9 +301,22 @@ void idDeclFX::ParseSingleFXAction( idLexer& src, idFXSingleAction& FXAction )
 			v.z = src.ParseFloat();
 			v.Normalize();
 			FXAction.axis = v.ToMat3();
+			FXAction.dir = v;		// HUMANHEAD: the Prey game reads dir for explicit axes
 			FXAction.explicitAxis = true;
 			continue;
 		}
+
+		// HUMANHEAD nla
+		if( !token.Icmp( "useAxis" ) )
+		{
+			if( src.ReadTokenOnLine( &token ) )
+			{
+				ParseUseAxis( token, FXAction );
+			}
+			src.SkipRestOfLine();
+			continue;
+		}
+		// HUMANHEAD END
 
 		if( !token.Icmp( "angle" ) )
 		{
@@ -279,6 +327,7 @@ void idDeclFX::ParseSingleFXAction( idLexer& src, idFXSingleAction& FXAction )
 			src.ExpectTokenString( "," );
 			a[2] = src.ParseFloat();
 			FXAction.axis = a.ToMat3();
+			FXAction.dir = a.ToForward();	// HUMANHEAD
 			FXAction.explicitAxis = true;
 			continue;
 		}

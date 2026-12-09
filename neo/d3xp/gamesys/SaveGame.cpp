@@ -807,7 +807,7 @@ idSaveGame::WriteUsercmd
 */
 void idSaveGame::WriteUsercmd( const usercmd_t& usercmd )
 {
-	WriteByte( usercmd.buttons );
+	WriteByte( ( byte )usercmd.buttons );	// d3xp only uses the low 8 button bits, keeps the save format
 	WriteSignedChar( usercmd.forwardmove );
 	WriteSignedChar( usercmd.rightmove );
 	WriteShort( usercmd.angles[0] );
@@ -1709,7 +1709,9 @@ idRestoreGame::ReadUsercmd
 */
 void idRestoreGame::ReadUsercmd( usercmd_t& usercmd )
 {
-	ReadByte( usercmd.buttons );
+	byte buttons;
+	ReadByte( buttons );
+	usercmd.buttons = buttons;
 	ReadSignedChar( usercmd.forwardmove );
 	ReadSignedChar( usercmd.rightmove );
 	ReadShort( usercmd.angles[0] );

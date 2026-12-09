@@ -42,6 +42,70 @@ If you have questions concerning this license or the applicable additional terms
 idCVar com_wipeSeconds( "com_wipeSeconds", "1", CVAR_SYSTEM, "" );
 idCVar com_disableAutoSaves( "com_disableAutoSaves", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
 idCVar com_disableAllSaves( "com_disableAllSaves", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
+// HUMANHEAD: name kept from Prey so its menu guis can toggle it
+idCVar g_levelloadmusic( "g_levelloadmusic", "1", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL, "play the mapDef's snd_loadmusic while a level loads" );
+
+/*
+===============
+idCommonLocal::SetDeathwalkServerInfo
+
+HUMANHEAD pdm: Prey maps append a deathwalk map named by their mapDef. Maps without the key
+(every Doom 3 map) get an empty "deathwalkmap" and nothing is appended.
+===============
+*/
+void idCommonLocal::SetDeathwalkServerInfo( idDict& serverInfo, const char* mapName )
+{
+	idStr mapDefName = mapName;
+	mapDefName.StripFileExtension();
+	mapDefName.BackSlashesToSlashes();
+	if( mapDefName.Icmpn( "maps/", 5 ) == 0 )
+	{
+		mapDefName = mapDefName.Right( mapDefName.Length() - 5 );
+	}
+
+	idStr dwMap;
+	const idDeclEntityDef* mapDef = static_cast<const idDeclEntityDef*>( declManager->FindType( DECL_MAPDEF, mapDefName, false ) );
+	if( mapDef != NULL )
+	{
+		dwMap = mapDef->dict.GetString( "deathwalkmap" );
+		if( dwMap.Icmp( "none" ) == 0 || dwMap.Icmp( mapDefName ) == 0 )
+		{
+			dwMap.Clear();
+		}
+	}
+
+	serverInfo.Set( "deathwalkmap", dwMap );
+	serverInfo.SetBool( "shouldappendlevel", !dwMap.IsEmpty() );
+}
+
+/*
+===============
+idCommonLocal::StartLevelLoadMusic
+
+HUMANHEAD: MUSICAL_LEVELLOADS. Called before soundSystem->BeginLevelLoad so the sample loads
+right away (samples referenced inside a level load are deferred until EndLevelLoad).
+===============
+*/
+void idCommonLocal::StartLevelLoadMusic()
+{
+	if( !g_levelloadmusic.GetBool() || menuSoundWorld == NULL )
+	{
+		return;
+	}
+	const idDeclEntityDef* mapDef = static_cast<const idDeclEntityDef*>( declManager->FindType( DECL_MAPDEF, currentMapName, false ) );
+	if( mapDef == NULL )
+	{
+		return;
+	}
+	const char* music = mapDef->dict.GetString( "snd_loadmusic" );
+	if( music[0] == '\0' )
+	{
+		return;
+	}
+	menuSoundWorld->UnPause();
+	menuSoundWorld->PlayShaderDirectly( music, 2 );
+	soundSystem->Render();
+}
 
 
 extern idCVar sys_lang;
@@ -178,6 +242,7 @@ void idCommonLocal::StartNewGame( const char* mapName, bool devmap, int gameMode
 	{
 		matchParameters.serverInfo.Delete( "devmap" );
 	}
+	SetDeathwalkServerInfo( matchParameters.serverInfo, mapName );	// HUMANHEAD
 
 	session->QuitMatchToTitle();
 	if( WaitForSessionState( idSession::IDLE ) )
@@ -224,6 +289,7 @@ void idCommonLocal::MoveToNewMap( const char* mapName, bool devmap )
 		matchParameters.serverInfo.Delete( "devmap" );
 		mapSpawnData.persistentPlayerInfo = game->GetPersistentPlayerInfo( 0 );
 	}
+	SetDeathwalkServerInfo( matchParameters.serverInfo, mapName );	// HUMANHEAD
 	session->QuitMatchToTitle();
 	if( WaitForSessionState( idSession::IDLE ) )
 	{
@@ -334,6 +400,11 @@ void idCommonLocal::ExecuteMapChange()
 	currentMapName = matchParameters.mapName;
 	currentMapName.StripFileExtension();
 
+	// HUMANHEAD pdm: latch deathwalk appending for the renderer / cm / game loaders
+	deathwalkMapName = matchParameters.serverInfo.GetString( "deathwalkmap" );
+	appendDeathwalkLevel = matchParameters.serverInfo.GetBool( "shouldappendlevel" ) && !deathwalkMapName.IsEmpty();
+	// HUMANHEAD END
+
 	idStrStatic< MAX_OSPATH > fullMapName = "maps/";
 	fullMapName += currentMapName;
 	fullMapName.SetFileExtension( "map" );
@@ -362,6 +433,7 @@ void idCommonLocal::ExecuteMapChange()
 	// Free media from previous level and
 	// note which media we are going to need to load
 	sm = Sys_Milliseconds();
+	StartLevelLoadMusic();	// HUMANHEAD
 	renderSystem->BeginLevelLoad();
 	soundSystem->BeginLevelLoad( currentMapName );
 	declManager->BeginLevelLoad();
@@ -398,6 +470,22 @@ void idCommonLocal::ExecuteMapChange()
 		renderSystem->Preload( manifest, currentMapName );
 		soundSystem->Preload( manifest );
 		game->Preload( manifest );
+	}
+
+	// HUMANHEAD: the appended deathwalk map brings its own assets
+	if( fileSystem->UsingResourceFiles() && appendDeathwalkLevel )
+	{
+		idStrStatic< MAX_OSPATH > dwManifestName = deathwalkMapName;
+		dwManifestName.StripFileExtension();
+		dwManifestName.Replace( "game/", "maps/" );
+		dwManifestName += ".preload";
+		idPreloadManifest dwManifest;
+		if( dwManifest.LoadManifest( dwManifestName ) )
+		{
+			renderSystem->Preload( dwManifest, deathwalkMapName );
+			soundSystem->Preload( dwManifest );
+			game->Preload( dwManifest );
+		}
 	}
 
 	if( common->IsMultiplayer() )
@@ -570,6 +658,9 @@ void idCommonLocal::ExecuteMapChange()
 	int	msec = Sys_Milliseconds() - start;
 	common->Printf( "%6d msec to load %s\n", msec, currentMapName.c_str() );
 	//Sys_DumpMemory( false );
+
+	// HUMANHEAD: cut the level load music, the game sound world takes over from here
+	menuSoundWorld->StopAllSounds();
 
 	// Issue a render at the very end of the load process to update soundTime before the first frame
 	soundSystem->Render();
@@ -858,6 +949,13 @@ bool idCommonLocal::SaveGame( const char* saveName )
 	if( mainMenu->IsGameComplete() )
 	{
 		common->Printf( "Can't save on game completion\n" );
+		return false;
+	}
+
+	// HUMANHEAD
+	if( game->PlayerIsDeathwalking() )
+	{
+		common->Printf( "Can't save while deathwalking\n" );
 		return false;
 	}
 
@@ -1194,6 +1292,7 @@ void idCommonLocal::OnLoadFilesCompleted( idSaveLoadParms& parms )
 			matchParameters.gameMap = GAME_MAP_SINGLEPLAYER;
 			matchParameters.mapName = mapname;
 			matchParameters.serverInfo.ReadFromFileHandle( mapSpawnData.savegameFile );
+			SetDeathwalkServerInfo( matchParameters.serverInfo, mapname );	// HUMANHEAD
 
 			session->QuitMatchToTitle();
 			if( WaitForSessionState( idSession::IDLE ) )
