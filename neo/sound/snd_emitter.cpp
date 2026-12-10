@@ -1279,12 +1279,32 @@ idSoundEmitterLocal::CurrentAmplitude
 */
 float idSoundEmitterLocal::CurrentAmplitude()
 {
+	return AmplitudeForChannel( SCHANNEL_ANY, false );
+}
+
+/*
+========================
+idSoundEmitterLocal::AmplitudeForChannel
+
+HUMANHEAD: amplitude of one logical channel, voiceOnly restricts it to SSF_VOICEAMPLITUDE sounds
+========================
+*/
+float idSoundEmitterLocal::AmplitudeForChannel( const s_channelType channel, bool voiceOnly )
+{
 	float amplitude = 0.0f;
 	int currentTime = soundWorld->GetSoundTime();
 	for( int i = 0; i < channels.Num(); i++ )
 	{
 		idSoundChannel* chan = channels[i];
 		if( chan == NULL || currentTime < chan->startTime || ( chan->endTime > 0 && currentTime >= chan->endTime ) )
+		{
+			continue;
+		}
+		if( channel != SCHANNEL_ANY && chan->logicalChannel != channel )
+		{
+			continue;
+		}
+		if( voiceOnly && ( chan->parms.soundShaderFlags & SSF_VOICEAMPLITUDE ) == 0 )
 		{
 			continue;
 		}
@@ -1300,4 +1320,73 @@ float idSoundEmitterLocal::CurrentAmplitude()
 		}
 	}
 	return amplitude;
+}
+
+
+/*
+========================
+idSoundEmitterLocal::CurrentAmplitude( channel )
+========================
+*/
+float idSoundEmitterLocal::CurrentAmplitude( const s_channelType channel )
+{
+	return AmplitudeForChannel( channel, false );
+}
+
+/*
+========================
+idSoundEmitterLocal::CurrentVoiceAmplitude
+========================
+*/
+float idSoundEmitterLocal::CurrentVoiceAmplitude( const s_channelType channel )
+{
+	return AmplitudeForChannel( channel, true );
+}
+
+/*
+========================
+idSoundEmitterLocal::ModifySound
+HUMANHEAD aob: only the parms the modifier has set change, per channel (and shader when given)
+========================
+*/
+void idSoundEmitterLocal::ModifySound( idSoundShader* shader, const s_channelType channel, const hhSoundShaderParmsModifier& parmModifier )
+{
+	for( int i = channels.Num() - 1; i >= 0; i-- )
+	{
+		idSoundChannel* chan = channels[i];
+		if( chan == NULL || ( channel != SCHANNEL_ANY && chan->logicalChannel != channel ) )
+		{
+			continue;
+		}
+		if( shader != NULL && chan->soundShader != shader )
+		{
+			continue;
+		}
+		parmModifier.ModifyParms( chan->parms );
+	}
+}
+
+/*
+========================
+idSoundEmitterLocal::GetSoundParms
+
+HUMANHEAD aob: the live parms of the newest matching channel, NULL when nothing plays there
+========================
+*/
+soundShaderParms_t* idSoundEmitterLocal::GetSoundParms( idSoundShader* shader, const s_channelType channel )
+{
+	for( int i = channels.Num() - 1; i >= 0; i-- )
+	{
+		idSoundChannel* chan = channels[i];
+		if( chan == NULL || ( channel != SCHANNEL_ANY && chan->logicalChannel != channel ) )
+		{
+			continue;
+		}
+		if( shader != NULL && chan->soundShader != shader )
+		{
+			continue;
+		}
+		return &chan->parms;
+	}
+	return NULL;
 }

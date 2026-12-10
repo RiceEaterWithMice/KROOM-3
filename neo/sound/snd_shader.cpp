@@ -290,7 +290,29 @@ bool idSoundShader::ParseShader( idLexer& src )
 		// soundClass
 		else if( !token.Icmp( "soundClass" ) )
 		{
-			parms.soundClass = src.ParseInt();
+			// HUMANHEAD: Prey writes the class as a macro name
+			idToken classToken;
+			src.ReadToken( &classToken );
+			if( !classToken.Icmp( "SC_MUSIC" ) )
+			{
+				parms.soundClass = SOUNDCLASS_MUSIC;
+			}
+			else if( !classToken.Icmp( "SC_VOICE" ) )
+			{
+				parms.soundClass = SOUNDCLASS_VOICE;
+			}
+			else if( !classToken.Icmp( "SC_VOICEDUCKER" ) )
+			{
+				parms.soundClass = SOUNDCLASS_VOICEDUCKER;
+			}
+			else if( !classToken.Icmp( "SC_SPIRIT" ) )
+			{
+				parms.soundClass = SOUNDCLASS_SPIRITWALK;
+			}
+			else
+			{
+				parms.soundClass = atoi( classToken.c_str() );
+			}
 			if( parms.soundClass < 0 || parms.soundClass >= SOUND_MAX_CLASSES )
 			{
 				src.Warning( "SoundClass out of range" );
@@ -307,6 +329,33 @@ bool idSoundShader::ParseShader( idLexer& src )
 			altSound = declManager->FindSound( token.c_str() );
 		}
 		// ordered
+		// HUMANHEAD: Prey sound shader keywords
+		else if( !token.Icmp( "omniWhenClose" ) )
+		{
+			parms.soundShaderFlags |= SSF_OMNI_WHEN_CLOSE;
+		}
+		else if( !token.Icmp( "noReverb" ) )
+		{
+			parms.soundShaderFlags |= SSF_NOREVERB;
+		}
+		else if( !token.Icmp( "noPortalFlow" ) )
+		{
+			parms.soundShaderFlags |= SSF_NOPORTALFLOW;
+		}
+		else if( !token.Icmp( "voiceAmplitude" ) )
+		{
+			parms.soundShaderFlags |= SSF_VOICEAMPLITUDE;
+		}
+		else if( !token.Icmp( "jawflap" ) )
+		{
+			// lip sync hint, unused
+		}
+		else if( !token.Icmp( "bleep" ) || !token.IcmpPrefix( "subtitle" ) )
+		{
+			// profanity bleeps and subtitle1..n "time" "text" lines, BFG captions replace them
+			src.SkipRestOfLine();
+		}
+		// HUMANHEAD END
 		else if( !token.Icmp( "ordered" ) )
 		{
 			// no longer supported

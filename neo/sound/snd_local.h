@@ -393,6 +393,11 @@ public:
 	virtual bool	CurrentlyPlaying( const s_channelType channel = SCHANNEL_ANY ) const;
 
 	virtual	float	CurrentAmplitude();
+	float			AmplitudeForChannel( const s_channelType channel, bool voiceOnly );
+	virtual void	ModifySound( idSoundShader* shader, const s_channelType channel, const hhSoundShaderParmsModifier& parmModifier );
+	virtual soundShaderParms_t* GetSoundParms( idSoundShader* shader, const s_channelType channel );
+	virtual float	CurrentAmplitude( const s_channelType channel );
+	virtual float	CurrentVoiceAmplitude( const s_channelType channel );
 
 	virtual	int		Index() const;
 

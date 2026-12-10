@@ -117,6 +117,39 @@ wxWidgets is required on Linux even with `-DTOOLS=OFF`.
 | `COMPILE_COMMANDS`                    | OFF     | Generate `compile_commands.json`                                                                                 |
 | `FORCE_COLOR_OUTPUT`                  | OFF     | ANSI colored compiler output (GCC/Clang)                                                                         |
 
+## Prey port (engine side)
+
+The engine carries the engine-side changes Prey (2006) needs, adapted from the [Prey2006](https://github.com/RiceEaterWithMice/Prey2006) reconstruction (dhewm3 based). They are always built and are content neutral, Doom 3 BFG content keeps working. The game side lives in [KROOM-3-GameSDK](https://github.com/RiceEaterWithMice/KROOM-3-GameSDK), branch `port/prey2006`. Prey-specific code is marked `HUMANHEAD`.
+
+### Licensing
+
+* The engine is GPLv3 as above.
+* Some files are derived from the Prey SDK and carry the **Prey SDK EULA** in their header (`idlib/math/prey_math.*`, `prey_interpolate.h`, `containers/PreyStack.h`, parts of the decls). That license is not the GPL. Check it before redistributing binaries.
+* The `.beam` decl format follows Karin's [idTech4A++](https://github.com/glKarin/com.n0n3m4.diii4a) (GPLv3). `Model_hhBeam.cpp` and `RenderWorld_gameportals.cpp` are written for this engine and not copied from it.
+
+### Layout decisions that differ from Prey
+
+| Area | Decision |
+| --- | --- |
+| Contents | Prey layout engine-wide (bits 16-27). `AREAPORTAL` / `NOCSG` move to bits 18 / 19. Binary collision cache version bumped (`1.00-prey1`). |
+| Surface types | Widened to 5 bits. Doom 3 types 0-15 unchanged, Prey types at 16-22, `SURF_*` flags shifted up one bit. |
+| Material flags | Prey's `MF_USESDISTANCE`, `MF_LIGHT_WHOLE_MESH`, `MF_SKIPCLIP`, `MF_UNLIT` use bits 12-15 (7-10 are BFG LOD flags). |
+| Shader parms | 8 vertex parms map to `rpUser0-7`, 8 fragment parms to `rpUser8-15`. `MAX_ENTITY_SHADER_PARMS` is 13, so **savegames are not compatible** with stock KROOM-3. |
+| Decls | `DECL_BEAM` is appended after `DECL_ATMOS`, d3xp numbering is unchanged. |
+| `idVec3` | Prey's implicit `idVec3( int )` is the static `idVec3::FromDirectionMask( int )`. |
+| usercmd | `buttons` is 16 bit, `BUTTON_ATTACK_ALT` (`_attackalt`) is bit 8. d3xp saves only the low byte. |
+| Portals | `PS_BLOCK_SOUND` is bit 16 (bit 8 is `PS_BLOCK_HAZARD`), five portal attributes. Game portals are one way and connectivity only. |
+| Sound | `SSF_VOICEAMPLITUDE/OMNI_WHEN_CLOSE/NOREVERB/NOPORTALFLOW` are bits 12-15, five sound classes. |
+| Game API | `GAME_API_VERSION` 10, adds `idGame::PlayerIsDeathwalking`. |
+
+### Not done yet
+
+* Deathwalk level append (merging the deathwalk map into the render world and collision model). The map name is latched from the mapDef (`deathwalkmap`) and exposed through `idCommon::GetDeathwalkMapName`, nothing consumes it.
+* Spirit-walk and voice-ducker sound effects, sound locations and reverb tables are stubs. Subtitles use BFG captions, Prey's subtitle tables stay empty.
+* Corona / jitter / beam deforms are parsed and treated as two-sided, unshadowed; they are not drawn specially.
+* Legacy Prey menus (`.gui` main menu) versus the BFG SWF menu, GUI `buttonDef` / `superWindow` / `tabContainer` windows and widescreen handling.
+* Prey's `.proc` extensions.
+
 ## Third-party components and licenses
 
 KROOM-3 is licensed under the GNU GPL v3 ([LICENSE.md](LICENSE.md)). Some code is excluded from it, see [LICENSE_EXCEPTIONS.md](LICENSE_EXCEPTIONS.md).

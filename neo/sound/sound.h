@@ -59,6 +59,11 @@ static const int	SSF_NO_FLICKER =		BIT( 8 );	// always return 1.0 for volume que
 static const int	SSF_NO_DUPS =			BIT( 9 );	// try not to play the same sound twice in a row
 static const int	SSF_VO =				BIT( 10 ); // VO - direct a portion of the sound through the center channel (set automatically on shaders that contain files that start with "sound/vo/")
 static const int	SSF_MUSIC =				BIT( 11 ); // Music - Muted when the player is playing his own music
+// HUMANHEAD: Prey's flags sit above the BFG ones (Prey itself uses bits 10-13)
+static const int	SSF_VOICEAMPLITUDE =	BIT( 12 );	// pdm: include in voice amplitude queries
+static const int	SSF_OMNI_WHEN_CLOSE =	BIT( 13 );	// pdm: make omni when within the mindistance
+static const int	SSF_NOREVERB =			BIT( 14 );	// pdm: reverb exclusion
+static const int	SSF_NOPORTALFLOW =		BIT( 15 );	// pdm: don't allow sounds to flow through game portals
 
 // these options can be overriden from sound shader defaults on a per-emitter and per-channel basis
 typedef struct
@@ -69,11 +74,110 @@ typedef struct
 	float					shakes;
 	int						soundShaderFlags;		// SSF_* bit flags
 	int						soundClass;				// for global fading of sounds
+	// HUMANHEAD: subtitle / profanity table indices. Zero (not Prey's -1) means none, so the zero-initialised
+	// parms everywhere in BFG and d3xp stay valid; kept in the struct so the Prey game's savegame code builds as is.
+	int						subIndex;
+	int						profanityIndex;
+	float					profanityDelay;
+	float					profanityDuration;
 } soundShaderParms_t;
+
+// HUMANHEAD aob: ModifySound that only changes the parms that were set
+class hhSoundShaderParmsModifier
+{
+public:
+	hhSoundShaderParmsModifier()
+	{
+		memset( &parms, 0, sizeof( soundShaderParms_t ) );
+		minDistanceIsSet = maxDistanceIsSet = volumeIsSet = shakesIsSet = soundShaderFlagsIsSet = false;
+	}
+	void				ModifyParms( soundShaderParms_t& parmsToModify ) const
+	{
+		if( minDistanceIsSet )
+		{
+			parmsToModify.minDistance = parms.minDistance;
+		}
+		if( maxDistanceIsSet )
+		{
+			parmsToModify.maxDistance = parms.maxDistance;
+		}
+		if( volumeIsSet )
+		{
+			parmsToModify.volume = parms.volume;
+		}
+		if( shakesIsSet )
+		{
+			parmsToModify.shakes = parms.shakes;
+		}
+		if( soundShaderFlagsIsSet )
+		{
+			parmsToModify.soundShaderFlags = parms.soundShaderFlags;
+		}
+	}
+	void				SetMinDistance( const float minDistance )
+	{
+		parms.minDistance = minDistance;
+		minDistanceIsSet = true;
+	}
+	void				SetMaxDistance( const float maxDistance )
+	{
+		parms.maxDistance = maxDistance;
+		maxDistanceIsSet = true;
+	}
+	void				SetVolume( const float volume )
+	{
+		parms.volume = volume;
+		volumeIsSet = true;
+	}
+	void				SetShakes( const float shakes )
+	{
+		parms.shakes = shakes;
+		shakesIsSet = true;
+	}
+	void				SetSoundShaderFlags( const int soundShaderFlags )
+	{
+		parms.soundShaderFlags = soundShaderFlags;
+		soundShaderFlagsIsSet = true;
+	}
+	bool				MinDistanceIsSet() const
+	{
+		return minDistanceIsSet;
+	}
+	bool				MaxDistanceIsSet() const
+	{
+		return maxDistanceIsSet;
+	}
+	bool				VolumeIsSet() const
+	{
+		return volumeIsSet;
+	}
+	bool				ShakesIsSet() const
+	{
+		return shakesIsSet;
+	}
+	bool				SoundShaderFlagsIsSet() const
+	{
+		return soundShaderFlagsIsSet;
+	}
+protected:
+	soundShaderParms_t	parms;
+	bool				minDistanceIsSet;
+	bool				maxDistanceIsSet;
+	bool				volumeIsSet;
+	bool				shakesIsSet;
+	bool				soundShaderFlagsIsSet;
+};
+
+// HUMANHEAD pdm: sound classes
+const int		SOUNDCLASS_NORMAL		= 0;
+const int		SOUNDCLASS_VOICEDUCKER	= 1;
+const int		SOUNDCLASS_SPIRITWALK	= 2;
+const int		SOUNDCLASS_VOICE		= 3;
+const int		SOUNDCLASS_MUSIC		= 4;
 
 // sound classes are used to fade most sounds down inside cinematics, leaving dialog
 // flagged with a non-zero class full volume
-const int		SOUND_MAX_CLASSES		= 4;
+const int		SOUND_MAX_CLASSES		= 5;	// HUMANHEAD: Prey has five classes, see SOUNDCLASS_*
 
 // it is somewhat tempting to make this a virtual class to hide the private
 // details here, but that doesn't fit easily with the decl manager at the moment.
@@ -176,6 +280,12 @@ public:
 	// just samples the raw wav file, it doesn't account for volume overrides in the
 	virtual	float			CurrentAmplitude() = 0;
 
+	// HUMANHEAD aob: shader may be NULL for "any shader on that channel"
+	virtual void			ModifySound( idSoundShader* shader, const s_channelType channel, const hhSoundShaderParmsModifier& parmModifier ) = 0;
+	virtual soundShaderParms_t* GetSoundParms( idSoundShader* shader, const s_channelType channel ) = 0;
+	virtual float			CurrentAmplitude( const s_channelType channel ) = 0;
+	virtual float			CurrentVoiceAmplitude( const s_channelType channel ) = 0;
+
 	// for save games.  Index will always be > 0
 	virtual	int				Index() const = 0;
 };
@@ -215,6 +325,23 @@ public:
 
 	// clears any EAX effect active.
 	virtual void			ClearEAX() = 0;
+
+	// HUMANHEAD: Prey sound world extras. The defaults do nothing, see .github/README.md (Prey port) for what is not backed yet.
+	virtual void			StopShaderDirectly() {}
+	virtual float			GetLocalRefSoundVolume()
+	{
+		return 0.0f;
+	}
+	virtual void			SetLocalRefSoundVolume( float volume ) {}
+	virtual void			FadeLocalRefSound( float to, float over ) {}
+	virtual bool			LocalRefSoundIsPlaying()
+	{
+		return false;
+	}
+	virtual void			RegisterLocation( int area, const char* locationName ) {}
+	virtual void			ClearAreaLocations() {}
+	virtual void			SetSpiritWalkEffect( bool active ) {}
+	virtual void			SetVoiceDucker( bool active ) {}
 
 	// fade all sounds in the world with a given shader soundClass
 	// to is in Db, over is in seconds
@@ -345,6 +472,47 @@ public:
 
 	// is this sound currently playing, has any CC attach to it?
 	virtual bool			HasSubtitles() = 0;
+
+	// HUMANHEAD: Prey sound system extras, defaults for the parts BFG has no equivalent of
+	virtual void			ClearBuffer() {}
+	virtual const char*		GetReverbName( int reverb )
+	{
+		return "";
+	}
+	virtual int				GetNumAreas()
+	{
+		return 0;
+	}
+	virtual int				GetReverb( int area )
+	{
+		return 0;
+	}
+	virtual bool			SetReverb( int area, const char* reverbName, const char* fileName )
+	{
+		return false;
+	}
+	virtual const char*		GetDeviceName( int index )
+	{
+		return "";
+	}
+	virtual const char*		GetDefaultDeviceName()
+	{
+		return "";
+	}
+	// subtitles come from BFG's captions (idSoundShader captions -> idGame::SetCaption), these tables stay empty
+	virtual int				GetSubtitleIndex( const char* soundName )
+	{
+		return -1;
+	}
+	virtual void			SetSubtitleData( int subIndex, int subNum, const char* subText, float subTime, int subChannel ) {}
+	virtual struct soundSubtitle_s* GetSubtitle( int subIndex, int subNum )
+	{
+		return NULL;
+	}
+	virtual struct soundSubtitleList_s* GetSubtitleList( int subIndex )
+	{
+		return NULL;
+	}
 };
 
 extern idSoundSystem*	soundSystem;
