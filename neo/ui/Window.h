@@ -194,6 +194,7 @@ public:
 		ON_ACTIONRELEASE,
 		ON_ENTER,
 		ON_ENTERRELEASE,
+		ON_STARTUP,			// HUMANHEAD: run by idUserInterface::CallStartup
 		SCRIPT_COUNT
 	};
 
@@ -261,6 +262,7 @@ public:
 	void CommonInit();
 	void CleanUp();
 	void DrawBorderAndCaption( const idRectangle& drawRect );
+	void Translate( class idFont* tFont = NULL );	// HUMANHEAD: applies to this window and all its children
 	void DrawCaption( int time, float x, float y );
 	void SetupTransforms( float x, float y );
 	bool Contains( const idRectangle& sr, float x, float y );
@@ -440,6 +442,7 @@ protected:
 	idVec2	shear;
 
 	class idFont* font;
+	class idFont* translateFont;	// HUMANHEAD pdm: font override for the translation effect, NULL = off
 	signed char	textShadow;
 	unsigned char cursor;					//
 	signed char	textAlign;

@@ -105,7 +105,8 @@ const char* idWindow::ScriptNames[] =
 	"onTrigger",
 	"onActionRelease",
 	"onEnter",
-	"onEnterRelease"
+	"onEnterRelease",
+	"onStartup"
 };
 
 /*
@@ -120,6 +121,7 @@ void idWindow::CommonInit()
 	lastTimeRun = 0;
 	origin.Zero();
 	font = renderSystem->RegisterFont( "" );
+	translateFont = NULL;	// HUMANHEAD
 	timeLine = -1;
 	xOffset = yOffset = 0.0;
 	cursor = 0;
@@ -305,7 +307,34 @@ idWindow::SetFont
 */
 void idWindow::SetFont()
 {
-	dc->SetFont( font );
+	dc->SetFont( translateFont != NULL ? translateFont : font );
+}
+
+/*
+================
+idWindow::Translate
+
+HUMANHEAD pdm: draw this window tree with another font, Translate( NULL ) switches it off
+================
+*/
+void idWindow::Translate( idFont* tFont )
+{
+	if( translateFont == tFont )
+	{
+		return;
+	}
+	translateFont = tFont;
+	for( int i = 0; i < drawWindows.Num(); i++ )
+	{
+		if( drawWindows[i].win != NULL )
+		{
+			drawWindows[i].win->Translate( tFont );
+		}
+		else if( drawWindows[i].simp != NULL )
+		{
+			drawWindows[i].simp->Translate( tFont );
+		}
+	}
 }
 
 /*

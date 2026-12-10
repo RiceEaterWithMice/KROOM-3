@@ -346,6 +346,7 @@ idUserInterfaceLocal::idUserInterfaceLocal()
 	active = false;
 	interactive = false;
 	uniqued = false;
+	translateFont = NULL;	// HUMANHEAD
 	bindHandler = NULL;
 	//so the reg eval in gui parsing doesn't get bogus values
 	time = 0;
@@ -567,9 +568,88 @@ void idUserInterfaceLocal::Redraw( int _time, bool hud )
 	if( !loading && desktop )
 	{
 		time = _time;
+		// HUMANHEAD pdm: translation effect lasts for one redraw
+		if( translateFont != NULL )
+		{
+			desktop->Translate( translateFont );
+		}
+
 		dc->PushClipRect( uiManagerLocal.screenRect );
 		desktop->Redraw( 0, 0, hud );
 		dc->PopClipRect();
+
+		if( translateFont != NULL )
+		{
+			translateFont = NULL;
+			desktop->Translate( NULL );
+		}
+	}
+}
+
+/*
+==============
+idUserInterfaceLocal::Translate
+
+HUMANHEAD pdm: the next Redraw uses fontName for all text
+==============
+*/
+void idUserInterfaceLocal::Translate( const char* fontName )
+{
+	translateFont = NULL;
+	if( desktop != NULL && fontName != NULL && fontName[0] != '\0' )
+	{
+		translateFont = renderSystem->RegisterFont( fontName );
+	}
+}
+
+/*
+==============
+idUserInterfaceLocal::CallStartup
+==============
+*/
+void idUserInterfaceLocal::CallStartup()
+{
+	if( desktop != NULL )
+	{
+		desktop->RunScript( idWindow::ON_STARTUP );
+	}
+}
+
+/*
+==============
+idUserInterfaceLocal::GetScreenRect
+==============
+*/
+idRectangle idUserInterfaceLocal::GetScreenRect()
+{
+	return desktop != NULL ? desktop->drawRect : idRectangle( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT );
+}
+
+/*
+==============
+idUserInterfaceManagerLocal::GetMouseState
+
+HUMANHEAD pdm: BFG polls the mouse through the usercmd generator and sys events instead,
+the game's script debugger only gets its buttons through here and sees them released.
+==============
+*/
+void idUserInterfaceManagerLocal::GetMouseState( int* x, int* y, int* button, bool* down )
+{
+	if( x != NULL )
+	{
+		*x = 0;
+	}
+	if( y != NULL )
+	{
+		*y = 0;
+	}
+	if( button != NULL )
+	{
+		*button = 0;
+	}
+	if( down != NULL )
+	{
+		*down = false;
 	}
 }
 

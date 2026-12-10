@@ -64,6 +64,9 @@ public:
 	virtual bool				WriteToSaveGame( idFile* savefile ) const;
 	virtual bool				ReadFromSaveGame( idFile* savefile );
 	virtual void				SetKeyBindingNames();
+	virtual void				Translate( const char* fontName );		// HUMANHEAD
+	virtual void				CallStartup();							// HUMANHEAD
+	virtual idRectangle			GetScreenRect();						// HUMANHEAD
 	virtual bool				IsUniqued() const
 	{
 		return uniqued;
@@ -147,6 +150,7 @@ private:
 	bool						active;
 	bool						loading;
 	bool						interactive;
+	class idFont*				translateFont;	// HUMANHEAD pdm
 	bool						uniqued;
 
 	idDict						state;
@@ -192,6 +196,18 @@ public:
 	virtual idUserInterface* 	FindDemoGui( const char* qpath );
 	virtual	idListGUI* 			AllocListGUI() const;
 	virtual void				FreeListGUI( idListGUI* listgui );
+
+	// HUMANHEAD pdm
+	virtual void				GetMouseState( int* x, int* y, int* button, bool* down );
+	virtual void				SetDebuggerInteractive( bool interactive )
+	{
+		debuggerInteractive = interactive;
+	}
+	virtual bool				DebuggerInteractive()
+	{
+		return debuggerInteractive;
+	}
+	bool						debuggerInteractive = false;
 	idTokenParser& 				GetBinaryParser()
 	{
 		return mapParser;

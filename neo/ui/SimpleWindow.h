@@ -62,6 +62,8 @@ public:
 	virtual void	WriteToSaveGame( idFile* savefile );
 	virtual void	ReadFromSaveGame( idFile* savefile );
 
+	void			Translate( class idFont* tFont = NULL )	{ translateFont = tFont; }	// HUMANHEAD pdm
+
 protected:
 	void 			CalcClientRect( float xofs, float yofs );
 	void 			SetupTransforms( float x, float y );
@@ -75,6 +77,7 @@ protected:
 	idRectangle 	textRect;
 	idVec2			origin;
 	class idFont* 	font;
+	class idFont* 	translateFont;	// HUMANHEAD pdm
 	float 			matScalex;
 	float 			matScaley;
 	float 			borderSize;

@@ -44,6 +44,7 @@ idSimpleWindow::idSimpleWindow( idWindow* win )
 	textRect = win->textRect;
 	origin = win->origin;
 	font = win->font;
+	translateFont = win->translateFont;
 	name = win->name;
 	matScalex = win->matScalex;
 	matScaley = win->matScaley;
@@ -256,7 +257,7 @@ void idSimpleWindow::Redraw( float x, float y )
 	}
 
 	CalcClientRect( 0, 0 );
-	dc->SetFont( font );
+	dc->SetFont( translateFont != NULL ? translateFont : font );
 	drawRect.Offset( x, y );
 	clientRect.Offset( x, y );
 	textRect.Offset( x, y );

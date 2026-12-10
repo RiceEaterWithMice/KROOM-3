@@ -42,6 +42,8 @@ class idFile;
 class idDemoFile;
 
 
+class idRectangle;	// HUMANHEAD
+
 class idUserInterface
 {
 public:
@@ -109,6 +111,13 @@ public:
 	virtual bool				ReadFromSaveGame( idFile* savefile ) = 0;
 	virtual void				SetKeyBindingNames() = 0;
 
+	// HUMANHEAD pdm: draw the gui with another font for one Redraw (alien text translation), "" or NULL = off
+	virtual void				Translate( const char* fontName ) = 0;
+	// HUMANHEAD: runs the desktop's onStartup script
+	virtual void				CallStartup() = 0;
+	// HUMANHEAD: the desktop's draw rectangle
+	virtual idRectangle			GetScreenRect() = 0;
+
 	virtual void				SetCursor( float x, float y ) = 0;
 	virtual float				CursorX() = 0;
 	virtual float				CursorY() = 0;
@@ -162,6 +171,11 @@ public:
 
 	// De-allocates a list gui
 	virtual void				FreeListGUI( idListGUI* listgui ) = 0;
+
+	// HUMANHEAD pdm: mouse state for the game's script debugger overlay
+	virtual void				GetMouseState( int* x, int* y, int* button, bool* down ) = 0;
+	virtual void				SetDebuggerInteractive( bool interactive ) = 0;
+	virtual bool				DebuggerInteractive() = 0;
 };
 
 extern idUserInterfaceManager* 	uiManager;
