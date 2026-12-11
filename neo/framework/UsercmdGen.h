@@ -88,6 +88,7 @@ public:
 		clientGameMilliseconds( 0 ),
 		serverGameMilliseconds( 0 ),
 		fireCount( 0 ),
+		upmove(),
 		impulse(),
 		impulseSequence(),
 		mx(),
@@ -110,6 +111,7 @@ public:
 	uint16		fireCount;						// number of times we've fired
 
 	// Not syncronized
+	signed char	upmove;							// HUMANHEAD: up/down movement, derived by the game from BUTTON_JUMP/BUTTON_CROUCH
 	byte		impulse;						// impulse command
 	byte		impulseSequence;				// incremented every time there's a new impulse
 

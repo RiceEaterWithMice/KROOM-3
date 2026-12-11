@@ -433,6 +433,7 @@ public:
 	static float				Frac( float f );			// f - Floor( f )
 
 	static int					Ftoi( float f );			// float to int conversion
+	static int					FtoiFast( float f ) { return Ftoi( f ); }	// HUMANHEAD: dhewm3 name used by the Prey game code
 	static char					Ftoi8( float f );			// float to char conversion
 	static short				Ftoi16( float f );			// float to short conversion
 	static unsigned short		Ftoui16( float f );			// float to unsigned short conversion

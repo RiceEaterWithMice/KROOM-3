@@ -57,6 +57,14 @@ public:
 	// read only
 	void			InitRead( const byte* data, int length );
 
+	// HUMANHEAD: dhewm3 era names used by the Prey game code
+	void			Init( byte* data, int length )			{ InitWrite( data, length ); }
+	void			Init( const byte* data, int length )	{ InitRead( data, length ); }
+	void			WriteInt( int c )						{ WriteLong( c ); }
+	int				ReadInt() const							{ return ReadLong(); }
+	byte*			GetData()								{ return GetWriteData(); }
+	const byte*		GetData() const							{ return GetReadData(); }
+
 	// get data for writing
 	byte* 			GetWriteData();
 

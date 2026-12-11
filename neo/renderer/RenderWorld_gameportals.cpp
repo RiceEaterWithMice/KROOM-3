@@ -340,6 +340,43 @@ int idRenderWorldLocal::NumGamePortalsInArea( int areaNum ) const
 
 /*
 ===============
+idRenderWorldLocal::GetGamePortal
+===============
+*/
+exitPortal_t idRenderWorldLocal::GetGamePortal( int areaNum, int gamePortalNum )
+{
+	exitPortal_t ret;
+	memset( &ret, 0, sizeof( ret ) );
+	ret.areas[0] = areaNum;
+	ret.areas[1] = -1;
+
+	if( areaNum < 0 || areaNum >= numPortalAreas )
+	{
+		return ret;
+	}
+
+	int count = 0;
+	for( const portal_t* p = portalAreas[areaNum].portals; p != NULL; p = p->next )
+	{
+		if( !p->isGamePortal )
+		{
+			continue;
+		}
+		if( count == gamePortalNum )
+		{
+			ret.areas[1] = p->intoArea;
+			ret.w = p->w;
+			ret.blockingBits = p->doublePortal->blockingBits;
+			ret.portalHandle = p->doublePortal - doublePortals + 1;
+			return ret;
+		}
+		count++;
+	}
+	return ret;
+}
+
+/*
+===============
 idRenderWorldLocal::DrawGamePortals
 
 g_showGamePortals: green when the portal's area is in the current view's flood, red when not

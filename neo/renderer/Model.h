@@ -311,6 +311,9 @@ public:
 	{
 		return true;
 	};
+
+	// HUMANHEAD: liquid models let the game push a bounds into the surface (water displacement), ignored by other models
+	virtual void				IntersectBounds( const idBounds& bounds, float displacement ) { }
 };
 
 #endif /* !__MODEL_H__ */

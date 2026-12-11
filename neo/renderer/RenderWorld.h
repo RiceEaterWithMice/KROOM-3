@@ -63,11 +63,39 @@ const int SHADERPARM_ANY_DEFORM			= 9;	// Model deformation
 const int SHADERPARM_ANY_DEFORM_PARM1	= 10;	// Model deformation parameter1
 const int SHADERPARM_ANY_DEFORM_PARM2	= 11;	// Model deformation parameter2
 const int SHADERPARM_DISTANCE			= 12;	// CJR -- distance shader parm index, filled by the renderer
+// Always add to the end of the list so the old numbers don't change.
+// Value stored in shaderParm[SHADERPARM_ANY_DEFORM] by the Prey game.
+enum
+{
+	DEFORMTYPE_NONE = 0,
+	DEFORMTYPE_SCALE,
+	DEFORMTYPE_VERTEXCOLOR,
+	DEFORMTYPE_SPHERE,
+	DEFORMTYPE_RIPPLE,
+	DEFORMTYPE_PLANTSWAYX,
+	DEFORMTYPE_PLANTSWAYY,
+	DEFORMTYPE_FLATTEN,
+	DEFORMTYPE_VIBRATE,
+	DEFORMTYPE_SQUISH,
+	DEFORMTYPE_TURBULENT,	// 10
+	DEFORMTYPE_RAYS,
+	DEFORMTYPE_ALPHAGLOW,
+	DEFORMTYPE_FATTEN,
+	DEFORMTYPE_RIPPLECENTER,
+	DEFORMTYPE_MELT,
+	DEFORMTYPE_POD,
+	DEFORMTYPE_DEATHEFFECT,
+	DEFORMTYPE_WINDBLAST,
+	DEFORMTYPE_PINCHPOINT,
+	DEFORMTYPE_PORTAL
+};
 // HUMANHEAD END
 const int SHADERPARM_MODE			= 7;	// for selecting which shader passes to enable
 const int SHADERPARM_TIME_OF_DEATH	= 7;	// for the monster skin-burn-away effect enable and time offset
 
 // model parms
+const int SHADERPARM_MD5_SKINSCALE	= 8;	// for scaling vertex offsets on md5 models (jack skellington effect)
+
 const int SHADERPARM_MD3_FRAME		= 8;
 const int SHADERPARM_MD3_LASTFRAME	= 9;
 const int SHADERPARM_MD3_BACKLERP	= 10;
@@ -383,6 +411,7 @@ typedef struct
 {
 	float				x, y;			// 0.0 to 1.0 range if trace hit a gui, otherwise -1
 	int					guiId;			// id of gui ( 0, 1, or 2 ) that the trace happened against
+	float				frac;			// HUMANHEAD: fraction of the start-to-end trace at the hit, 1 if no hit
 } guiPoint_t;
 
 
@@ -583,6 +612,7 @@ public:
 	virtual idVec3			GetGamePortalDst( qhandle_t handle ) const = 0;
 	virtual int				NumGamePortalsInArea( int areaNum ) const = 0;
 	virtual void			DrawGamePortals( int mode, const idMat3& viewAxis ) = 0;	// mode 0 off, -1 all, n = portal n-1
+	virtual exitPortal_t	GetGamePortal( int areaNum, int gamePortalNum ) = 0;		// the gamePortalNum-th game portal leaving the area, areas[1] is the destination area
 
 	// returns one portal from an area
 	virtual exitPortal_t	GetPortal( int areaNum, int portalNum ) = 0;

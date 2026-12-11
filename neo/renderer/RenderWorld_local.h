@@ -236,6 +236,7 @@ public:
 	virtual idVec3			GetGamePortalDst( qhandle_t handle ) const;
 	virtual int				NumGamePortalsInArea( int areaNum ) const;
 	virtual void			DrawGamePortals( int mode, const idMat3& viewAxis );
+	virtual exitPortal_t	GetGamePortal( int areaNum, int gamePortalNum );
 
 	virtual	guiPoint_t		GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end, int interactiveMask = -1 ) const;
 	virtual bool			ModelTrace( modelTrace_t& trace, qhandle_t entityHandle, const idVec3& start, const idVec3& end, const float radius ) const;
