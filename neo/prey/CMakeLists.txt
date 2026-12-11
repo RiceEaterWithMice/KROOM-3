@@ -1,0 +1,275 @@
+project(preygame)
+
+# Prey (2006) game module for the BFG engine. Built as its own mod folder
+# so it can sit next to the stock d3xp module.
+
+set(src_prey_game
+	game/Actor.cpp
+	game/AF.cpp
+	game/AFEntity.cpp
+	game/BrittleFracture.cpp
+	game/Camera.cpp
+	game/Entity.cpp
+	game/EntityAdditions.cpp
+	game/Fx.cpp
+	game/GameEdit.cpp
+	game/Game_local.cpp
+	game/Game_network.cpp
+	game/IK.cpp
+	game/Item.cpp
+	game/Light.cpp
+	game/Misc.cpp
+	game/Moveable.cpp
+	game/Mover.cpp
+	game/MultiplayerGame.cpp
+	game/Player.cpp
+	game/PlayerIcon.cpp
+	game/PlayerView.cpp
+	game/Projectile.cpp
+	game/Pvs.cpp
+	game/PreyBitMsg.cpp
+	game/PreyNetwork.cpp
+	game/Game_bfg.cpp
+	game/SecurityCamera.cpp
+	game/SmokeParticles.cpp
+	game/Sound.cpp
+	game/Target.cpp
+	game/Trigger.cpp
+	game/Weapon.cpp
+	game/WorldSpawn.cpp
+	game/aas/AAS.cpp
+	game/aas/AAS_debug.cpp
+	game/aas/AAS_pathing.cpp
+	game/aas/AAS_routing.cpp
+	game/ai/AI.cpp
+	game/ai/AI_events.cpp
+	game/ai/AI_pathing.cpp
+	game/anim/Anim.cpp
+	game/anim/Anim_Blend.cpp
+	game/anim/Anim_Testmodel.cpp
+	game/decls/DeclModelDef.cpp
+	game/gamesys/Class.cpp
+	game/gamesys/DebugGraph.cpp
+	game/gamesys/Event.cpp
+	game/gamesys/SaveGame.cpp
+	game/gamesys/SysCmds.cpp
+	game/gamesys/SysCvar.cpp
+	game/physics/Clip.cpp
+	game/physics/Force.cpp
+	game/physics/Force_Constant.cpp
+	game/physics/Force_Drag.cpp
+	game/physics/Force_Field.cpp
+	game/physics/Force_Spring.cpp
+	game/physics/Physics.cpp
+	game/physics/Physics_Actor.cpp
+	game/physics/Physics_AF.cpp
+	game/physics/Physics_Base.cpp
+	game/physics/Physics_Monster.cpp
+	game/physics/Physics_Parametric.cpp
+	game/physics/Physics_Player.cpp
+	game/physics/Physics_PreyPlayer.cpp
+	game/physics/Physics_RigidBody.cpp
+	game/physics/Physics_Static.cpp
+	game/physics/Physics_StaticMulti.cpp
+	game/physics/Push.cpp
+	game/script/Script_Compiler.cpp
+	game/script/Script_Interpreter.cpp
+	game/script/Script_Program.cpp
+	game/script/Script_Thread.cpp
+)
+
+set(src_prey_hh
+	Prey/ai_centurion.cpp
+	Prey/ai_crawler.cpp
+	Prey/ai_creaturex.cpp
+	Prey/ai_droid.cpp
+	Prey/ai_gasbag_simple.cpp
+	Prey/ai_harvester_simple.cpp
+	Prey/ai_hunter_simple.cpp
+	Prey/ai_inspector.cpp
+	Prey/ai_jetpack_harvester_simple.cpp
+	Prey/ai_keeper_simple.cpp
+	Prey/ai_mutate.cpp
+	Prey/ai_mutilatedhuman.cpp
+	Prey/ai_passageway.cpp
+	Prey/ai_possessedTommy.cpp
+	Prey/ai_reaction.cpp
+	Prey/ai_spawncase.cpp
+	Prey/ai_speech.cpp
+	Prey/ai_sphereboss.cpp
+	Prey/anim_baseanim.cpp
+	Prey/force_converge.cpp
+	Prey/game_afs.cpp
+	Prey/game_alarm.cpp
+	Prey/game_anim.cpp
+	Prey/game_animatedentity.cpp
+	Prey/game_animatedgui.cpp
+	Prey/game_animator.cpp
+	Prey/game_animBlend.cpp
+	Prey/game_animDriven.cpp
+	Prey/game_arcadegame.cpp
+	Prey/game_barrel.cpp
+	Prey/game_bindController.cpp
+	Prey/game_blackjack.cpp
+	Prey/game_cards.cpp
+	Prey/game_cilia.cpp
+	Prey/game_console.cpp
+	Prey/game_damagetester.cpp
+	Prey/game_dda.cpp
+	Prey/game_deathwraith.cpp
+	Prey/game_debrisspawner.cpp
+	Prey/game_dock.cpp
+	Prey/game_dockedgun.cpp
+	Prey/game_door.cpp
+	Prey/game_eggspawner.cpp
+	Prey/game_energynode.cpp
+	Prey/game_entityfx.cpp
+	Prey/game_entityspawner.cpp
+	Prey/game_events.cpp
+	Prey/game_fixedpod.cpp
+	Prey/game_forcefield.cpp
+	Prey/game_fxinfo.cpp
+	Prey/game_gibbable.cpp
+	Prey/game_gravityswitch.cpp
+	Prey/game_guihand.cpp
+	Prey/game_gun.cpp
+	Prey/game_hand.cpp
+	Prey/game_handcontrol.cpp
+	Prey/game_healthbasin.cpp
+	Prey/game_healthspore.cpp
+	Prey/game_inventory.cpp
+	Prey/game_itemautomatic.cpp
+	Prey/game_itemcabinet.cpp
+	Prey/game_jukebox.cpp
+	Prey/game_jumpzone.cpp
+	Prey/game_light.cpp
+	Prey/game_lightfixture.cpp
+	Prey/game_mine.cpp
+	Prey/game_misc.cpp
+	Prey/game_modeldoor.cpp
+	Prey/game_modeltoggle.cpp
+	Prey/game_monster_ai.cpp
+	Prey/game_monster_ai_events.cpp
+	Prey/game_mountedgun.cpp
+	Prey/game_moveable.cpp
+	Prey/game_mover.cpp
+	Prey/game_note.cpp
+	Prey/game_organtrigger.cpp
+	Prey/game_player.cpp
+	Prey/game_playerview.cpp
+	Prey/game_pod.cpp
+	Prey/game_podspawner.cpp
+	Prey/game_poker.cpp
+	Prey/game_portal.cpp
+	Prey/game_portalframe.cpp
+	Prey/game_proxdoor.cpp
+	Prey/game_rail.cpp
+	Prey/game_railshuttle.cpp
+	Prey/game_renderentity.cpp
+	Prey/game_safeDeathVolume.cpp
+	Prey/game_securityeye.cpp
+	Prey/game_shuttle.cpp
+	Prey/game_shuttledock.cpp
+	Prey/game_shuttletransport.cpp
+	Prey/game_skybox.cpp
+	Prey/game_slots.cpp
+	Prey/game_sphere.cpp
+	Prey/game_spherepart.cpp
+	Prey/game_spring.cpp
+	Prey/game_sunCorona.cpp
+	Prey/game_talon.cpp
+	Prey/game_targetproxy.cpp
+	Prey/game_targets.cpp
+	Prey/game_trackmover.cpp
+	Prey/game_trigger.cpp
+	Prey/game_tripwire.cpp
+	Prey/game_utils.cpp
+	Prey/game_vehicle.cpp
+	Prey/game_vomiter.cpp
+	Prey/game_weaponHandState.cpp
+	Prey/game_woundmanager.cpp
+	Prey/game_wraith.cpp
+	Prey/game_zone.cpp
+	Prey/particles_particles.cpp
+	Prey/physics_delta.cpp
+	Prey/physics_preyai.cpp
+	Prey/physics_preyparametric.cpp
+	Prey/physics_simple.cpp
+	Prey/physics_vehicle.cpp
+	Prey/prey_animator.cpp
+	Prey/prey_baseweapons.cpp
+	Prey/prey_beam.cpp
+	Prey/prey_bonecontroller.cpp
+	Prey/prey_camerainterpolator.cpp
+	Prey/prey_firecontroller.cpp
+	Prey/prey_game.cpp
+	Prey/prey_items.cpp
+	Prey/prey_liquid.cpp
+	Prey/prey_local.cpp
+	Prey/prey_projectile.cpp
+	Prey/prey_projectileautocannon.cpp
+	Prey/prey_projectilebounce.cpp
+	Prey/prey_projectilebug.cpp
+	Prey/prey_projectilebugtrigger.cpp
+	Prey/prey_projectilecocoon.cpp
+	Prey/prey_projectilecrawlergrenade.cpp
+	Prey/prey_projectilefreezer.cpp
+	Prey/prey_projectilegasbagpod.cpp
+	Prey/prey_projectilehiderweapon.cpp
+	Prey/prey_projectilemine.cpp
+	Prey/prey_projectilerifle.cpp
+	Prey/prey_projectilerocketlauncher.cpp
+	Prey/prey_projectileshuttle.cpp
+	Prey/prey_projectilesoulcannon.cpp
+	Prey/prey_projectilespiritarrow.cpp
+	Prey/prey_projectiletracking.cpp
+	Prey/prey_projectiletrigger.cpp
+	Prey/prey_projectilewrench.cpp
+	Prey/prey_script_thread.cpp
+	Prey/prey_sound.cpp
+	Prey/prey_soundleadincontroller.cpp
+	Prey/prey_spiritbridge.cpp
+	Prey/prey_spiritproxy.cpp
+	Prey/prey_spiritsecret.cpp
+	Prey/prey_vehiclefirecontroller.cpp
+	Prey/prey_weapon.cpp
+	Prey/prey_weaponautocannon.cpp
+	Prey/prey_weaponcrawlergrenade.cpp
+	Prey/prey_weaponfirecontroller.cpp
+	Prey/prey_weaponhider.cpp
+	Prey/prey_weaponrifle.cpp
+	Prey/prey_weaponrocketlauncher.cpp
+	Prey/prey_weaponsoulstripper.cpp
+	Prey/prey_weaponspiritbow.cpp
+	Prey/sys_debugger.cpp
+	Prey/sys_preycmds.cpp
+)
+
+# BFG shell: SWF runtime, shell menus, dialogs, achievements and leaderboards
+# (taken from d3xp; HUD/PDA/scoreboard handlers stay with Prey's own .gui code)
+file(GLOB src_prey_swf game/swf/*.cpp)
+file(GLOB src_prey_menus game/menus/*.cpp)
+set(src_prey_shell
+	game/Game_mainmenu.cpp
+	game/Game_dialogs.cpp
+	game/Game_dialogs_local.cpp
+	game/Game_achievements.cpp
+	game/Leaderboards.cpp)
+
+file(GLOB src_prey_headers game/*.h game/*/*.h Prey/*.h)
+
+add_library(${PROJECT_NAME} SHARED ${src_prey_game} ${src_prey_hh} ${src_prey_swf} ${src_prey_menus} ${src_prey_shell} ${src_prey_headers})
+target_compile_definitions(${PROJECT_NAME} PRIVATE GAME_DLL HUMANHEAD)
+target_include_directories(${PROJECT_NAME} PRIVATE
+	${CMAKE_CURRENT_SOURCE_DIR}/game
+	${CMAKE_CURRENT_SOURCE_DIR}/Prey)
+target_link_libraries(${PROJECT_NAME} idLib external)
+
+if (USE_PRECOMPILED_HEADERS)
+target_precompile_headers(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/idlib/precompiled.h)
+endif()
+
+set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "")
+set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "game${cpu_arch}")
+set_target_properties(${PROJECT_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:>${CMAKE_SOURCE_DIR}/../${PREY_MOD_FOLDER})
+set_target_properties(${PROJECT_NAME} PROPERTIES FOLDER "dlls")

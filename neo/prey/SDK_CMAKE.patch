@@ -1,0 +1,37 @@
+diff --git a/neo/CMakeLists.txt b/neo/CMakeLists.txt
+index 93f5e59..49e485a 100644
+--- a/neo/CMakeLists.txt
++++ b/neo/CMakeLists.txt
+@@ -18,6 +18,8 @@ option(ONATIVE "Optimize for the host CPU" OFF)
+ option(WINDOWS10 "Build for Windows 10" ON)
+ option(REPRODUCIBLE_BUILD "Replace __DATE__ and __TIME__ by hardcoded values for reproducible builds." OFF)
+ set(MOD_FOLDER "mod_example" CACHE STRING "Name of our mod")
++set(PREY_MOD_FOLDER "prey" CACHE STRING "Mod folder the Prey game module is built into")
++option(BUILD_PREY "Build the Prey (2006) game module" ON)
+ set(SIMD_LEVEL "sse2" CACHE STRING "x86 instruction set level the whole engine is compiled for: sse2, sse3, sse4.1, avx or avx2.")
+ set_property(CACHE SIMD_LEVEL PROPERTY STRINGS sse2 sse3 sse4.1 avx avx2)
+ 
+@@ -378,6 +380,9 @@ add_definitions(-D__DOOM_DLL__)
+ 
+ add_subdirectory(idlib)
+ add_subdirectory(d3xp)
++if(BUILD_PREY)
++	add_subdirectory(prey)
++endif()
+ add_subdirectory(extern)
+ 
+ # Group every FetchContent'd target under "third-party" in IDE solutions.
+diff --git a/neo/idlib/CMakeLists.txt b/neo/idlib/CMakeLists.txt
+index 8994cb1..909ab18 100644
+--- a/neo/idlib/CMakeLists.txt
++++ b/neo/idlib/CMakeLists.txt
+@@ -53,4 +53,6 @@ if (USE_PRECOMPILED_HEADERS)
+ target_precompile_headers(${PROJECT_NAME} PRIVATE precompiled.h)
+ endif()
+ target_link_libraries(${PROJECT_NAME} PRIVATE cpptrace-lib)
+-set_target_properties(${PROJECT_NAME} PROPERTIES FOLDER "libs")
+\ No newline at end of file
++set_target_properties(${PROJECT_NAME} PROPERTIES FOLDER "libs")
++# idLib is linked into the game shared library, so it has to be position independent
++set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+\ No newline at end of file
