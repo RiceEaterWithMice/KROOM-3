@@ -141,6 +141,10 @@ The engine carries the engine-side changes Prey (2006) needs, adapted from the [
 | Portals | `PS_BLOCK_SOUND` is bit 16 (bit 8 is `PS_BLOCK_HAZARD`), five portal attributes. Game portals are one way and connectivity only. |
 | Sound | `SSF_VOICEAMPLITUDE/OMNI_WHEN_CLOSE/NOREVERB/NOPORTALFLOW` are bits 12-15, five sound classes. |
 | Game API | `GAME_API_VERSION` 10, adds `idGame::PlayerIsDeathwalking`. |
+| Render world | `idRenderWorld::GetGamePortal( area, n )` returns the n-th game portal leaving an area (winding, blocking bits, destination area in `areas[1]`). `guiPoint_t::frac` is the trace fraction of a gui hit. `DEFORMTYPE_*` and `SHADERPARM_MD5_SKINSCALE` are shared with the game. |
+| Render model | `idRenderModel::IntersectBounds( bounds, time )` is a virtual with an empty default (used by liquid models). |
+| usercmd | `usercmd_t::upmove` exists for the game, it is not synchronized. The game derives it from `BUTTON_JUMP` / `BUTTON_CROUCH`. |
+| idlib | `idBitMsg::Init/ReadInt/WriteInt/GetData` and `idMath::FtoiFast` are thin compatibility inlines for Prey code. |
 
 ### Not done yet
 
@@ -149,6 +153,7 @@ The engine carries the engine-side changes Prey (2006) needs, adapted from the [
 * Corona / jitter / beam deforms are parsed and treated as two-sided, unshadowed; they are not drawn specially.
 * Legacy Prey menus (`.gui` main menu) versus the BFG SWF menu, GUI `buttonDef` / `superWindow` / `tabContainer` windows and widescreen handling.
 * Prey's `.proc` extensions.
+* The Prey game module (`preygame` in KROOM-3-GameSDK) builds and links, but has never been run: no Prey content was available. Multiplayer is not ported to the BFG snapshot system, the server/client snapshot functions are stubs.
 
 ## Third-party components and licenses
 
