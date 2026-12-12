@@ -156,7 +156,7 @@ The engine carries the engine-side changes Prey (2006) needs, adapted from the [
 * Corona / jitter / beam deforms are parsed and treated as two-sided, unshadowed, not drawn specially. Prey2006 itself only parses them (its renderer has no implementation), so there is no reference behavior for the arguments.
 * Prey `.proc` extensions: none found. Prey2006's proc loader differs from dhewm3 only by the deathwalk append, which is ported. `.ppm` precomputed models are stubs in Prey2006 too.
 * Legacy Prey `.gui` main menu: the BFG engine has no legacy menu path, the game module uses the BFG SWF shell. Not ported, this is a design decision.
-* The Prey game module (`preygame` in KROOM-3-GameSDK) builds and links, but has never been run: no Prey content was available. Multiplayer is ported to the BFG snapshot system (one idSnapShot object per entity, server authoritative, local player replays unacknowledged usercmds) but never run with two peers; see `neo/prey/README.md` for the known gaps.
+* The Prey game module (`preygame` in KROOM-3-GameSDK) builds and links, but has never been run: no Prey content was available. Multiplayer is ported to the BFG snapshot system (one idSnapShot object per entity, BFG style client authoritative player movement with server override and usercmd replay) but never run with two peers; see `neo/prey/README.md` for the known gaps.
 
 ## Third-party components and licenses
 

@@ -162,6 +162,8 @@ typedef struct {
 	idVec3	pos;
 } aasLocation_t;
 
+extern idCVar net_clientAuth;
+
 class idPlayer : public idActor {
 public:
 	enum {
@@ -448,6 +450,7 @@ public:
 	int						GetInfluenceLevel( void ) { return influenceActive; };
 	void					SetPrivateCameraView( idCamera *camView, bool noHide = false );
 	idCamera *				GetPrivateCameraView( void ) const { return privateCameraView; }
+	bool					IsNetOverrideActive( void ) const { return netOverrideActive; }
 	void					StartFxFov( float duration  );
 	virtual				// HUMANHEAD
 	void					UpdateHudWeapon( bool flashWeapon = true );
@@ -634,6 +637,16 @@ protected:				// HUMANHEAD nla - need to be protected for access by hhPlayer
 	hhPlayerTeamIcon		playerTeamIcon; //HUMANHEAD rww
 
 	bool					selfSmooth;
+
+	// BFG style client authoritative movement: the owning client reports its position in the usercmd
+	// and the server adopts it, unless the server moved the player itself (teleport, knockback, mover...)
+	// or the player is in a state that is not predicted reliably. While overridden the server state is
+	// sent to the client and applied (with the open usercmds replayed on top).
+	int						serverOverridePositionTime;
+	bool					netOverrideActive;
+	void					ForceClientOverride( void );
+	virtual bool			ClientAuthTrusted( void ) const;
+	void					RunPhysics_RemoteClientCorrection( void );
 
 	bool					bBufferNextSnapAngles; //HUMANHEAD rww
 

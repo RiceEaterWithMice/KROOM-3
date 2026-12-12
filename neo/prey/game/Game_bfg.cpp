@@ -56,9 +56,28 @@ one-command-per-player array. Returns true when a new command was consumed.
 bool idGameLocal::PrepareUserCmd( idUserCmdMgr &cmdMgr, int playerNum ) {
 	bool consumed = false;
 
+	fetchedCmd[ playerNum ] = NULL;
+
+	// a remote player whose commands piled up (network burst) runs behind its own input for as long
+	// as the backlog lasts: collapse the oldest ones, keeping their button presses so no jump or
+	// shot is lost, and leave a small jitter buffer
+	int heldButtons = 0;
+	if ( playerNum != GetLocalClientNum() ) {
+		static const int maxBacklog = 6;
+		static const int keepBacklog = 3;
+		if ( cmdMgr.GetNumUnreadFrames( playerNum ) > maxBacklog ) {
+			while ( cmdMgr.GetNumUnreadFrames( playerNum ) > keepBacklog && cmdMgr.HasUserCmdForPlayer( playerNum ) ) {
+				heldButtons |= cmdMgr.GetWritableUserCmdForPlayer( playerNum ).buttons;
+			}
+		}
+	}
+
 	if ( cmdMgr.HasUserCmdForPlayer( playerNum ) ) {
 		// advances the read pointer
-		usercmds[ playerNum ] = cmdMgr.GetWritableUserCmdForPlayer( playerNum );
+		usercmd_t &src = cmdMgr.GetWritableUserCmdForPlayer( playerNum );
+		src.buttons |= heldButtons;
+		usercmds[ playerNum ] = src;
+		fetchedCmd[ playerNum ] = &src;
 		consumed = true;
 	} else if ( playerNum != GetLocalClientNum() ) {
 		// remote player ran out of commands: stand still, keep the buttons
@@ -73,6 +92,7 @@ bool idGameLocal::PrepareUserCmd( idUserCmdMgr &cmdMgr, int playerNum ) {
 	} else if ( usercmds[ playerNum ].buttons & BUTTON_CROUCH ) {
 		usercmds[ playerNum ].upmove = -127;
 	}
+	usercmdFresh[ playerNum ] = consumed;
 	return consumed;
 }
 

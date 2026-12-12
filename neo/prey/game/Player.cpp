@@ -948,6 +948,8 @@ idPlayer::idPlayer() {
 	isChatting				= false;
 
 	selfSmooth				= false;
+	serverOverridePositionTime = 0;
+	netOverrideActive		= true;
 
 	bBufferNextSnapAngles	= false; //HUMANHEAD rww - doesn't need to be saved/restored, for networking only
 }
@@ -5766,6 +5768,7 @@ void idPlayer::Damage( idEntity *inflictor, idEntity *attacker, const idVec3 &di
 		kick.Normalize();
 		kick *= g_knockback.GetFloat() * knockback * attackerPushScale / 200.0f;
 		physicsObj.SetLinearVelocity( physicsObj.GetLinearVelocity() + kick );
+		ForceClientOverride();
 
 		// set the timer so that the player can't cancel out the movement immediately
 		physicsObj.SetKnockBack( idMath::ClampInt( 50, 200, knockback * 2 ) );
@@ -6700,6 +6703,95 @@ void idPlayer::Event_ExitTeleporter( void ) {
 		gameLocal.KillBox( this );
 	}
 	teleportEntity = NULL;
+}
+
+/*
+================
+idPlayer::ForceClientOverride
+
+The server changed the position or velocity of the player on its own: ignore what the client
+reports until it has seen the new state.
+================
+*/
+void idPlayer::ForceClientOverride( void ) {
+	if ( gameLocal.isMultiplayer && !gameLocal.isClient ) {
+		serverOverridePositionTime = gameLocal.time;
+		netOverrideActive = true;
+	}
+}
+
+/*
+================
+idPlayer::ClientAuthTrusted
+
+States in which the client position is not used.
+================
+*/
+bool idPlayer::ClientAuthTrusted( void ) const {
+	return false;
+}
+
+idCVar net_clientAuthMaxDist( "net_clientAuthMaxDist", "48", CVAR_GAME | CVAR_FLOAT, "largest position difference to a client report that is still accepted" );
+idCVar net_clientAuthMinDist( "net_clientAuthMinDist", "0.5", CVAR_GAME | CVAR_FLOAT, "smaller position differences to a client report are ignored" );
+idCVar net_clientAuthMinZ( "net_clientAuthMinZ", "1.0", CVAR_GAME | CVAR_FLOAT, "ignore vertical differences below this, they break ground contacts" );
+idCVar net_clientAuth( "net_clientAuth", "1", CVAR_GAME | CVAR_BOOL, "clients are authoritative for their own movement (BFG), 0 = server authoritative with client replay" );
+
+/*
+================
+idPlayer::RunPhysics_RemoteClientCorrection
+
+Server side, after the movement of a remote player: take over the position and speed the
+client reported with its usercmd, as long as it is plausible.
+================
+*/
+void idPlayer::RunPhysics_RemoteClientCorrection( void ) {
+	// until proven otherwise the client has to take the server state
+	netOverrideActive = true;
+
+	if ( !net_clientAuth.GetBool() || !ClientAuthTrusted() ) {
+		return;
+	}
+	if ( !gameLocal.usercmdFresh[ entityNumber ] ) {
+		return;
+	}
+	if ( usercmd.serverGameMilliseconds <= serverOverridePositionTime ) {
+		// the client has not seen our last forced change yet
+		return;
+	}
+
+	const idVec3 newOrigin = physicsObj.GetOrigin();
+	idVec3 desired = usercmd.pos;
+	if ( FLOAT_IS_NAN( desired.x ) || FLOAT_IS_NAN( desired.y ) || FLOAT_IS_NAN( desired.z ) ) {
+		return;
+	}
+
+	const float speed = idMath::Sqrt( usercmd.speedSquared );
+	const float maxDist = net_clientAuthMaxDist.GetFloat() + speed * 0.25f;
+	const float delta = ( desired - newOrigin ).Length();
+	if ( delta > maxDist ) {
+		// implausible or the physics disagree, keep the server position and make the client take it
+		ForceClientOverride();
+		return;
+	}
+
+	netOverrideActive = false;
+
+	if ( idMath::Fabs( desired.z - newOrigin.z ) < net_clientAuthMinZ.GetFloat() ) {
+		desired.z = newOrigin.z;
+	}
+	if ( delta > net_clientAuthMinDist.GetFloat() ) {
+		physicsObj.SetOrigin( desired );
+	}
+
+	// speed
+	const float serverSpeedSquared = physicsObj.GetLinearVelocity().LengthSqr();
+	if ( idMath::Fabs( serverSpeedSquared - usercmd.speedSquared ) > 100.0f ) {
+		idVec3 dir = physicsObj.GetLinearVelocity();
+		if ( dir.LengthSqr() > 0.001f ) {
+			dir.Normalize();
+			physicsObj.SetLinearVelocity( dir * speed );
+		}
+	}
 }
 
 /*

@@ -181,6 +181,7 @@ public:
 	void				Save( idSaveGame *savefile ) const;
 	void				Restore( idRestoreGame *savefile );
 	virtual void		SpawnToPoint( const idVec3	&spawn_origin, const idAngles &spawn_angles );
+	virtual bool		ClientAuthTrusted( void ) const;	// BFG style client authoritative movement
 	virtual	void		Think( void );
 	virtual void		AdjustBodyAngles( void );
 	virtual	void		Move( void );

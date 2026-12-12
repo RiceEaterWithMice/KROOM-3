@@ -410,6 +410,38 @@ void hhPlayer::Init() {
 }
 
 /*
+================
+hhPlayer::ClientAuthTrusted
+
+The client reports its position only for plain walking on static ground. Everything the
+server drives itself (vehicles, spirit/deathwalk, cinematics, movers, wall walking, pushes)
+stays server authoritative with client replay.
+================
+*/
+bool hhPlayer::ClientAuthTrusted( void ) const {
+	if ( noclip || spectating || IsDead() || health <= 0 || bFrozen || bInDeathwalkTransition ) {
+		return false;
+	}
+	if ( IsSpiritOrDeathwalking() || const_cast<hhPlayer *>( this )->InVehicle() || GetBindMaster() || af.IsActive() ) {
+		return false;
+	}
+	if ( gameLocal.inCinematic || gameLocal.GetCamera() || GetPrivateCameraView() ) {
+		return false;
+	}
+	if ( physicsObj.IsWallWalking() || physicsObj.IsInwardGravity() ) {
+		return false;
+	}
+	if ( physicsObj.GetPushedLinearVelocity().LengthSqr() > 1.0f ) {
+		return false;
+	}
+	idEntity *ground = physicsObj.GetGroundEntity();
+	if ( ground && ground != gameLocal.world && !ground->GetPhysics()->IsType( idPhysics_Static::Type ) ) {
+		return false;
+	}
+	return true;
+}
+
+/*
 ===========
 hhPlayer::SpawnToPoint
 
@@ -424,6 +456,7 @@ Most of it probably belongs in ::Init() for clarity.
 */
 void hhPlayer::SpawnToPoint( const idVec3 &spawn_origin, const idAngles &spawn_angles ) {	
 
+	ForceClientOverride();
 	RemoveResources();
 
 	// HUMANHEAD aob
@@ -2761,6 +2794,7 @@ void hhPlayer::SetOrientation( const idVec3& origin, const idMat3& bboxAxis, con
 	idAngles modifiedUntransViewAngles = newUntransformedViewAngles;
 	modifiedUntransViewAngles.roll = 0.0f;
 
+	ForceClientOverride();
 	physicsObj.SetOrigin( GetLocalCoordinates(origin) );
 	physicsObj.SetAxis( bboxAxis );
 	physicsObj.CheckWallWalk( true );
@@ -3885,6 +3919,7 @@ void hhPlayer::StartSpiritWalk( const bool bThrust, bool force ) {
 		if ( bThrust ) {
 			idVec3 vec = GetPhysics()->GetAxis()[0] * -200.0f + GetPhysics()->GetAxis()[2] * 50.0f;
 
+			ForceClientOverride();
 			physicsObj.SetLinearVelocity( physicsObj.GetLinearVelocity() + vec );
 			// set the timer so that the player can't cancel out the movement immediately
 			physicsObj.SetKnockBack( 100 );
@@ -4938,6 +4973,11 @@ void hhPlayer::Think( void ) {
 	}
 	//HUMANHEAD END
 
+	// BFG: take over the position the owning client reported with this usercmd
+	if ( gameLocal.isMultiplayer && !gameLocal.isClient && entityNumber != gameLocal.GetLocalClientNum() ) {
+		RunPhysics_RemoteClientCorrection();
+	}
+
 	if ( !g_stopTime.GetBool() ) {
 		//HUMANHEAD: aob - changed heath check to IsDead check.  Player needs to touch triggers when deathwalking.
 		if ( !noclip && !spectating && !IsDead() && !IsHidden() ) {
@@ -5452,6 +5492,7 @@ void hhPlayer::Teleport( const idVec3& origin, const idAngles& angles, idEntity 
 	TeleportNoKillBox( origin, mat3_identity, angles.ToForward(), angles );
 
 	// mdl:  Moved here from TeleportNoBox, so player can't avoid falling damage by toggling spirit mode quickly
+	ForceClientOverride();
 	physicsObj.SetLinearVelocity( vec3_origin );
 	physicsObj.SetKnockBack( 250 ); // Slow the player down after a teleport for a moment
 
@@ -5939,6 +5980,7 @@ void hhPlayer::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	bool vehControlling = vehicleInterfaceLocal.ControllingVehicle();
 
 	msg.WriteBits(vehControlling, 1);
+	msg.WriteBits(netOverrideActive, 1);	// BFG: server state must be applied by the owning client
 
 	//rww - our stuff is now intermingled with id's for more ideal send ordering
 	physicsObj.WriteToSnapshot( msg, vehControlling );
@@ -6105,6 +6147,7 @@ void hhPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	bool	newHitToggle, stateHitch;
 
 	bool vehControlling = !!msg.ReadBits(1);
+	netOverrideActive = !!msg.ReadBits(1);
 
 	if ( snapshotSequence - lastSnapshotSequence > 1 ) {
 		stateHitch = true;
@@ -6115,6 +6158,8 @@ void hhPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 
 	oldHealth = health;
 
+	// the owner keeps its own predicted movement unless the server overrides it
+	physicsObj.SetDiscardSnapshot( gameLocal.isClient && entityNumber == gameLocal.GetLocalClientNum() && !netOverrideActive && net_clientAuth.GetBool() );
 	physicsObj.ReadFromSnapshot( msg, vehControlling );
 
 	if (!vehControlling) {

@@ -372,7 +372,9 @@ void idBitMsgDelta::WriteDeltaByteCounter( int oldValue, int newValue ) {
 	}
 
 	if ( !base ) {
-		Prey_WriteDeltaByteCounter( *writeDelta, oldValue, newValue );
+		// no common base (BFG snapshots are delta compressed by the engine): send the full value so a
+		// missed snapshot cannot leave the receiver with a stale high part
+		writeDelta->WriteBits( newValue, 8 );
 		changed = true;
 	} else {
 		int baseValue = base->ReadBits( 8 );
@@ -397,7 +399,9 @@ void idBitMsgDelta::WriteDeltaShortCounter( int oldValue, int newValue ) {
 	}
 
 	if ( !base ) {
-		Prey_WriteDeltaShortCounter( *writeDelta, oldValue, newValue );
+		// no common base (BFG snapshots are delta compressed by the engine): send the full value so a
+		// missed snapshot cannot leave the receiver with a stale high part
+		writeDelta->WriteBits( newValue, 16 );
 		changed = true;
 	} else {
 		int baseValue = base->ReadBits( 16 );
@@ -422,7 +426,9 @@ void idBitMsgDelta::WriteDeltaIntCounter( int oldValue, int newValue ) {
 	}
 
 	if ( !base ) {
-		Prey_WriteDeltaIntCounter( *writeDelta, oldValue, newValue );
+		// no common base (BFG snapshots are delta compressed by the engine): send the full value so a
+		// missed snapshot cannot leave the receiver with a stale high part
+		writeDelta->WriteBits( newValue, 32 );
 		changed = true;
 	} else {
 		int baseValue = base->ReadBits( 32 );
@@ -520,7 +526,7 @@ int idBitMsgDelta::ReadDeltaByteCounter( int oldValue ) const {
 	int value;
 
 	if ( !base ) {
-		value = Prey_ReadDeltaByteCounter( *readDelta, oldValue );
+		value = readDelta->ReadBits( 8 );
 		changed = true;
 	} else {
 		int baseValue = base->ReadBits( 8 );
@@ -547,7 +553,7 @@ int idBitMsgDelta::ReadDeltaShortCounter( int oldValue ) const {
 	int value;
 
 	if ( !base ) {
-		value = Prey_ReadDeltaShortCounter( *readDelta, oldValue );
+		value = readDelta->ReadBits( 16 );
 		changed = true;
 	} else {
 		int baseValue = base->ReadBits( 16 );
@@ -574,7 +580,7 @@ int idBitMsgDelta::ReadDeltaIntCounter( int oldValue ) const {
 	int value;
 
 	if ( !base ) {
-		value = Prey_ReadDeltaIntCounter( *readDelta, oldValue );
+		value = readDelta->ReadBits( 32 );
 		changed = true;
 	} else {
 		int baseValue = base->ReadBits( 32 );

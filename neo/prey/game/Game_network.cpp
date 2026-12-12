@@ -2434,8 +2434,10 @@ void idGameLocal::ClientReadSnapshot( const idSnapShot &ss ) {
 		ClientSendUserInfo( false );
 
 		// re-run the commands the server has not seen yet on top of the server state
-		if ( haveAck && net_clientReplay.GetBool() && !player->spectating ) {
-			ClientReplayPrediction( ackMs, ss.GetTime() );
+		// (client authoritative movement: only when the server overrode our state, otherwise we kept our own)
+		if ( haveAck && !player->spectating ) {
+			const bool useServerState = player->IsNetOverrideActive() || !net_clientAuth.GetBool();
+			ClientReplayPrediction( ackMs, ss.GetTime(), useServerState && net_clientReplay.GetBool() );
 		}
 	}
 
@@ -2453,7 +2455,7 @@ local player does not jump back on every snapshot. Only the local player is
 re-predicted, the rest of the world stays at the snapshot state.
 ================
 */
-void idGameLocal::ClientReplayPrediction( int ackMs, int snapshotTime ) {
+void idGameLocal::ClientReplayPrediction( int ackMs, int snapshotTime, bool apply ) {
 	idPlayer *player = static_cast<idPlayer *>( entities[ localClientNum ] );
 	if ( !player ) {
 		return;
@@ -2465,7 +2467,7 @@ void idGameLocal::ClientReplayPrediction( int ackMs, int snapshotTime ) {
 		first = ( first + 1 ) % MAX_PREDICT_CMDS;
 		numPredictCmds--;
 	}
-	if ( numPredictCmds <= 0 ) {
+	if ( numPredictCmds <= 0 || !apply ) {
 		return;
 	}
 
@@ -2526,6 +2528,14 @@ void idGameLocal::ClientRunFrame( idUserCmdMgr &cmdMgr, int activeEditors, bool 
 	}
 
 	ret = ClientPrediction( localNum, usercmds, lastPredictFrame );
+
+	// BFG client authoritative movement: report where we ended up, the server takes it if plausible
+	if ( fetchedCmd[ localNum ] != NULL ) {
+		idPlayer *localPlayer = static_cast<idPlayer *>( entities[ localNum ] );
+		fetchedCmd[ localNum ]->pos = localPlayer->GetPhysics()->GetOrigin();
+		fetchedCmd[ localNum ]->speedSquared = localPlayer->GetPhysics()->GetLinearVelocity().LengthSqr();
+		fetchedCmd[ localNum ] = NULL;
+	}
 
 	// events whose time has come
 	ClientProcessEntityNetworkEventQueue();

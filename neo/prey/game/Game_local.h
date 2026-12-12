@@ -331,6 +331,8 @@ public:
 	int						numClients;				// pulled from serverInfo and verified
 	idDict					userInfo[MAX_CLIENTS];	// client specific settings
 	usercmd_t				usercmds[MAX_CLIENTS];	// client input commands
+	bool					usercmdFresh[MAX_CLIENTS];	// BFG: usercmds[] holds a command that was just fetched from the manager
+	usercmd_t *				fetchedCmd[MAX_CLIENTS];	// BFG: the manager's copy of that command (the client writes its position into it)
 	int						usercmdLastClientMilliseconds[MAX_CLIENTS];	// BFG: last client usercmd time run by the server, sent in the snapshot
 	enum { MAX_PREDICT_CMDS = 128 };
 	usercmd_t				predictCmds[MAX_PREDICT_CMDS];	// BFG: local player's usercmds not yet acknowledged by the server (ring)
@@ -493,7 +495,7 @@ public:
 	void					ClientSendUserInfo( bool force );
 	void					ServerSendUserInfo( int clientNum, int toClient );
 	void					FillLocalUserInfo( idDict &info ) const;
-	void					ClientReplayPrediction( int ackMs, int snapshotTime );
+	void					ClientReplayPrediction( int ackMs, int snapshotTime, bool apply = true );
 	const char *			HandleGuiCommands( const char *menuCommand );
 	void					HandleMainMenuCommands( const char *menuCommand, idUserInterface *gui ) {}
 

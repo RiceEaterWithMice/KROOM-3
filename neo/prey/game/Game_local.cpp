@@ -213,6 +213,8 @@ void idGameLocal::Clear( void ) {
 	}
 	memset( usercmds, 0, sizeof( usercmds ) );
 	memset( usercmdLastClientMilliseconds, 0, sizeof( usercmdLastClientMilliseconds ) );
+	memset( usercmdFresh, 0, sizeof( usercmdFresh ) );
+	memset( fetchedCmd, 0, sizeof( fetchedCmd ) );
 	memset( predictCmds, 0, sizeof( predictCmds ) );
 	numPredictCmds = 0;
 	predictCmdHead = 0;
@@ -1019,6 +1021,8 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 	memset( entities, 0, sizeof( entities ) );
 	memset( usercmds, 0, sizeof( usercmds ) );
 	memset( usercmdLastClientMilliseconds, 0, sizeof( usercmdLastClientMilliseconds ) );
+	memset( usercmdFresh, 0, sizeof( usercmdFresh ) );
+	memset( fetchedCmd, 0, sizeof( fetchedCmd ) );
 	memset( predictCmds, 0, sizeof( predictCmds ) );
 	numPredictCmds = 0;
 	predictCmdHead = 0;

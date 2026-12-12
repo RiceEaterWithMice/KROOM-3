@@ -31,6 +31,7 @@ hhPhysics_Player::hhPhysics_Player( void ): idPhysics_Player() {
 	saved.axis.Identity();
 	saved.localAxis.Identity();
 
+	discardSnapshot = false;
 	ClipModelRotationOrigin.Zero();
 
 	IsWallWalking( false );
@@ -1048,6 +1049,27 @@ void hhPhysics_Player::WriteToSnapshot( idBitMsgDelta &msg, bool inVehicle ) con
 }
 
 void hhPhysics_Player::ReadFromSnapshot( const idBitMsgDelta &msg, bool inVehicle ) {
+	// keep what the client predicted if asked to (the stream is still consumed)
+	const bool discard = discardSnapshot && !inVehicle;
+	playerPState_t	keepCurrent;
+	idVec3			keepGravity;
+	idVec3			keepRotOrigin;
+	idMat3			keepClipAxis;
+	bool			keepAligned = false, keepOrient = false, keepWall = false, keepWasWall = false;
+	int				keepInward = 0;
+	if ( discard ) {
+		keepCurrent = current;
+		keepGravity = gravityVector;
+		keepRotOrigin = ClipModelRotationOrigin;
+		keepClipAxis = clipModelAxis;
+		keepAligned = shouldRemainAlignedToAxial;
+		keepOrient = orientToGravity;
+		keepWall = isWallWalking;
+		keepWasWall = wasWallWalking;
+		keepInward = iInwardGravity;
+	}
+	discardSnapshot = false;
+
 	if (!inVehicle) {
 		idPhysics_Player::ReadFromSnapshot( msg );
 	}
@@ -1098,6 +1120,21 @@ void hhPhysics_Player::ReadFromSnapshot( const idBitMsgDelta &msg, bool inVehicl
 	q.y = msg.ReadFloat();
 	q.z = msg.ReadFloat();
 	clipModelAxis = q.ToMat3();
+
+	if ( discard ) {
+		current = keepCurrent;
+		SetGravity( keepGravity );
+		ClipModelRotationOrigin = keepRotOrigin;
+		clipModelAxis = keepClipAxis;
+		shouldRemainAlignedToAxial = keepAligned;
+		orientToGravity = keepOrient;
+		isWallWalking = keepWall;
+		wasWallWalking = keepWasWall;
+		iInwardGravity = keepInward;
+		if ( clipModel ) {
+			clipModel->Link( gameLocal.clip, self, 0, current.origin, clipModel->GetAxis() );
+		}
+	}
 }
 
 /*
