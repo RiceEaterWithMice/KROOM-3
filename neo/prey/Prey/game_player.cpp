@@ -1070,7 +1070,7 @@ void hhPlayer::DrawHUD( idUserInterface *_hud ) {
 		DrawHUDVehicle( _hud );
 	}
 	else {
-		_hud->Redraw( gameLocal.realClientTime );
+		_hud->Redraw( gameLocal.realClientTime, true );
 	}
 	//HUMANHEAD END
 
@@ -1078,7 +1078,7 @@ void hhPlayer::DrawHUD( idUserInterface *_hud ) {
 	if ( !GuiActive() ) {
 		if ( cursor ) {
 			UpdateCrosshairs();
-			cursor->Redraw( gameLocal.realClientTime );
+			cursor->Redraw( gameLocal.realClientTime, true );
 		}
 	}
 }

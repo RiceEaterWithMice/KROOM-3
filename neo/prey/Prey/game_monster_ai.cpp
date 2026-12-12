@@ -404,7 +404,7 @@ void hhMonsterAI::Think( void ) {
 		if ( player && player->hud ) {
 			player->hud->SetStateFloat( "progress", idMath::ClampFloat( 0.0f, 1.0f, float(health) / (float)spawnHealth ) );
 			player->hud->StateChanged(gameLocal.time);
-			player->hud->Redraw( gameLocal.realClientTime );
+			player->hud->Redraw( gameLocal.realClientTime, true );
 		}
 	}
 

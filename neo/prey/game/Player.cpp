@@ -2562,12 +2562,12 @@ void idPlayer::DrawHUD( idUserInterface *_hud ) {
 
 	weapon.GetEntity()->UpdateGUI();
 
-	_hud->Redraw( gameLocal.realClientTime );
+	_hud->Redraw( gameLocal.realClientTime, true );
 
 	// weapon targeting crosshair
 	if ( !GuiActive() ) {
 		if ( cursor && weapon.GetEntity()->ShowCrosshair() ) {
-			cursor->Redraw( gameLocal.realClientTime );
+			cursor->Redraw( gameLocal.realClientTime, true );
 		}
 	}
 */

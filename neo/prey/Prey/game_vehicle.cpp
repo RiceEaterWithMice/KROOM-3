@@ -1621,7 +1621,7 @@ void hhVehicle::DrawHUD( idUserInterface* _hud ) {
 		_hud->SetStateFloat( "pitch", angles.pitch );
 		_hud->SetStateFloat( "yaw", angles.yaw );
 		_hud->SetStateFloat( "roll", angles.roll );
-		_hud->Redraw( gameLocal.realClientTime );
+		_hud->Redraw( gameLocal.realClientTime, true );
 	}
 }
 
