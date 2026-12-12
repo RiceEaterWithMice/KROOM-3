@@ -195,6 +195,7 @@ public:
 		ON_ENTER,
 		ON_ENTERRELEASE,
 		ON_STARTUP,			// HUMANHEAD: run by idUserInterface::CallStartup
+		ON_TABACTIVATE,		// HUMANHEAD: hhTabContainerWindow
 		SCRIPT_COUNT
 	};
 
@@ -262,6 +263,7 @@ public:
 	void CommonInit();
 	void CleanUp();
 	void DrawBorderAndCaption( const idRectangle& drawRect );
+	virtual void SetVisible( bool on );		// HUMANHEAD: this window and all its children
 	void Translate( class idFont* tFont = NULL );	// HUMANHEAD: applies to this window and all its children
 	void DrawCaption( int time, float x, float y );
 	void SetupTransforms( float x, float y );
@@ -498,6 +500,15 @@ protected:
 	idRegisterList regList;
 
 	idWinBool	hideCursor;
+
+	// HUMANHEAD: widescreen anchors and Prey gui register variables
+	idWinInt	anchor;
+	idWinInt	anchorTo;			// for anchor transitions
+	idWinFloat	anchorFactor;		// for anchor transitions
+	idWinVec4	hoverMatColor;
+	idWinVec4	focusColor;
+	idWinFloat	trailOffset;
+	idWinInt	splineIn;
 };
 
 ID_INLINE void idWindow::AddDefinedVar( idWinVar* var )

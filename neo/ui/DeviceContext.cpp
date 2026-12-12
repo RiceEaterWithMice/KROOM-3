@@ -709,6 +709,188 @@ void idDeviceContext::SetSize( float width, float height )
 	yScale = VIRTUAL_HEIGHT / height;
 }
 
+/*
+================
+HUMANHEAD: widescreen anchors
+
+CstDoom3 / dhewm3 (fva, DG) style anchoring as used by Prey2006: a window with an anchor draws its 640x480
+coordinates at 4:3 proportions and pins them to a screen corner/edge. The 2D virtual screen is stretched over
+the whole display, so the scale is the 4:3 / current aspect correction and the offset pins it.
+================
+*/
+static bool GuiGetVidScale( float& _xScale, float& _yScale )
+{
+	const int glWidth = renderSystem->GetWidth();
+	const int glHeight = renderSystem->GetHeight();
+	if( glWidth <= 0 || glHeight <= 0 )
+	{
+		return false;
+	}
+
+	const float glAspectRatio = ( float )glWidth / ( float )glHeight;
+	const float vidAspectRatio = ( float )VIRTUAL_WIDTH / ( float )VIRTUAL_HEIGHT;
+
+	float modWidth = VIRTUAL_WIDTH;
+	float modHeight = VIRTUAL_HEIGHT;
+	if( glAspectRatio >= vidAspectRatio )
+	{
+		modWidth = modHeight * glAspectRatio;
+	}
+	else
+	{
+		modHeight = modWidth / glAspectRatio;
+	}
+
+	_xScale = VIRTUAL_WIDTH / modWidth;
+	_yScale = VIRTUAL_HEIGHT / modHeight;
+	return true;
+}
+
+static void AdjustParmsForAnchor( int anchor, float& _xScale, float& _yScale, float& _xOffset, float& _yOffset )
+{
+	const float vidWidth = VIRTUAL_WIDTH;
+	const float vidHeight = VIRTUAL_HEIGHT;
+
+	_xOffset = 0.0f;
+	_yOffset = 0.0f;
+
+	switch( anchor )
+	{
+		case idDeviceContext::ANCHOR_TOP_LEFT:
+			break;
+		case idDeviceContext::ANCHOR_TOP_CENTER:
+			_xOffset = ( vidWidth * 0.5f ) * ( 1.0f - _xScale );
+			break;
+		case idDeviceContext::ANCHOR_TOP_RIGHT:
+			_xOffset = vidWidth * ( 1.0f - _xScale );
+			break;
+		case idDeviceContext::ANCHOR_CENTER_LEFT:
+			_yOffset = ( vidHeight * 0.5f ) * ( 1.0f - _yScale );
+			break;
+		case idDeviceContext::ANCHOR_CENTER_CENTER:
+			_xOffset = ( vidWidth * 0.5f ) * ( 1.0f - _xScale );
+			_yOffset = ( vidHeight * 0.5f ) * ( 1.0f - _yScale );
+			break;
+		case idDeviceContext::ANCHOR_CENTER_RIGHT:
+			_xOffset = vidWidth * ( 1.0f - _xScale );
+			_yOffset = ( vidHeight * 0.5f ) * ( 1.0f - _yScale );
+			break;
+		case idDeviceContext::ANCHOR_BOTTOM_LEFT:
+			_yOffset = vidHeight * ( 1.0f - _yScale );
+			break;
+		case idDeviceContext::ANCHOR_BOTTOM_CENTER:
+			_xOffset = ( vidWidth * 0.5f ) * ( 1.0f - _xScale );
+			_yOffset = vidHeight * ( 1.0f - _yScale );
+			break;
+		case idDeviceContext::ANCHOR_BOTTOM_RIGHT:
+			_xOffset = vidWidth * ( 1.0f - _xScale );
+			_yOffset = vidHeight * ( 1.0f - _yScale );
+			break;
+		case idDeviceContext::ANCHOR_TOP:
+			_xScale = 1.0f;		// no horizontal scaling
+			break;
+		case idDeviceContext::ANCHOR_VCENTER:
+			_xScale = 1.0f;
+			_yOffset = ( vidHeight * 0.5f ) * ( 1.0f - _yScale );
+			break;
+		case idDeviceContext::ANCHOR_BOTTOM:
+			_xScale = 1.0f;
+			_yOffset = vidHeight * ( 1.0f - _yScale );
+			break;
+		case idDeviceContext::ANCHOR_LEFT:
+			_yScale = 1.0f;		// no vertical scaling
+			break;
+		case idDeviceContext::ANCHOR_HCENTER:
+			_yScale = 1.0f;
+			_xOffset = ( vidWidth * 0.5f ) * ( 1.0f - _xScale );
+			break;
+		case idDeviceContext::ANCHOR_RIGHT:
+			_yScale = 1.0f;
+			_xOffset = vidWidth * ( 1.0f - _xScale );
+			break;
+		default:
+			break;
+	}
+}
+
+// static
+bool idDeviceContext::GetScreenParams( int anchor, int anchorTo, float factor, idVec2& out_Scale, idVec2& out_Offset )
+{
+	float xScale = 1.0f;
+	float yScale = 1.0f;
+	out_Offset.Set( 0, 0 );
+
+	if( !GuiGetVidScale( xScale, yScale ) )
+	{
+		out_Scale.Set( 1, 1 );
+		return false;
+	}
+
+	if( anchorTo == idDeviceContext::ANCHOR_NONE )
+	{
+		AdjustParmsForAnchor( anchor, xScale, yScale, out_Offset.x, out_Offset.y );
+	}
+	else
+	{
+		// transition between two anchors
+		float from_xScale = xScale;
+		float from_yScale = yScale;
+		float from_xOffset = 0.0f;
+		float from_yOffset = 0.0f;
+		AdjustParmsForAnchor( anchor, from_xScale, from_yScale, from_xOffset, from_yOffset );
+
+		float to_xScale = xScale;
+		float to_yScale = yScale;
+		float to_xOffset = 0.0f;
+		float to_yOffset = 0.0f;
+		AdjustParmsForAnchor( anchorTo, to_xScale, to_yScale, to_xOffset, to_yOffset );
+
+		factor = idMath::ClampFloat( 0.0f, 1.0f, factor );
+
+		xScale = from_xScale * ( 1.0f - factor ) + to_xScale * factor;
+		yScale = from_yScale * ( 1.0f - factor ) + to_yScale * factor;
+		out_Offset.x = from_xOffset * ( 1.0f - factor ) + to_xOffset * factor;
+		out_Offset.y = from_yOffset * ( 1.0f - factor ) + to_yOffset * factor;
+	}
+
+	out_Scale.Set( xScale, yScale );
+	return true;
+}
+
+void idDeviceContext::SetAnchorSize( int anchor, int anchorTo, float factor )
+{
+	idVec2 scale;
+	idVec2 offset;
+	if( GetScreenParams( anchor, anchorTo, factor, scale, offset ) )
+	{
+		xScale = scale.x;
+		yScale = scale.y;
+		xOffset = offset.x;
+		yOffset = offset.y;
+	}
+	else
+	{
+		SetSize( VIRTUAL_WIDTH, VIRTUAL_HEIGHT );
+		SetOffset( 0.0f, 0.0f );
+	}
+}
+
+void idDeviceContext::GetScaleState( float state[4] ) const
+{
+	state[0] = xScale;
+	state[1] = yScale;
+	state[2] = xOffset;
+	state[3] = yOffset;
+}
+
+void idDeviceContext::SetScaleState( const float state[4] )
+{
+	xScale = state[0];
+	yScale = state[1];
+	xOffset = state[2];
+	yOffset = state[3];
+}
+
 void idDeviceContext::SetOffset( float x, float y )
 {
 	xOffset = x;

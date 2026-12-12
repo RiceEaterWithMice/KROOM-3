@@ -40,6 +40,10 @@ If you have questions concerning this license or the applicable additional terms
 #include "ListWindow.h"
 #include "RenderWindow.h"
 #include "FieldWindow.h"
+#include "ButtonWindow.h"
+#include "SuperWindow.h"
+#include "TabWindow.h"
+#include "TabContainerWindow.h"
 
 #include "GameSSDWindow.h"
 #include "GameBearShootWindow.h"
@@ -55,6 +59,9 @@ bool idWindow::registerIsTemporary[MAX_EXPRESSION_REGISTERS];		// statics to ass
 
 idCVar idWindow::gui_debug( "gui_debug", "0", CVAR_GUI | CVAR_BOOL, "" );
 idCVar idWindow::gui_edit( "gui_edit", "0", CVAR_GUI | CVAR_BOOL, "" );
+
+// HUMANHEAD: adjust windows with an anchor to the display aspect ratio (Prey widescreen HUD)
+idCVar gui_hudAdjustAspect( "gui_hudAdjustAspect", "1", CVAR_GUI | CVAR_BOOL | CVAR_ARCHIVE, "adjust anchored gui windows to the aspect ratio of the display" );
 
 idCVar hud_titlesafe( "hud_titlesafe", "0.0", CVAR_GUI | CVAR_FLOAT, "fraction of the screen to leave around hud for titlesafe area" );
 
@@ -88,7 +95,16 @@ const idRegEntry idWindow::RegisterVars[] =
 	{ "lightOrigin", idRegister::VEC4 },
 	{ "lightColor", idRegister::VEC4 },
 	{ "viewOffset", idRegister::VEC4 },
-	{ "hideCursor", idRegister::BOOL}
+	{ "hideCursor", idRegister::BOOL},
+	// HUMANHEAD
+	{ "anchor", idRegister::INT },
+	{ "anchorTo", idRegister::INT },
+	{ "anchorFactor", idRegister::FLOAT },
+	{ "hoverMatColor", idRegister::VEC4 },
+	{ "focusColor", idRegister::VEC4 },
+	{ "trailOffset", idRegister::FLOAT },
+	{ "splineIn", idRegister::INT },
+	{ "activeTab", idRegister::INT }
 };
 
 const int idWindow::NumRegisterVars = sizeof( RegisterVars ) / sizeof( idRegEntry );
@@ -106,7 +122,8 @@ const char* idWindow::ScriptNames[] =
 	"onActionRelease",
 	"onEnter",
 	"onEnterRelease",
-	"onStartup"
+	"onStartup",
+	"onTabActivate"
 };
 
 /*
@@ -124,6 +141,13 @@ void idWindow::CommonInit()
 	translateFont = NULL;	// HUMANHEAD
 	timeLine = -1;
 	xOffset = yOffset = 0.0;
+	anchor = idDeviceContext::ANCHOR_NONE;	// HUMANHEAD
+	anchorTo = idDeviceContext::ANCHOR_NONE;
+	anchorFactor = 0.0f;
+	hoverMatColor = idVec4( 1, 1, 1, 1 );
+	focusColor = idVec4( 1, 1, 1, 1 );
+	trailOffset = 0.0f;
+	splineIn = 0;
 	cursor = 0;
 	forceAspectWidth = 640;
 	forceAspectHeight = 480;
@@ -308,6 +332,23 @@ idWindow::SetFont
 void idWindow::SetFont()
 {
 	dc->SetFont( translateFont != NULL ? translateFont : font );
+}
+
+/*
+================
+idWindow::SetVisible
+================
+*/
+void idWindow::SetVisible( bool on )
+{
+	visible = on;
+	for( int i = 0; i < drawWindows.Num(); i++ )
+	{
+		if( drawWindows[i].win )
+		{
+			drawWindows[i].win->SetVisible( on );
+		}
+	}
 }
 
 /*
@@ -766,6 +807,18 @@ bool idWindow::Contains( const idRectangle& sr, float x, float y )
 	idRectangle r = sr;
 	r.x += actualX - drawRect.x;
 	r.y += actualY - drawRect.y;
+	// HUMANHEAD: a window with an anchor is drawn in screen space, the hit test has to match
+	if( anchor != idDeviceContext::ANCHOR_NONE && gui_hudAdjustAspect.GetBool() )
+	{
+		idVec2 scale, offset;
+		if( idDeviceContext::GetScreenParams( anchor, anchorTo, anchorFactor, scale, offset ) )
+		{
+			r.x = r.x * scale.x + offset.x;
+			r.y = r.y * scale.y + offset.y;
+			r.w *= scale.x;
+			r.h *= scale.y;
+		}
+	}
 	return r.Contains( x, y );
 }
 
@@ -779,6 +832,18 @@ bool idWindow::Contains( float x, float y )
 	idRectangle r = drawRect;
 	r.x = actualX;
 	r.y = actualY;
+	// HUMANHEAD: a window with an anchor is drawn in screen space, the hit test has to match
+	if( anchor != idDeviceContext::ANCHOR_NONE && gui_hudAdjustAspect.GetBool() )
+	{
+		idVec2 scale, offset;
+		if( idDeviceContext::GetScreenParams( anchor, anchorTo, anchorFactor, scale, offset ) )
+		{
+			r.x = r.x * scale.x + offset.x;
+			r.y = r.y * scale.y + offset.y;
+			r.w *= scale.x;
+			r.h *= scale.y;
+		}
+	}
 	return r.Contains( x, y );
 }
 
@@ -1501,6 +1566,18 @@ void idWindow::Redraw( float x, float y, bool hud )
 	{
 		dc->SetSize( forceAspectWidth, forceAspectHeight );
 		dc->SetOffset( 0.0f, 0.0f );
+	}
+
+	// HUMANHEAD: anchored windows pass the anchor on to their children
+	if( parent != NULL && parent->anchor != idDeviceContext::ANCHOR_NONE )
+	{
+		anchor = parent->anchor;
+		anchorTo = parent->anchorTo;
+		anchorFactor = parent->anchorFactor;
+	}
+	if( gui_hudAdjustAspect.GetBool() && anchor != idDeviceContext::ANCHOR_NONE )
+	{
+		dc->SetAnchorSize( anchor, anchorTo, anchorFactor );
 	}
 
 	//FIXME: go to screen coord tracking
@@ -2244,6 +2321,11 @@ intptr_t idWindow::GetWinVarOffset( idWinVar* wv, drawWin_t* owner )
 	}
 	// RB end
 
+	if( wv == &anchorFactor )	// HUMANHEAD
+	{
+		ret = ( ptrdiff_t )&anchorFactor - ( ptrdiff_t )this;
+	}
+
 	if( ret != -1 )
 	{
 		owner->win = this;
@@ -2342,6 +2424,35 @@ idWinVar* idWindow::GetWinVarByName( const char* _name, bool fixup, drawWin_t** 
 	if( idStr::Icmp( _name, "hidecursor" ) == 0 )
 	{
 		retVar = &hideCursor;
+	}
+	// HUMANHEAD
+	if( idStr::Icmp( _name, "anchor" ) == 0 )
+	{
+		retVar = &anchor;
+	}
+	else if( idStr::Icmp( _name, "anchorTo" ) == 0 )
+	{
+		retVar = &anchorTo;
+	}
+	else if( idStr::Icmp( _name, "anchorFactor" ) == 0 )
+	{
+		retVar = &anchorFactor;
+	}
+	else if( idStr::Icmp( _name, "hoverMatColor" ) == 0 )
+	{
+		retVar = &hoverMatColor;
+	}
+	else if( idStr::Icmp( _name, "focusColor" ) == 0 )
+	{
+		retVar = &focusColor;
+	}
+	else if( idStr::Icmp( _name, "trailOffset" ) == 0 )
+	{
+		retVar = &trailOffset;
+	}
+	else if( idStr::Icmp( _name, "splineIn" ) == 0 )
+	{
+		retVar = &splineIn;
 	}
 
 	idStr key = _name;
@@ -3090,6 +3201,55 @@ bool idWindow::Parse( idTokenParser* src, bool rebuild )
 			dwt.win = win;
 			drawWindows.Append( dwt );
 		}
+		// HUMANHEAD: Prey GUI windows
+		else if( token == "tabContainerDef" )
+		{
+			hhTabContainerWindow* win = new( TAG_OLD_UI ) hhTabContainerWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "tabDef" )
+		{
+			hhTabWindow* win = new( TAG_OLD_UI ) hhTabWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "buttonDef" )
+		{
+			hhButtonWindow* win = new( TAG_OLD_UI ) hhButtonWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "superWindowDef" )
+		{
+			hhSuperWindow* win = new( TAG_OLD_UI ) hhSuperWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
 		else if( token == "choiceDef" )
 		{
 			idChoiceWindow* win = new( TAG_OLD_UI ) idChoiceWindow( gui );
@@ -3426,6 +3586,55 @@ bool idWindow::Parse( idParser* src, bool rebuild )
 		else if( token == "editDef" )
 		{
 			idEditWindow* win = new( TAG_OLD_UI ) idEditWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		// HUMANHEAD: Prey GUI windows
+		else if( token == "tabContainerDef" )
+		{
+			hhTabContainerWindow* win = new( TAG_OLD_UI ) hhTabContainerWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "tabDef" )
+		{
+			hhTabWindow* win = new( TAG_OLD_UI ) hhTabWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "buttonDef" )
+		{
+			hhButtonWindow* win = new( TAG_OLD_UI ) hhButtonWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "superWindowDef" )
+		{
+			hhSuperWindow* win = new( TAG_OLD_UI ) hhSuperWindow( gui );
 			SaveExpressionParseState();
 			win->Parse( src, rebuild );
 			RestoreExpressionParseState();
@@ -5178,6 +5387,13 @@ void idWindow::WriteToSaveGame( idFile* savefile )
 	text.WriteToSaveGame( savefile );
 	backGroundName.WriteToSaveGame( savefile );
 	hideCursor.WriteToSaveGame( savefile );
+	anchor.WriteToSaveGame( savefile );
+	anchorTo.WriteToSaveGame( savefile );
+	anchorFactor.WriteToSaveGame( savefile );
+	hoverMatColor.WriteToSaveGame( savefile );
+	focusColor.WriteToSaveGame( savefile );
+	trailOffset.WriteToSaveGame( savefile );
+	splineIn.WriteToSaveGame( savefile );
 
 	// Defined Vars
 	for( i = 0; i < definedVars.Num(); i++ )
@@ -5358,6 +5574,13 @@ void idWindow::ReadFromSaveGame( idFile* savefile )
 	text.ReadFromSaveGame( savefile );
 	backGroundName.ReadFromSaveGame( savefile );
 	hideCursor.ReadFromSaveGame( savefile );
+	anchor.ReadFromSaveGame( savefile );
+	anchorTo.ReadFromSaveGame( savefile );
+	anchorFactor.ReadFromSaveGame( savefile );
+	hoverMatColor.ReadFromSaveGame( savefile );
+	focusColor.ReadFromSaveGame( savefile );
+	trailOffset.ReadFromSaveGame( savefile );
+	splineIn.ReadFromSaveGame( savefile );
 
 	// Defined Vars
 	for( i = 0; i < definedVars.Num(); i++ )

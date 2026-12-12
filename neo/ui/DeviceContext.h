@@ -42,6 +42,26 @@ const int BLINK_DIVISOR = 200;
 class idDeviceContext
 {
 public:
+	enum
+	{
+		ANCHOR_NONE = -1,
+		ANCHOR_TOP_LEFT,
+		ANCHOR_TOP_CENTER,
+		ANCHOR_TOP_RIGHT,
+		ANCHOR_CENTER_LEFT,
+		ANCHOR_CENTER_CENTER,
+		ANCHOR_CENTER_RIGHT,
+		ANCHOR_BOTTOM_LEFT,
+		ANCHOR_BOTTOM_CENTER,
+		ANCHOR_BOTTOM_RIGHT,
+		ANCHOR_TOP,
+		ANCHOR_VCENTER,
+		ANCHOR_BOTTOM,
+		ANCHOR_LEFT,
+		ANCHOR_HCENTER,
+		ANCHOR_RIGHT
+	};
+
 	idDeviceContext();
 	~idDeviceContext() { }
 
@@ -75,6 +95,11 @@ public:
 	idRegion* 			GetTextRegion( const char* text, float textScale, idRectangle rectDraw, float xStart, float yStart );
 
 	void				SetSize( float width, float height );
+	// HUMANHEAD: widescreen anchors (CstDoom3 / dhewm3 style, via Prey2006)
+	void				SetAnchorSize( int anchor, int anchorTo, float factor );
+	void				GetScaleState( float state[4] ) const;
+	void				SetScaleState( const float state[4] );
+	static bool			GetScreenParams( int anchor, int anchorTo, float anchorFactor, idVec2& out_Scale, idVec2& out_Offset );
 	void				SetOffset( float x, float y );
 
 	const idMaterial* 	GetScrollBarImage( int index );

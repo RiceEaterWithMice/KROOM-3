@@ -103,6 +103,9 @@ protected:
 	idWindow* 		mParent;
 
 	idWinBool	hideCursor;
+	idWinInt	anchor;			// HUMANHEAD: widescreen anchors
+	idWinInt	anchorTo;
+	idWinFloat	anchorFactor;
 };
 
 #endif /* !__SIMPLEWIN_H__ */

@@ -80,6 +80,9 @@ idSimpleWindow::idSimpleWindow( idWindow* win )
 //
 
 	hideCursor = win->hideCursor;
+	anchor = win->anchor;	// HUMANHEAD
+	anchorTo = win->anchorTo;
+	anchorFactor = win->anchorFactor;
 
 	idWindow* parent = win->GetParent();
 	if( parent )
@@ -119,6 +122,18 @@ idSimpleWindow::idSimpleWindow( idWindow* win )
 		if( rotate.NeedsUpdate() )
 		{
 			parent->AddUpdateVar( &rotate );
+		}
+		if( anchor.NeedsUpdate() )	// HUMANHEAD
+		{
+			parent->AddUpdateVar( &anchor );
+		}
+		if( anchorTo.NeedsUpdate() )
+		{
+			parent->AddUpdateVar( &anchorTo );
+		}
+		if( anchorFactor.NeedsUpdate() )
+		{
+			parent->AddUpdateVar( &anchorFactor );
 		}
 		if( shear.NeedsUpdate() )
 		{
@@ -258,6 +273,23 @@ void idSimpleWindow::Redraw( float x, float y )
 
 	CalcClientRect( 0, 0 );
 	dc->SetFont( translateFont != NULL ? translateFont : font );
+
+	// HUMANHEAD: anchored simple windows draw with their own screen params, the parent's are put back afterwards
+	float savedScaleState[4];
+	bool anchored = false;
+	if( mParent != NULL && mParent->anchor != idDeviceContext::ANCHOR_NONE )
+	{
+		anchor = mParent->anchor;
+		anchorTo = mParent->anchorTo;
+		anchorFactor = mParent->anchorFactor;
+	}
+	extern idCVar gui_hudAdjustAspect;
+	if( gui_hudAdjustAspect.GetBool() && anchor != idDeviceContext::ANCHOR_NONE )
+	{
+		anchored = true;
+		dc->GetScaleState( savedScaleState );
+		dc->SetAnchorSize( anchor, anchorTo, anchorFactor );
+	}
 	drawRect.Offset( x, y );
 	clientRect.Offset( x, y );
 	textRect.Offset( x, y );
@@ -284,6 +316,10 @@ void idSimpleWindow::Redraw( float x, float y )
 	if( flags & WIN_NOCLIP )
 	{
 		dc->EnableClipping( true );
+	}
+	if( anchored )
+	{
+		dc->SetScaleState( savedScaleState );
 	}
 	drawRect.Offset( -x, -y );
 	clientRect.Offset( -x, -y );
@@ -328,6 +364,11 @@ int idSimpleWindow::GetWinVarOffset( idWinVar* wv, drawWin_t* owner )
 	if( wv == &rotate )
 	{
 		ret = ( ptrdiff_t )&rotate - ( ptrdiff_t )this;
+	}
+
+	if( wv == &anchorFactor )	// HUMANHEAD
+	{
+		ret = ( ptrdiff_t )&anchorFactor - ( ptrdiff_t )this;
 	}
 	// RB end
 
@@ -377,6 +418,19 @@ idWinVar* idSimpleWindow::GetWinVarByName( const char* _name )
 	{
 		retVar = &rotate;
 	}
+	// HUMANHEAD
+	if( idStr::Icmp( _name, "anchor" ) == 0 )
+	{
+		retVar = &anchor;
+	}
+	else if( idStr::Icmp( _name, "anchorTo" ) == 0 )
+	{
+		retVar = &anchorTo;
+	}
+	else if( idStr::Icmp( _name, "anchorFactor" ) == 0 )
+	{
+		retVar = &anchorFactor;
+	}
 	if( idStr::Icmp( _name, "shear" ) == 0 )
 	{
 		retVar = &shear;
@@ -419,6 +473,9 @@ void idSimpleWindow::WriteToSaveGame( idFile* savefile )
 	borderColor.WriteToSaveGame( savefile );
 	textScale.WriteToSaveGame( savefile );
 	rotate.WriteToSaveGame( savefile );
+	anchor.WriteToSaveGame( savefile );	// HUMANHEAD
+	anchorTo.WriteToSaveGame( savefile );
+	anchorFactor.WriteToSaveGame( savefile );
 	shear.WriteToSaveGame( savefile );
 	backGroundName.WriteToSaveGame( savefile );
 
@@ -478,6 +535,9 @@ void idSimpleWindow::ReadFromSaveGame( idFile* savefile )
 	borderColor.ReadFromSaveGame( savefile );
 	textScale.ReadFromSaveGame( savefile );
 	rotate.ReadFromSaveGame( savefile );
+	anchor.ReadFromSaveGame( savefile );	// HUMANHEAD
+	anchorTo.ReadFromSaveGame( savefile );
+	anchorFactor.ReadFromSaveGame( savefile );
 	shear.ReadFromSaveGame( savefile );
 	backGroundName.ReadFromSaveGame( savefile );
 
