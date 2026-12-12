@@ -178,7 +178,9 @@ enum {
 	GAME_RELIABLE_MESSAGE_MENU,
 	GAME_RELIABLE_MESSAGE_WARMUPTIME,
 	GAME_RELIABLE_MESSAGE_EVENT,
-	GAME_RELIABLE_MESSAGE_LOBBY_COUNTDOWN		// BFG shell lobby countdown
+	GAME_RELIABLE_MESSAGE_LOBBY_COUNTDOWN,		// BFG shell lobby countdown
+	GAME_RELIABLE_MESSAGE_CLIENT_USERINFO,		// BFG: client -> server, ui_* cvars of the sender
+	GAME_RELIABLE_MESSAGE_USERINFO				// BFG: server -> clients, user info of one player
 };
 
 // BFG expansion ids written into save game details (Prey is a standalone game)
@@ -294,6 +296,29 @@ ID_INLINE void idEntityPtr<type>::Restore( idRestoreGame *savefile ) {
 
 //============================================================================
 
+/*
+========================
+RAII wrapper around the collision query frame (same scheme d3xp uses)
+========================
+*/
+class hhCollisionQueryFrameScope {
+public:
+	explicit hhCollisionQueryFrameScope( idCollisionModelManager *manager_ ) : manager( manager_ ) {
+		if ( manager != NULL ) {
+			manager->StartQueryFrame();
+		}
+	}
+	~hhCollisionQueryFrameScope() {
+		if ( manager != NULL ) {
+			manager->SubmitQueries();
+			manager->WaitForAllQueries();
+			manager->EndQueryFrame();
+		}
+	}
+private:
+	idCollisionModelManager *manager;
+};
+
 class idGameLocal : public idGame {
 public:
 	int						previousServerTime;		// BFG: time in msec of the last frame on the server
@@ -306,6 +331,13 @@ public:
 	int						numClients;				// pulled from serverInfo and verified
 	idDict					userInfo[MAX_CLIENTS];	// client specific settings
 	usercmd_t				usercmds[MAX_CLIENTS];	// client input commands
+	int						usercmdLastClientMilliseconds[MAX_CLIENTS];	// BFG: last client usercmd time run by the server, sent in the snapshot
+	enum { MAX_PREDICT_CMDS = 128 };
+	usercmd_t				predictCmds[MAX_PREDICT_CMDS];	// BFG: local player's usercmds not yet acknowledged by the server (ring)
+	int						numPredictCmds;
+	int						predictCmdHead;
+	bool					clientUserInfoSent;
+	idDict					lastSentUserInfo;
 	idDict					persistentPlayerInfo[MAX_CLIENTS];
 	//HUMANHEAD rww - introducing client entities.
 	/*
@@ -454,6 +486,14 @@ public:
 	void					ClientProcessReliableMessage( int clientNum, const idBitMsg &msg );
 	virtual gameReturn_t	RunFramePrey( const usercmd_t *clientCmds, int activeEditors ) = 0;
 	gameReturn_t			ClientPrediction( int clientNum, const usercmd_t *clientCmds, bool lastPredictFrame );
+	// BFG glue
+	bool					PrepareUserCmd( idUserCmdMgr &cmdMgr, int playerNum );
+	void					ServerWriteInitialMessages( int clientNum );
+	void					ApplyUserInfo( int clientNum, const idDict &info, bool canModify );
+	void					ClientSendUserInfo( bool force );
+	void					ServerSendUserInfo( int clientNum, int toClient );
+	void					FillLocalUserInfo( idDict &info ) const;
+	void					ClientReplayPrediction( int ackMs, int snapshotTime );
 	const char *			HandleGuiCommands( const char *menuCommand );
 	void					HandleMainMenuCommands( const char *menuCommand, idUserInterface *gui ) {}
 

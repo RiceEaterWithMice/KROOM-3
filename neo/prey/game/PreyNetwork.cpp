@@ -69,6 +69,10 @@ void idPreyNetworkShim::ServerSendReliableMessage( int clientNum, const idBitMsg
 	if ( clientNum < 0 ) {
 		lobby.SendReliable( type, payload, false );
 	} else if ( clientNum < MAX_CLIENTS ) {
+		if ( common->IsServer() && clientNum == gameLocal.localClientNum ) {
+			// the host never sends messages to itself
+			return;
+		}
 		lobby.SendReliableToLobbyUser( gameLocal.lobbyUserIDs[ clientNum ], type, payload );
 	}
 }
@@ -102,13 +106,23 @@ void idPreyNetworkShim::ClientSendReliableMessage( const idBitMsg &msg ) {
 }
 
 int idPreyNetworkShim::ServerGetClientPing( int clientNum ) {
-	return 0;
+	if ( clientNum < 0 || clientNum >= MAX_CLIENTS || !gameLocal.lobbyUserIDs[ clientNum ].IsValid() ) {
+		return 0;
+	}
+	return session->GetActingGameStateLobbyBase().GetLobbyUserQoS( gameLocal.lobbyUserIDs[ clientNum ] );
 }
 
 int idPreyNetworkShim::ServerGetClientTimeSinceLastPacket( int clientNum ) {
-	return 0;
+	if ( clientNum < 0 || clientNum >= MAX_CLIENTS || !gameLocal.lobbyUserIDs[ clientNum ].IsValid() ) {
+		return 0;
+	}
+	idLobbyBase &lobby = session->GetActingGameStateLobbyBase();
+	const int peer = lobby.PeerIndexFromLobbyUser( gameLocal.lobbyUserIDs[ clientNum ] );
+	return ( peer >= 0 ) ? lobby.GetPeerTimeSinceLastPacket( peer ) : 0;
 }
 
 int idPreyNetworkShim::ClientGetTimeSinceLastPacket() {
-	return 0;
+	idLobbyBase &lobby = session->GetActingGameStateLobbyBase();
+	const int host = lobby.PeerIndexForHost();
+	return ( host >= 0 ) ? lobby.GetPeerTimeSinceLastPacket( host ) : 0;
 }

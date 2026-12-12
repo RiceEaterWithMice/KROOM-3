@@ -212,6 +212,12 @@ void idGameLocal::Clear( void ) {
 		persistentPlayerInfo[i].Clear();
 	}
 	memset( usercmds, 0, sizeof( usercmds ) );
+	memset( usercmdLastClientMilliseconds, 0, sizeof( usercmdLastClientMilliseconds ) );
+	memset( predictCmds, 0, sizeof( predictCmds ) );
+	numPredictCmds = 0;
+	predictCmdHead = 0;
+	clientUserInfoSent = false;
+	lastSentUserInfo.Clear();
 	memset( entities, 0, sizeof( entities ) );
 	memset( spawnIds, -1, sizeof( spawnIds ) );
 	firstFreeIndex = 0;
@@ -1012,6 +1018,12 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 	// initialize all entities for this game
 	memset( entities, 0, sizeof( entities ) );
 	memset( usercmds, 0, sizeof( usercmds ) );
+	memset( usercmdLastClientMilliseconds, 0, sizeof( usercmdLastClientMilliseconds ) );
+	memset( predictCmds, 0, sizeof( predictCmds ) );
+	numPredictCmds = 0;
+	predictCmdHead = 0;
+	clientUserInfoSent = false;
+	lastSentUserInfo.Clear();
 	memset( spawnIds, -1, sizeof( spawnIds ) );
 	spawnCount = INITIAL_SPAWN_COUNT;
 

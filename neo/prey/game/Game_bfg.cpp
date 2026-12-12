@@ -18,28 +18,6 @@ see the repository README for licensing notes.
 
 extern idCVar net_clientSmoothing;
 
-/*
-========================
-RAII wrapper around the collision query frame (same scheme d3xp uses)
-========================
-*/
-class hhCollisionQueryFrameScope {
-public:
-	explicit hhCollisionQueryFrameScope( idCollisionModelManager *manager_ ) : manager( manager_ ) {
-		if ( manager != NULL ) {
-			manager->StartQueryFrame();
-		}
-	}
-	~hhCollisionQueryFrameScope() {
-		if ( manager != NULL ) {
-			manager->SubmitQueries();
-			manager->WaitForAllQueries();
-			manager->EndQueryFrame();
-		}
-	}
-private:
-	idCollisionModelManager *manager;
-};
 
 /*
 ========================
@@ -69,6 +47,37 @@ void idGameLocal::SetInterpolation( const float fraction, const int serverGameMS
 
 /*
 ========================
+idGameLocal::PrepareUserCmd
+
+Fetches the next usercmd of a player from the BFG command manager into Prey's
+one-command-per-player array. Returns true when a new command was consumed.
+========================
+*/
+bool idGameLocal::PrepareUserCmd( idUserCmdMgr &cmdMgr, int playerNum ) {
+	bool consumed = false;
+
+	if ( cmdMgr.HasUserCmdForPlayer( playerNum ) ) {
+		// advances the read pointer
+		usercmds[ playerNum ] = cmdMgr.GetWritableUserCmdForPlayer( playerNum );
+		consumed = true;
+	} else if ( playerNum != GetLocalClientNum() ) {
+		// remote player ran out of commands: stand still, keep the buttons
+		usercmds[ playerNum ].forwardmove = 0;
+		usercmds[ playerNum ].rightmove = 0;
+	}
+
+	// Prey reads upmove for jump/crouch; BFG derives them from the button bits
+	usercmds[ playerNum ].upmove = 0;
+	if ( usercmds[ playerNum ].buttons & BUTTON_JUMP ) {
+		usercmds[ playerNum ].upmove = 127;
+	} else if ( usercmds[ playerNum ].buttons & BUTTON_CROUCH ) {
+		usercmds[ playerNum ].upmove = -127;
+	}
+	return consumed;
+}
+
+/*
+========================
 idGameLocal::RunFrame
 
 BFG entry point. The engine hands us an idUserCmdMgr, Prey's frame loop works
@@ -89,22 +98,21 @@ void idGameLocal::RunFrame( idUserCmdMgr &cmdMgr, int activeEditors, gameReturn_
 		if ( entities[ i ] == NULL || !entities[ i ]->IsType( idPlayer::Type ) ) {
 			continue;
 		}
-
-		if ( cmdMgr.HasUserCmdForPlayer( i ) ) {
-			// advances the read pointer
-			usercmds[ i ] = cmdMgr.GetWritableUserCmdForPlayer( i );
-		} else if ( i != GetLocalClientNum() ) {
-			// remote player ran out of commands: stand still, keep the buttons
-			usercmds[ i ].forwardmove = 0;
-			usercmds[ i ].rightmove = 0;
+		if ( PrepareUserCmd( cmdMgr, i ) ) {
+			// tell clients which of their commands have been run (prediction replay)
+			usercmdLastClientMilliseconds[ i ] = usercmds[ i ].clientGameMilliseconds;
 		}
+	}
 
-		// Prey reads upmove for jump/crouch; BFG derives them from the button bits
-		usercmds[ i ].upmove = 0;
-		if ( usercmds[ i ].buttons & BUTTON_JUMP ) {
-			usercmds[ i ].upmove = 127;
-		} else if ( usercmds[ i ].buttons & BUTTON_CROUCH ) {
-			usercmds[ i ].upmove = -127;
+	// host: propagate changed ui_* cvars of the local player to everyone
+	if ( isMultiplayer && common->IsServer() && ( cvarSystem->GetModifiedFlags() & CVAR_USERINFO ) ) {
+		cvarSystem->ClearModifiedFlags( CVAR_USERINFO );
+		const int localNum = GetLocalClientNum();
+		if ( localNum >= 0 && entities[ localNum ] ) {
+			idDict info;
+			FillLocalUserInfo( info );
+			ApplyUserInfo( localNum, info, true );
+			ServerSendUserInfo( localNum, -1 );
 		}
 	}
 
@@ -326,8 +334,26 @@ void idGameLocal::SyncPlayersWithLobbyUsers( bool initial ) {
 		SpawnPlayer( freePlayerDataIndex );
 		common->UpdateLevelLoadPacifier();
 
+		// user info: the host knows its own cvars, remote players send theirs once their
+		// player entity exists on their machine, until then they only have a name
+		if ( isMultiplayer ) {
+			idDict info;
+			if ( freePlayerDataIndex == GetLocalClientNum() ) {
+				FillLocalUserInfo( info );
+			}
+			const bool savedIsClient = isClient;
+			ApplyUserInfo( freePlayerDataIndex, info, true );
+			isClient = savedIsClient;
+		}
+
 		if ( freePlayerDataIndex == GetLocalClientNum() ) {
 			mpGame.EnterGame( freePlayerDataIndex );
+		} else if ( isMultiplayer ) {
+			// bring the new client up to date, then tell everybody about the new player
+			ServerWriteInitialMessages( freePlayerDataIndex );
+		}
+		if ( isMultiplayer ) {
+			ServerSendUserInfo( freePlayerDataIndex, -1 );
 		}
 	}
 }

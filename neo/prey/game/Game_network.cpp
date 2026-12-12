@@ -951,6 +951,13 @@ void idGameLocal::ServerProcessReliableMessage( int clientNum, const idBitMsg &m
 			mpGame.WantKilled( clientNum );
 			break;
 		}
+		case GAME_RELIABLE_MESSAGE_CLIENT_USERINFO: {
+			idDict info;
+			msg.ReadDeltaDict( info, NULL );
+			ApplyUserInfo( clientNum, info, true );
+			ServerSendUserInfo( clientNum, -1 );
+			break;
+		}
 		case GAME_RELIABLE_MESSAGE_DROPWEAPON: {
 			mpGame.DropWeapon( clientNum );
 			break;
@@ -1734,6 +1741,18 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, const idBitMsg &m
 			gameRenderWorld->SetPortalState( portal, blockingBits );
 			break;
 		}
+		case GAME_RELIABLE_MESSAGE_USERINFO: {
+			const int num = msg.ReadByte();
+			idDict info;
+			msg.ReadDeltaDict( info, NULL );
+			if ( num >= 0 && num < MAX_CLIENTS ) {
+				userInfo[ num ] = info;
+				if ( entities[ num ] && entities[ num ]->IsType( idPlayer::Type ) ) {
+					static_cast<idPlayer *>( entities[ num ] )->UserInfoChanged( false );
+				}
+			}
+			break;
+		}
 		case GAME_RELIABLE_MESSAGE_STARTSTATE: {
 			mpGame.ClientReadStartState( msg );
 			break;
@@ -1799,7 +1818,9 @@ gameReturn_t idGameLocal::ClientPrediction( int clientNum, const usercmd_t *clie
 	}
 
 	// set the user commands for this frame
-	NET_MEMCPY( usercmds, clientCmds, numClients * sizeof( usercmds[ 0 ] ) ); //HUMANHEAD rww - testing out performance for simd memcpy
+	if ( clientCmds != usercmds ) {
+		NET_MEMCPY( usercmds, clientCmds, numClients * sizeof( usercmds[ 0 ] ) ); //HUMANHEAD rww - testing out performance for simd memcpy
+	}
 
 	//HUMANHEAD rww - do this for portals
 	SetupPlayerPVS();
@@ -1856,7 +1877,11 @@ add an unreliable message into the queue to be appended to the next snapshot.
 ===============
 */
 void idGameLocal::ServerAddUnreliableSnapMessage(int clientNum, const idBitMsg &msg) {
-	unreliableSnapMsg[clientNum].Add(msg.GetData(), msg.GetSize());
+	// the BFG snapshots are owned by the engine, send these as ordered reliable messages instead
+	if ( clientNum >= 0 && clientNum == GetLocalClientNum() ) {
+		return;
+	}
+	networkSystem->ServerSendReliableMessage( clientNum, msg );
 }
 
 /*
@@ -2122,20 +2147,104 @@ void idEventQueue::Enqueue( entityNetEvent_t *event, outOfOrderBehaviour_t behav
 
 	BFG idGame network entry points.
 
-	The dhewm3 style Prey netcode above (compiled out with PREY_LEGACY_NETCODE)
-	is not wired to the BFG snapshot system yet, multiplayer is NOT functional.
-	Single player and the local listen-less loopback do not use these paths.
+	Prey keeps its own entity serialization (WriteToSnapshot / ReadFromSnapshot on
+	idBitMsgDelta) but the BFG engine owns the snapshot transport: every entity,
+	the game state and every player state is one idSnapShot object and the engine
+	does the per object delta compression against what each peer acknowledged.
+	idBitMsgDelta is therefore used without a base (full values).
+
+	The server is authoritative (like dhewm3 Prey). Clients run Prey's
+	ClientPrediction on the snapshot entities, and the local player replays the
+	usercmds the server has not acknowledged yet after every snapshot.
+
+	Not carried over from the dhewm3 netcode: per client PVS culling and zombie
+	entities (the snapshot holds every replicated entity, deleted entities arrive
+	as empty objects), the decl remap (the BFG engine and game share the decl
+	tables, indices are identical on both sides).
 
 ===============================================================================
 */
 
+static const int SNAP_GAMESTATE			= 0;
+static const int SNAP_PORTALS			= 1;
+static const int SNAP_PLAYERSTATE		= SNAP_PORTALS + 1;
+static const int SNAP_PLAYERSTATE_END	= SNAP_PLAYERSTATE + MAX_PLAYERS;
+static const int SNAP_ENTITIES			= SNAP_PLAYERSTATE_END;
+static const int SNAP_ENTITIES_END		= SNAP_ENTITIES + MAX_GENTITIES;
+static const int SNAP_LAST_CLIENT_FRAME	= SNAP_ENTITIES_END;
+static const int SNAP_LAST_CLIENT_FRAME_END = SNAP_LAST_CLIENT_FRAME + MAX_PLAYERS;
+
+#define SNAP_BUFFER_SIZE 4096
+
+idCVar net_clientReplay( "net_clientReplay", "1", CVAR_GAME | CVAR_BOOL, "replay unacknowledged usercmds of the local player after each snapshot" );
+
 /*
 ================
 idGameLocal::ServerWriteSnapshot
+
+Write the current game state to the snapshot, one object per entity.
 ================
 */
 void idGameLocal::ServerWriteSnapshot( idSnapShot &ss ) {
+	byte			buffer[ SNAP_BUFFER_SIZE ];
+	idBitMsg		msg;
+	idBitMsgDelta	delta;
+
 	ss.SetTime( time );
+
+	// game state, the lobby ids go first: the clients need them to find out who they are
+	msg.InitWrite( buffer, sizeof( buffer ) );
+	for ( int i = 0; i < lobbyUserIDs.Num(); i++ ) {
+		lobbyUserIDs[ i ].WriteToMsg( msg );
+	}
+	delta.Init( NULL, NULL, &msg );
+	WriteGameStateToSnapshot( delta );
+	ss.S_AddObject( SNAP_GAMESTATE, ~0U, msg, "Game State" );
+
+	// portal states (opened doors)
+	msg.InitWrite( buffer, sizeof( buffer ) );
+	const int numPortals = gameRenderWorld->NumPortals();
+	msg.WriteLong( numPortals );
+	for ( int i = 0; i < numPortals; i++ ) {
+		msg.WriteBits( gameRenderWorld->GetPortalState( (qhandle_t)( i + 1 ) ), NUM_RENDER_PORTAL_BITS );
+	}
+	ss.S_AddObject( SNAP_PORTALS, ~0U, msg, "Portal State" );
+
+	// player states and the last usercmd the server ran for each player
+	for ( int i = 0; i < MAX_PLAYERS; i++ ) {
+		if ( entities[ i ] == NULL || !entities[ i ]->IsType( idPlayer::Type ) ) {
+			continue;
+		}
+		idPlayer *player = static_cast<idPlayer *>( entities[ i ] );
+		idPlayer *spectated = player;
+		if ( player->spectating && player->spectator != i && entities[ player->spectator ] && entities[ player->spectator ]->IsType( idPlayer::Type ) ) {
+			spectated = static_cast<idPlayer *>( entities[ player->spectator ] );
+		}
+
+		msg.InitWrite( buffer, sizeof( buffer ) );
+		delta.Init( NULL, NULL, &msg );
+		spectated->WritePlayerStateToSnapshot( delta );
+		ss.S_AddObject( SNAP_PLAYERSTATE + i, ~0U, msg, "Player State" );
+
+		msg.InitWrite( buffer, sizeof( buffer ) );
+		msg.WriteLong( usercmdLastClientMilliseconds[ i ] );
+		ss.S_AddObject( SNAP_LAST_CLIENT_FRAME + i, ~0U, msg, "Last client frame" );
+	}
+
+	// entities
+	for ( idEntity *ent = spawnedEntities.Next(); ent != NULL; ent = ent->spawnNode.Next() ) {
+		if ( !ent->fl.networkSync || ent->fl.clientEntity || ent->entityNumber >= MAX_GENTITIES ) {
+			continue;
+		}
+
+		msg.InitWrite( buffer, sizeof( buffer ) );
+		delta.Init( NULL, NULL, &msg );
+		delta.WriteBits( spawnIds[ ent->entityNumber ], 32 - GENTITYNUM_BITS_PLUSCENT );
+		delta.WriteBits( ent->GetType()->typeNum, idClass::GetTypeNumBits() );
+		delta.WriteBits( ServerRemapDecl( -1, DECL_ENTITYDEF, ent->entityDefNumber ), entityDefBits );
+		ent->WriteToSnapshot( delta );
+		ss.S_AddObject( SNAP_ENTITIES + ent->entityNumber, ~0U, msg, ent->GetName() );
+	}
 }
 
 /*
@@ -2144,6 +2253,239 @@ idGameLocal::ClientReadSnapshot
 ================
 */
 void idGameLocal::ClientReadSnapshot( const idSnapShot &ss ) {
+	idBitMsg		msg;
+	idBitMsgDelta	delta;
+	int				playerStateObj[ MAX_PLAYERS ];
+	int				ackMs = -1;
+	bool			haveAck = false;
+
+	for ( int i = 0; i < MAX_PLAYERS; i++ ) {
+		playerStateObj[ i ] = -1;
+	}
+
+	if ( gameRenderWorld == NULL ) {
+		return;
+	}
+
+	isServer = false;
+	isClient = true;
+
+	gameRenderWorld->DebugClearLines( time );
+	gameRenderWorld->DebugClearPolygons( time );
+
+	// the client time follows the server time, absolute times in the entity states depend on it
+	if ( ss.GetTime() > time ) {
+		previousTime = time;
+		time = ss.GetTime();
+		timeRandom = time;
+		if ( msec > 0 ) {
+			framenum = time / msec;
+		}
+	}
+
+	// so that StartSound/StopSound doesn't risk skipping
+	isNewFrame = true;
+
+	snapshotEntities.Clear();
+
+	for ( int o = 0; o < ss.NumObjects(); o++ ) {
+		const int snapObjectNum = ss.GetObjectMsgByIndex( o, msg );
+		if ( snapObjectNum < 0 ) {
+			continue;
+		}
+
+		if ( snapObjectNum == SNAP_GAMESTATE ) {
+			for ( int i = 0; i < lobbyUserIDs.Num(); i++ ) {
+				lobbyUserIDs[ i ].ReadFromMsg( msg );
+			}
+			// from here on GetLocalClientNum() is meaningful
+			InitLocalClient( GetLocalClientNum() );
+			delta.Init( NULL, NULL, (const idBitMsg *)&msg );
+			ReadGameStateFromSnapshot( delta );
+			continue;
+		}
+		if ( snapObjectNum == SNAP_PORTALS ) {
+			const int numPortals = msg.ReadLong();
+			if ( numPortals == gameRenderWorld->NumPortals() ) {
+				for ( int i = 0; i < numPortals; i++ ) {
+					gameRenderWorld->SetPortalState( (qhandle_t)( i + 1 ), msg.ReadBits( NUM_RENDER_PORTAL_BITS ) );
+				}
+			}
+			continue;
+		}
+		if ( snapObjectNum >= SNAP_PLAYERSTATE && snapObjectNum < SNAP_PLAYERSTATE_END ) {
+			// applied after the entities, the player entity may not exist yet
+			playerStateObj[ snapObjectNum - SNAP_PLAYERSTATE ] = o;
+			continue;
+		}
+		if ( snapObjectNum >= SNAP_LAST_CLIENT_FRAME && snapObjectNum < SNAP_LAST_CLIENT_FRAME_END ) {
+			const int playerNumber = snapObjectNum - SNAP_LAST_CLIENT_FRAME;
+			usercmdLastClientMilliseconds[ playerNumber ] = msg.ReadLong();
+			if ( playerNumber == localClientNum ) {
+				ackMs = usercmdLastClientMilliseconds[ playerNumber ];
+				haveAck = true;
+			}
+			continue;
+		}
+		if ( snapObjectNum < SNAP_ENTITIES || snapObjectNum >= SNAP_ENTITIES_END ) {
+			continue;
+		}
+
+		const int entityNumber = snapObjectNum - SNAP_ENTITIES;
+
+		if ( msg.GetSize() == 0 ) {
+			// the server removed this entity
+			if ( entities[ entityNumber ] && !entities[ entityNumber ]->fl.clientEntity ) {
+				delete entities[ entityNumber ];
+			}
+			continue;
+		}
+
+		delta.Init( NULL, NULL, (const idBitMsg *)&msg );
+
+		const int spawnId = delta.ReadBits( 32 - GENTITYNUM_BITS_PLUSCENT );
+		const int typeNum = delta.ReadBits( idClass::GetTypeNumBits() );
+		const int entityDefNumber = ClientRemapDecl( DECL_ENTITYDEF, delta.ReadBits( entityDefBits ) );
+
+		idTypeInfo *typeInfo = idClass::GetType( typeNum );
+		if ( !typeInfo ) {
+			Error( "Unknown type number %d for entity %d with class number %d", typeNum, entityNumber, entityDefNumber );
+		}
+
+		idEntity *ent = entities[ entityNumber ];
+
+		// if there is no entity or an entity of the wrong type
+		if ( !ent || ent->GetType()->typeNum != typeNum || ent->entityDefNumber != entityDefNumber || spawnId != spawnIds[ entityNumber ] ) {
+			delete ent;
+			ent = NULL;
+
+			spawnCount = spawnId;
+
+			if ( entityNumber < MAX_CLIENTS ) {
+				common->ResetPlayerInput( entityNumber );
+				SpawnPlayer( entityNumber );
+				ent = entities[ entityNumber ];
+				if ( ent ) {
+					ent->FreeModelDef();
+				}
+			} else {
+				idDict args;
+				args.SetInt( "spawn_entnum", entityNumber );
+				args.Set( "name", va( "entity%d", entityNumber ) );
+
+				if ( entityDefNumber >= 0 ) {
+					if ( entityDefNumber >= declManager->GetNumDecls( DECL_ENTITYDEF ) ) {
+						Error( "server has %d entityDefs instead of %d", entityDefNumber, declManager->GetNumDecls( DECL_ENTITYDEF ) );
+					}
+					const char *classname = declManager->DeclByIndex( DECL_ENTITYDEF, entityDefNumber, false )->GetName();
+					args.Set( "classname", classname );
+					if ( !SpawnEntityDef( args, &ent, true, false, true ) || !entities[ entityNumber ] || entities[ entityNumber ]->GetType()->typeNum != typeNum ) {
+						Error( "Failed to spawn entity with classname '%s' of type '%s'", classname, typeInfo->classname );
+					}
+				} else {
+					ent = SpawnEntityType( *typeInfo, &args, true );
+					if ( !entities[ entityNumber ] || entities[ entityNumber ]->GetType()->typeNum != typeNum ) {
+						Error( "Failed to spawn entity of type '%s'", typeInfo->classname );
+					}
+				}
+			}
+			if ( entityNumber < MAX_CLIENTS && entityNumber >= numClients ) {
+				numClients = entityNumber + 1;
+			}
+			if ( ent == NULL ) {
+				continue;
+			}
+		}
+
+		ent->snapshotNode.AddToEnd( snapshotEntities );
+		ent->snapshotSequence = ss.GetTime();
+
+		if ( ent->fl.clientZombie ) {
+			ent->NetResurrect();
+		}
+
+		ent->ReadFromSnapshot( delta );
+		ent->snapshotBits = msg.GetSize() * 8;
+	}
+
+	// player state of the local player (or of the player it spectates)
+	const int localNum = localClientNum;
+	if ( localNum >= 0 && localNum < MAX_PLAYERS && playerStateObj[ localNum ] >= 0 && entities[ localNum ] && entities[ localNum ]->IsType( idPlayer::Type ) ) {
+		idPlayer *player = static_cast<idPlayer *>( entities[ localNum ] );
+		idPlayer *target = player;
+		if ( player->spectating && player->spectator != localNum && entities[ player->spectator ] && entities[ player->spectator ]->IsType( idPlayer::Type ) ) {
+			target = static_cast<idPlayer *>( entities[ player->spectator ] );
+		}
+
+		ss.GetObjectMsgByIndex( playerStateObj[ localNum ], msg );
+		delta.Init( NULL, NULL, (const idBitMsg *)&msg );
+		target->ReadPlayerStateFromSnapshot( delta );
+
+		if ( target != player ) {
+			hhWeapon *weap = target->weapon.GetEntity();
+			if ( weap && ( weap->GetRenderEntity()->bounds[0] == weap->GetRenderEntity()->bounds[1] ) ) {
+				// update the weapon's viewmodel bounds so that the model doesn't flicker in the spectator's view
+				weap->GetAnimator()->GetBounds( gameLocal.time, weap->GetRenderEntity()->bounds );
+				weap->UpdateVisuals();
+			}
+		}
+
+		// first time we know who we are: tell the server about our ui_* settings
+		ClientSendUserInfo( false );
+
+		// re-run the commands the server has not seen yet on top of the server state
+		if ( haveAck && net_clientReplay.GetBool() && !player->spectating ) {
+			ClientReplayPrediction( ackMs, ss.GetTime() );
+		}
+	}
+
+	// process entity events
+	ClientProcessEntityNetworkEventQueue();
+}
+
+/*
+================
+idGameLocal::ClientReplayPrediction
+
+The snapshot carries the server's view of the local player, which is one round
+trip old. Run the usercmds the server has not acknowledged on top of it so the
+local player does not jump back on every snapshot. Only the local player is
+re-predicted, the rest of the world stays at the snapshot state.
+================
+*/
+void idGameLocal::ClientReplayPrediction( int ackMs, int snapshotTime ) {
+	idPlayer *player = static_cast<idPlayer *>( entities[ localClientNum ] );
+	if ( !player ) {
+		return;
+	}
+
+	// drop everything the server already ran
+	int first = ( predictCmdHead - numPredictCmds + MAX_PREDICT_CMDS * 2 ) % MAX_PREDICT_CMDS;
+	while ( numPredictCmds > 0 && predictCmds[ first ].clientGameMilliseconds <= ackMs ) {
+		first = ( first + 1 ) % MAX_PREDICT_CMDS;
+		numPredictCmds--;
+	}
+	if ( numPredictCmds <= 0 ) {
+		return;
+	}
+
+	const usercmd_t	savedCmd = usercmds[ localClientNum ];
+	const int		savedRealClientTime = realClientTime;
+
+	// the player state is the server state of the snapshot time, play the open commands on top of it
+	isNewFrame = false;
+	time = snapshotTime;
+	for ( int i = 0; i < numPredictCmds; i++ ) {
+		usercmds[ localClientNum ] = predictCmds[ ( first + i ) % MAX_PREDICT_CMDS ];
+		previousTime = time;
+		time += msec;
+		timeRandom = time;
+		player->thinkFlags |= TH_PHYSICS;
+		player->ClientPredictionThink();
+	}
+
+	usercmds[ localClientNum ] = savedCmd;
+	realClientTime = savedRealClientTime;
 }
 
 /*
@@ -2153,6 +2495,42 @@ idGameLocal::ClientRunFrame
 */
 void idGameLocal::ClientRunFrame( idUserCmdMgr &cmdMgr, int activeEditors, bool lastPredictFrame, gameReturn_t &ret ) {
 	ret = gameReturn_t();
+
+	if ( gameRenderWorld == NULL ) {
+		return;
+	}
+
+	editors = activeEditors;
+
+	const int localNum = GetLocalClientNum();
+	if ( localNum < 0 || localNum >= MAX_PLAYERS ) {
+		return;
+	}
+	InitLocalClient( localNum );
+
+	if ( entities[ localNum ] == NULL || !entities[ localNum ]->IsType( idPlayer::Type ) ) {
+		// no player yet, just keep the events going
+		idEvent::ServiceEvents();
+		return;
+	}
+
+	hhCollisionQueryFrameScope collisionQueryFrame( collisionModelManager );
+
+	if ( PrepareUserCmd( cmdMgr, localNum ) ) {
+		// remember it for the replay after the next snapshot
+		predictCmds[ predictCmdHead ] = usercmds[ localNum ];
+		predictCmdHead = ( predictCmdHead + 1 ) % MAX_PREDICT_CMDS;
+		if ( numPredictCmds < MAX_PREDICT_CMDS ) {
+			numPredictCmds++;
+		}
+	}
+
+	ret = ClientPrediction( localNum, usercmds, lastPredictFrame );
+
+	// events whose time has come
+	ClientProcessEntityNetworkEventQueue();
+
+	ClientSendUserInfo( false );
 }
 
 /*
@@ -2173,8 +2551,153 @@ void idGameLocal::ProcessReliableMessage( int clientNum, int type, const idBitMs
 	full.BeginReading();
 
 	if ( common->IsClient() ) {
-		ClientProcessReliableMessage( clientNum, full );
+		ClientProcessReliableMessage( GetLocalClientNum(), full );
 	} else {
+		if ( clientNum < 0 ) {
+			return;
+		}
 		ServerProcessReliableMessage( clientNum, full );
 	}
+}
+
+/*
+================
+idGameLocal::FillLocalUserInfo
+
+The ui_* cvars of this machine, the name comes from the lobby user.
+================
+*/
+void idGameLocal::FillLocalUserInfo( idDict &info ) const {
+	info.Clear();
+	cvarSystem->MoveCVarsToDict( CVAR_USERINFO, info );
+	const int localNum = const_cast<idGameLocal *>( this )->GetLocalClientNum();
+	if ( localNum >= 0 && localNum < MAX_CLIENTS && lobbyUserIDs[ localNum ].IsValid() ) {
+		const char *name = session->GetActingGameStateLobbyBase().GetLobbyUserName( lobbyUserIDs[ localNum ] );
+		if ( name && name[ 0 ] ) {
+			info.Set( "ui_name", name );
+		}
+	}
+}
+
+/*
+================
+idGameLocal::ApplyUserInfo
+
+Server side: store the user info of a player. SetUserInfo() also flips isClient
+for the dhewm3 netcode, keep the BFG state intact.
+================
+*/
+void idGameLocal::ApplyUserInfo( int clientNum, const idDict &info, bool canModify ) {
+	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
+		return;
+	}
+	idDict d = info;
+	if ( lobbyUserIDs[ clientNum ].IsValid() ) {
+		const char *name = session->GetActingGameStateLobbyBase().GetLobbyUserName( lobbyUserIDs[ clientNum ] );
+		if ( name && name[ 0 ] ) {
+			d.Set( "ui_name", name );
+		}
+	}
+	const bool savedIsClient = isClient;
+	SetUserInfo( clientNum, d, false, canModify );
+	isClient = savedIsClient;
+}
+
+/*
+================
+idGameLocal::ServerSendUserInfo
+
+Send the user info of one player to a client (toClient >= 0) or to all clients.
+================
+*/
+void idGameLocal::ServerSendUserInfo( int clientNum, int toClient ) {
+	idBitMsg	outMsg;
+	byte		msgBuf[ MAX_GAME_MESSAGE_SIZE ];
+
+	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
+		return;
+	}
+	outMsg.InitWrite( msgBuf, sizeof( msgBuf ) );
+	outMsg.BeginWriting();
+	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_USERINFO );
+	outMsg.WriteByte( clientNum );
+	outMsg.WriteDeltaDict( userInfo[ clientNum ], NULL );
+	if ( toClient >= 0 ) {
+		networkSystem->ServerSendReliableMessage( toClient, outMsg );
+	} else {
+		networkSystem->ServerSendReliableMessage( -1, outMsg );
+	}
+}
+
+/*
+================
+idGameLocal::ClientSendUserInfo
+
+Send the ui_* cvars to the server once the player exists and again whenever they change.
+================
+*/
+void idGameLocal::ClientSendUserInfo( bool force ) {
+	if ( !common->IsClient() || localClientNum < 0 || entities[ localClientNum ] == NULL ) {
+		return;
+	}
+	if ( !force && clientUserInfoSent && ( cvarSystem->GetModifiedFlags() & CVAR_USERINFO ) == 0 ) {
+		return;
+	}
+	cvarSystem->ClearModifiedFlags( CVAR_USERINFO );
+
+	idDict info;
+	FillLocalUserInfo( info );
+	clientUserInfoSent = true;
+	lastSentUserInfo = info;
+
+	idBitMsg	outMsg;
+	byte		msgBuf[ MAX_GAME_MESSAGE_SIZE ];
+	outMsg.InitWrite( msgBuf, sizeof( msgBuf ) );
+	outMsg.BeginWriting();
+	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_CLIENT_USERINFO );
+	outMsg.WriteDeltaDict( info, NULL );
+	networkSystem->ClientSendReliableMessage( outMsg );
+}
+
+/*
+================
+idGameLocal::ServerWriteInitialMessages
+
+Everything a client that joins needs besides the snapshot: the user info of all
+players and the events that were saved for late joiners.
+================
+*/
+void idGameLocal::ServerWriteInitialMessages( int clientNum ) {
+	if ( clientNum == GetLocalClientNum() ) {
+		return;
+	}
+
+	idBitMsg	outMsg;
+	byte		msgBuf[ MAX_GAME_MESSAGE_SIZE ];
+
+	for ( int i = 0; i < MAX_CLIENTS; i++ ) {
+		if ( entities[ i ] != NULL && i != clientNum ) {
+			ServerSendUserInfo( i, clientNum );
+		}
+	}
+
+	// all saved events
+	for ( entityNetEvent_t *event = savedEventQueue.Start(); event; event = event->next ) {
+		outMsg.InitWrite( msgBuf, sizeof( msgBuf ) );
+		outMsg.BeginWriting();
+		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_EVENT );
+		outMsg.WriteBits( event->spawnId, 32 );
+		outMsg.WriteByte( event->event );
+		outMsg.WriteInt( event->time );
+#ifdef _HH_NET_EVENT_TYPE_VALIDATION //HUMANHEAD rww
+		outMsg.WriteBits( event->entTypeId, idClass::GetTypeNumBits() );
+#endif //HUMANHEAD END
+		outMsg.WriteBits( event->paramsSize, idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
+		if ( event->paramsSize ) {
+			outMsg.WriteData( event->paramsBuf, event->paramsSize );
+		}
+		networkSystem->ServerSendReliableMessage( clientNum, outMsg );
+	}
+
+	mpGame.ServerWriteInitialReliableMessages( clientNum );
 }
