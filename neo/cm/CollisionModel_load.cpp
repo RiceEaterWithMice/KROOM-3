@@ -4496,6 +4496,9 @@ void idCollisionModelManagerLocal::BuildModels( const idMapFile* mapFile, bool i
 	idTimer timer;
 	timer.Start();
 
+	// HUMANHEAD: AppendMap builds after the models that are already there, only write out the new ones
+	const int firstModel = numModels;
+
 	if( ignoreOldCollisionFile || !LoadCollisionModelFile( mapFile->GetName(), mapFile->GetGeometryCRC() ) )
 	{
 		if( !mapFile->GetNumEntities() )
@@ -4528,7 +4531,7 @@ void idCollisionModelManagerLocal::BuildModels( const idMapFile* mapFile, bool i
 		procNodes = NULL;
 
 		// write the collision models to a file
-		WriteCollisionModelsToFile( mapFile->GetName(), 0, numModels, mapFile->GetGeometryCRC() );
+		WriteCollisionModelsToFile( mapFile->GetName(), firstModel, numModels, mapFile->GetGeometryCRC() );
 	}
 
 	timer.Stop();
@@ -4639,6 +4642,45 @@ void idCollisionModelManagerLocal::LoadMap( const idMapFile* mapFile, bool ignor
 	loaded = true;
 
 	// shutdown the hash
+	ShutdownHash();
+}
+
+/*
+================
+idCollisionModelManagerLocal::WillUseAlreadyLoadedCollisionMap
+
+HUMANHEAD: same test LoadMap uses to keep the loaded collision map
+================
+*/
+bool idCollisionModelManagerLocal::WillUseAlreadyLoadedCollisionMap( const idMapFile* mapFile ) const
+{
+	return mapFile != NULL && loaded && mapName.Icmp( mapFile->GetName() ) == 0 && mapFile->GetFileTime() == mapFileTime;
+}
+
+/*
+================
+idCollisionModelManagerLocal::AppendMap
+
+HUMANHEAD: builds (or loads the .cm of) a second map after the models LoadMap made. Its first model,
+the world model, is renamed to "dw_worldMap" so it can be told from the main map's "worldMap".
+================
+*/
+void idCollisionModelManagerLocal::AppendMap( const idMapFile* mapFile )
+{
+	if( mapFile == NULL || !loaded )
+	{
+		return;
+	}
+
+	SetupHash();
+
+	const int firstModel = numModels;
+	BuildModels( mapFile, false );
+	if( numModels > firstModel )
+	{
+		models[firstModel]->name = "dw_worldMap";
+	}
+
 	ShutdownHash();
 }
 

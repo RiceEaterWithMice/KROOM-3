@@ -157,6 +157,7 @@ idSoundChannel::idSoundChannel()
 	volumeFade.Clear();
 
 	volumeDB = DB_SILENCE;
+	volumeNoDistanceDB = DB_SILENCE;
 	currentAmplitude = 0.0f;
 }
 
@@ -241,6 +242,7 @@ void idSoundChannel::UpdateVolume( int currentTime )
 	idSoundWorldLocal* soundWorld = emitter->soundWorld;
 
 	volumeDB = DB_SILENCE;
+	volumeNoDistanceDB = DB_SILENCE;
 	currentAmplitude = 0.0f;
 
 	if( leadinSample == NULL )
@@ -289,6 +291,8 @@ void idSoundChannel::UpdateVolume( int currentTime )
 	{
 		newVolumeDB += soundWorld->soundClassFade[parms.soundClass].GetVolume( currentTime );
 	}
+
+	volumeNoDistanceDB = newVolumeDB;
 
 	bool global = ( parms.soundShaderFlags & SSF_GLOBAL ) != 0;
 

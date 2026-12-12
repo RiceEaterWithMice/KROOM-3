@@ -49,6 +49,7 @@ bool CCScriptDecl::LoadFile( const char* fileName, bool OSPath )
 		idCaption* caption = new idCaption;
 		if( ReadCaption( src, caption ) )
 		{
+			ClearShaderCaptions( caption->GetName().c_str() );	// HUMANHEAD: a .ccscript caption wins over the shader's own
 			captions.Append( caption );
 		}
 	};
@@ -97,7 +98,51 @@ bool CCScriptDecl::HasMultipleCaptions( const char* name )
 
 void CCScriptDecl::Clear()
 {
-	captions.DeleteContents( true );
+	// keep the shader captions, see AddShaderCaption
+	for( int i = captions.Num() - 1; i >= 0; i-- )
+	{
+		if( !captions[i]->IsFromShader() )
+		{
+			delete captions[i];
+			captions.RemoveIndex( i );
+		}
+	}
+}
+
+void CCScriptDecl::AddShaderCaption( const char* name, const char* text, int timecode, int priority, const idVec4& color )
+{
+	idCaption* caption = new idCaption;
+	caption->SetName( name );
+	caption->SetCaption( text );
+	caption->SetTimeCode( timecode );
+	caption->SetPriority( priority );
+	caption->SetColor( color.x, color.y, color.z, color.w );
+	caption->SetFromShader( true );
+	captions.Append( caption );
+}
+
+void CCScriptDecl::ClearShaderCaptions( const char* name )
+{
+	for( int i = captions.Num() - 1; i >= 0; i-- )
+	{
+		if( captions[i]->IsFromShader() && !idStr::Icmp( name, captions[i]->GetName().c_str() ) )
+		{
+			delete captions[i];
+			captions.RemoveIndex( i );
+		}
+	}
+}
+
+bool CCScriptDecl::HasShaderCaptions() const
+{
+	for( int i = 0; i < captions.Num(); i++ )
+	{
+		if( captions[i]->IsFromShader() )
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 bool CCScriptDecl::ReadCaption( idLexer& src, idCaption* caption )

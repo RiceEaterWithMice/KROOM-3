@@ -74,6 +74,10 @@ idSoundWorldLocal::idSoundWorldLocal()
 	listener.name = idStr( "default" );
 	EAXarea = -1;
 	EAXareaName = idStr( "default" );
+	spiritWalkEffect = false;
+	spiritWalkDirty = false;
+	spiritWalkEFX.data = NULL;
+	spiritWalkEFX.datasize = 0;
 	shakeAmp = 0.0f;
 	currentCushionDB = DB_SILENCE;
 
@@ -165,6 +169,114 @@ float idSoundWorldLocal::CurrentShakeAmplitude()
 		return s_constantAmplitude.GetFloat();
 	}
 	return shakeAmp;
+}
+
+/*
+========================
+idSoundWorldLocal::CurrentShakeAmplitudeForPosition
+
+HUMANHEAD: sums the shake of every playing channel as it would be felt at position, using the
+shader's min/max distance falloff from the emitter origin (no occlusion). Uses the hardware
+voice amplitude of the last update, so a channel without a voice contributes nothing.
+========================
+*/
+float idSoundWorldLocal::CurrentShakeAmplitudeForPosition( const idVec3& position )
+{
+	if( s_constantAmplitude.GetFloat() >= 0.0f )
+	{
+		return s_constantAmplitude.GetFloat();
+	}
+
+	float amp = 0.0f;
+	for( int e = 0; e < emitters.Num(); e++ )
+	{
+		const idSoundEmitterLocal* emitter = emitters[e];
+		const bool emitterIsListener = ( emitter->emitterId == listener.id );
+		for( int c = 0; c < emitter->channels.Num(); c++ )
+		{
+			const idSoundChannel* chan = emitter->channels[c];
+			if( chan->parms.shakes == 0.0f || chan->hardwareVoice == NULL || chan->volumeNoDistanceDB <= DB_SILENCE )
+			{
+				continue;
+			}
+
+			float volumeDB = chan->volumeNoDistanceDB;
+			if( ( chan->parms.soundShaderFlags & SSF_GLOBAL ) == 0 && !emitterIsListener )
+			{
+				const float distance = ( emitter->origin - position ).Length() * DOOM_TO_METERS;
+				const float mindist = chan->parms.minDistance;
+				const float maxdist = chan->parms.maxDistance;
+				if( distance >= maxdist )
+				{
+					continue;
+				}
+				if( distance > mindist && maxdist > mindist )
+				{
+					volumeDB += LinearToDB( Square( 1.0f - ( distance - mindist ) / ( maxdist - mindist ) ) );
+				}
+			}
+			amp += chan->parms.shakes * DBtoLinear( volumeDB ) * chan->currentAmplitude;
+		}
+	}
+	return amp;
+}
+
+/*
+========================
+idSoundWorldLocal::RegisterLocation / ClearAreaLocations
+
+HUMANHEAD: Prey location entities name the areas they sit in
+========================
+*/
+void idSoundWorldLocal::RegisterLocation( int area, const char* locationName )
+{
+	if( area < 0 )
+	{
+		return;
+	}
+	if( area >= areaLocations.Num() )
+	{
+		areaLocations.SetNum( area + 1 );
+	}
+	areaLocations[area] = locationName;
+}
+
+void idSoundWorldLocal::ClearAreaLocations()
+{
+	areaLocations.Clear();
+	EAXarea = -1;
+}
+
+/*
+========================
+idSoundWorldLocal::SetSpiritWalkEffect
+
+HUMANHEAD: reverb override while spirit walking. The volume change of the world is done by the
+game through FadeSoundClasses.
+========================
+*/
+void idSoundWorldLocal::SetSpiritWalkEffect( bool active )
+{
+	if( spiritWalkEffect != active )
+	{
+		spiritWalkEffect = active;
+		spiritWalkDirty = true;
+	}
+}
+
+/*
+========================
+idSoundWorldLocal::SetVoiceDucker
+
+HUMANHEAD: dialog ducking, fades SOUNDCLASS_VOICEDUCKER sounds down while voices play.
+Class meaning is inferred from the SOUNDCLASS_* names.
+========================
+*/
+idCVar s_voiceDuckDB( "s_voiceDuckDB", "-10", CVAR_SOUND | CVAR_ARCHIVE, "volume change in dB applied to the voice ducker sound class during dialog" );
+
+void idSoundWorldLocal::SetVoiceDucker( bool active )
+{
+	FadeSoundClasses( SOUNDCLASS_VOICEDUCKER, active ? s_voiceDuckDB.GetFloat() : 0.0f, active ? 0.5f : 1.0f );
 }
 
 /*
@@ -356,8 +468,38 @@ void idSoundWorldLocal::Update()
 		return;
 	}
 
+	// HUMANHEAD: spirit walk overrides the area reverb until it is turned off again
+	if( soundSystemLocal.efxloaded && spiritWalkDirty )
+	{
+		spiritWalkDirty = false;
+		if( spiritWalkEffect )
+		{
+			idSoundEffect* effect = NULL;
+			int id = -1;
+			idStr spiritName( "spiritwalk" );
+			if( !soundSystemLocal.EFXDatabase.FindEffect( spiritName, &effect, &id ) )
+			{
+				if( spiritWalkEFX.data == NULL )
+				{
+					EFXEAXREVERBPROPERTIES preset = EFX_REVERB_PRESET_DIZZY;
+					EFXEAXREVERBPROPERTIES* copy = ( EFXEAXREVERBPROPERTIES* )Mem_Alloc( sizeof( EFXEAXREVERBPROPERTIES ), TAG_AUDIO );
+					*copy = preset;
+					spiritWalkEFX.name = "spiritwalk";
+					spiritWalkEFX.data = copy;
+					spiritWalkEFX.datasize = sizeof( EFXEAXREVERBPROPERTIES );
+				}
+				effect = &spiritWalkEFX;
+			}
+			soundSystemLocal.hardware->UpdateEAXEffect( effect );
+		}
+		else
+		{
+			EAXarea = -1;	// re-evaluate the listener's area below
+		}
+	}
+
 	// GK: Check here if the player has change environment and re-set the effect slot
-	if( soundSystemLocal.efxloaded )
+	if( soundSystemLocal.efxloaded && !spiritWalkEffect )
 	{
 		int EnvironmentID = -1;
 		idSoundEffect* effect = NULL;
@@ -370,6 +512,13 @@ void idSoundWorldLocal::Update()
 				common->Printf( "EAX DEBUG: Trying to find effect for area: %s or %s\n", listenerAreaStr.c_str(), listener.name.c_str() );
 			}
 			soundSystemLocal.EFXDatabase.FindEffect( listener.name, &effect, &EnvironmentID );
+			if( !effect && listener.area >= 0 && listener.area < areaLocations.Num() && areaLocations[listener.area].Length() > 0 )
+			{
+				// HUMANHEAD: the location entity registered for this area
+				idStr areaLocation( areaLocations[listener.area] );
+				areaLocation.ToLower();
+				soundSystemLocal.EFXDatabase.FindEffect( areaLocation, &effect, &EnvironmentID );
+			}
 			if( !effect )
 			{
 				soundSystemLocal.EFXDatabase.FindEffect( listenerAreaStr, &effect, &EnvironmentID );

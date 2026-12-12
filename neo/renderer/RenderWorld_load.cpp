@@ -161,17 +161,20 @@ extern idCVar binaryLoadRenderModels;
 idRenderWorldLocal::ParseModel
 ================
 */
-idRenderModel* idRenderWorldLocal::ParseModel( idLexer* src, const char* mapName, ID_TIME_T mapTimeStamp, idFile* fileOut )
+idRenderModel* idRenderWorldLocal::ParseModel( idLexer* src, const char* mapName, ID_TIME_T mapTimeStamp, idFile* fileOut, const char* nameOverride, bool braceConsumed )
 {
 	idToken token;
 
-	src->ExpectTokenString( "{" );
+	if( !braceConsumed )
+	{
+		src->ExpectTokenString( "{" );
+	}
 
 	// parse the name
 	src->ExpectAnyToken( &token );
 
 	idRenderModel* model = renderModelManager->AllocModel();
-	model->InitEmpty( token );
+	model->InitEmpty( nameOverride != NULL ? nameOverride : token.c_str() );
 
 	if( fileOut != NULL )
 	{
@@ -782,7 +785,21 @@ bool idRenderWorldLocal::InitFromMap( const char* name )
 	// and try to skip all the work
 	ID_TIME_T currentTimeStamp = fileSystem->GetTimestamp( filename );
 
-	if( name == mapName )
+	// HUMANHEAD: a world that carries a deathwalk area is only reusable for the same deathwalk map
+	idStr wantedDeathwalk;
+	if( common->ShouldAppendLevel() && common->GetDeathwalkMapName()[0] != '\0' )
+	{
+		wantedDeathwalk = common->GetDeathwalkMapName();
+		wantedDeathwalk.StripFileExtension();
+		idStr baseName = name;
+		baseName.StripFileExtension();
+		if( wantedDeathwalk.Icmp( baseName ) == 0 )
+		{
+			wantedDeathwalk.Clear();	// the deathwalk map itself, nothing to append
+		}
+	}
+
+	if( name == mapName && wantedDeathwalk.Icmp( deathwalkAppended ) == 0 )
 	{
 		if( fileSystem->InProductionMode() || ( currentTimeStamp != FILE_NOT_FOUND_TIMESTAMP && currentTimeStamp == mapTimeStamp ) )
 		{
@@ -974,6 +991,13 @@ bool idRenderWorldLocal::InitFromMap( const char* name )
 		ClearWorld();
 	}
 
+	// HUMANHEAD: Prey maps carry their deathwalk map as one more area
+	deathwalkAppended.Clear();
+	if( !wantedDeathwalk.IsEmpty() )
+	{
+		AppendDeathwalkProc( wantedDeathwalk );
+	}
+
 	// find the points where we can early-our of reference pushing into the BSP tree
 	CommonChildrenArea_r( &areaNodes[0] );
 
@@ -983,6 +1007,139 @@ bool idRenderWorldLocal::InitFromMap( const char* name )
 
 	// done!
 	return true;
+}
+
+/*
+================
+idRenderWorldLocal::AppendDeathwalkProc
+
+HUMANHEAD: appends the first area model of the deathwalk map's .proc as one more portal area
+(index numPortalAreas - 1 afterwards) and wraps its bounds with six BSP nodes in front of the
+existing tree, so points inside the deathwalk bounds resolve to that area and everything else
+to the map's own tree. The deathwalk map is expected to occupy space the main map does not.
+The deathwalk area has no portals, further areas of the deathwalk proc are dropped.
+
+Approach from Karin's idTech4A++ (GPLv3), as used by Prey2006.
+================
+*/
+void idRenderWorldLocal::AppendDeathwalkProc( const char* dwMapName )
+{
+	idStrStatic< MAX_OSPATH > filename = dwMapName;
+	filename.SetFileExtension( PROC_FILE_EXT );
+
+	idLexer src( filename, LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
+	if( !src.IsLoaded() )
+	{
+		common->Warning( "idRenderWorldLocal::AppendDeathwalkProc: %s not found", filename.c_str() );
+		return;
+	}
+
+	idToken token;
+	if( !src.ReadToken( &token ) || token.Icmp( PROC_FILE_ID ) )
+	{
+		common->Warning( "idRenderWorldLocal::AppendDeathwalkProc: bad id '%s' instead of '%s'", token.c_str(), PROC_FILE_ID );
+		return;
+	}
+
+	const int dwArea = numPortalAreas;
+	const idStr dwAreaName = va( "_area%i", dwArea );
+	idRenderModel* dwModel = NULL;
+
+	while( src.ReadToken( &token ) )
+	{
+		if( token == "model" )
+		{
+			src.ExpectTokenString( "{" );
+			idToken modelName;
+			src.ExpectAnyToken( &modelName );
+			src.UnreadToken( &modelName );
+
+			const bool isArea = modelName.Icmpn( "_area", 5 ) == 0;
+			const bool keep = isArea && dwModel == NULL;
+			idRenderModel* model = ParseModel( &src, mapName, 0, NULL, isArea ? ( keep ? dwAreaName.c_str() : "_dwdropped" ) : NULL, true );
+			if( keep )
+			{
+				dwModel = model;
+				renderModelManager->AddModel( model );
+				localModels.Append( model );
+			}
+			else if( isArea )
+			{
+				common->Warning( "idRenderWorldLocal::AppendDeathwalkProc: dropping extra area model %s", modelName.c_str() );
+				renderModelManager->FreeModel( model );
+			}
+			else
+			{
+				renderModelManager->AddModel( model );
+				localModels.Append( model );
+			}
+			continue;
+		}
+
+		if( token == "shadowModel" || token == "interAreaPortals" || token == "nodes" )
+		{
+			src.SkipBracedSection();
+			continue;
+		}
+
+		common->Warning( "idRenderWorldLocal::AppendDeathwalkProc: bad token \"%s\" in %s", token.c_str(), filename.c_str() );
+		break;
+	}
+
+	if( dwModel == NULL )
+	{
+		common->Warning( "idRenderWorldLocal::AppendDeathwalkProc: no area model in %s", filename.c_str() );
+		return;
+	}
+
+	// one more area, the arrays are rebuilt so the area refs have to be reset
+	const int oldNumAreas = numPortalAreas;
+	numPortalAreas = oldNumAreas + 1;
+
+	portalArea_t* newAreas = ( portalArea_t* )R_ClearedStaticAlloc( numPortalAreas * sizeof( newAreas[0] ) );
+	idScreenRect* newRects = ( idScreenRect* )R_ClearedStaticAlloc( numPortalAreas * sizeof( idScreenRect ) );
+	memcpy( newAreas, portalAreas, oldNumAreas * sizeof( newAreas[0] ) );
+	memcpy( newRects, areaScreenRect, oldNumAreas * sizeof( idScreenRect ) );
+	R_StaticFree( portalAreas );
+	R_StaticFree( areaScreenRect );
+	portalAreas = newAreas;
+	areaScreenRect = newRects;
+	SetupAreaRefs();
+
+	// six nodes in front of the tree, existing node indexes shift by six
+	const int oldNumNodes = numAreaNodes;
+	areaNode_t* oldNodes = areaNodes;
+	numAreaNodes = oldNumNodes + 6;
+	areaNodes = ( areaNode_t* )R_ClearedStaticAlloc( numAreaNodes * sizeof( areaNodes[0] ) );
+	for( int i = 0; i < oldNumNodes; i++ )
+	{
+		areaNode_t* node = &areaNodes[i + 6];
+		node->plane = oldNodes[i].plane;
+		node->children[0] = oldNodes[i].children[0] > 0 ? oldNodes[i].children[0] + 6 : oldNodes[i].children[0];
+		node->children[1] = oldNodes[i].children[1] > 0 ? oldNodes[i].children[1] + 6 : oldNodes[i].children[1];
+	}
+	R_StaticFree( oldNodes );
+
+	// inside the deathwalk bounds on all six sides -> deathwalk area, otherwise the original tree (node 6)
+	const idBounds& bounds = dwModel->Bounds();
+	static const idVec3 axes[3] = { idVec3( 1, 0, 0 ), idVec3( 0, 1, 0 ), idVec3( 0, 0, 1 ) };
+	for( int i = 0; i < 6; i++ )
+	{
+		areaNode_t* node = &areaNodes[i];
+		if( i < 3 )
+		{
+			node->plane = idPlane( axes[i], bounds[0][i] );
+		}
+		else
+		{
+			node->plane = idPlane( -axes[i - 3], -bounds[1][i - 3] );
+		}
+		node->children[0] = ( i < 5 ) ? i + 1 : -1 - dwArea;
+		node->children[1] = 6;
+	}
+
+	deathwalkAppended = dwMapName;
+	common->Printf( "idRenderWorldLocal::AppendDeathwalkProc: %s appended as area %i\n", dwMapName, dwArea );
 }
 
 /*

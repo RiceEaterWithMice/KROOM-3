@@ -493,6 +493,9 @@ public:
 	void			EndQueryFrame();
 
 	void			Preload( const char* mapName );
+	// HUMANHEAD: deathwalk level appending
+	void			AppendMap( const idMapFile* mapFile );
+	bool			WillUseAlreadyLoadedCollisionMap( const idMapFile* mapFile ) const;
 	// get clip handle for model
 	cmHandle_t		LoadModel( const char* modelName, const bool precache );
 	// sets up a trace model for collision with other trace models

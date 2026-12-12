@@ -638,7 +638,7 @@ void idSoundSystemLocal::BeginLevelLoad( const char* mapstring )
 	ccloaded = ccdecl.LoadFile( ccname );
 	ccname = ccname.SubStr( 0, ccname.Last( '/' ) ) + "/" + ccmapname;
 	bool ccmaploaded = ccdecl.LoadFile( ccname );
-	ccloaded = ccloaded || ccmaploaded;
+	ccloaded = ccloaded || ccmaploaded || ccdecl.HasShaderCaptions();
 }
 
 

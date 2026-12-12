@@ -35,7 +35,7 @@ extern idCVar cc_debugCaptions;
 class idCaption
 {
 public:
-	idCaption() {}
+	idCaption() : fromShader( false ) {}
 
 	void SetName( const char* _name )
 	{
@@ -87,7 +87,18 @@ public:
 		return timecode;
 	}
 
+	// HUMANHEAD: captions made from Prey sound shader subtitleN lines, see CCScriptDecl::AddShaderCaption
+	bool IsFromShader() const
+	{
+		return fromShader;
+	}
+	void SetFromShader( bool value )
+	{
+		fromShader = value;
+	}
+
 private:
+	bool fromShader;
 	idStr name;
 	idVec4 color;
 	idStr caption;
@@ -103,6 +114,12 @@ public:
 	bool FindCaptionWithTimeCode( const char* name, int timecode, idCaption** caption );
 	bool HasMultipleCaptions( const char* name );
 	void Clear();
+
+	// HUMANHEAD: Prey sound shaders carry their subtitles ("subtitleN <seconds> <text>") instead of a .ccscript.
+	// They are kept across Clear() because shaders are parsed once, a .ccscript caption of the same name wins.
+	void AddShaderCaption( const char* name, const char* text, int timecode, int priority, const idVec4& color );
+	void ClearShaderCaptions( const char* name );
+	bool HasShaderCaptions() const;
 private:
 	bool ReadCaption( idLexer& src, idCaption* caption );
 	idList<idCaption*> captions;

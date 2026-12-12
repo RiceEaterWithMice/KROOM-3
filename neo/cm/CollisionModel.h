@@ -135,6 +135,15 @@ public:
 
 	virtual void			Preload( const char* mapName ) = 0;
 
+	// HUMANHEAD: deathwalk level appending (Prey). AppendMap builds the collision models of a second
+	// map after the ones LoadMap made; its world model is named "dw_worldMap". The defaults do nothing.
+	virtual void			AppendMap( const idMapFile* mapFile ) {}
+	// true if LoadMap( mapFile ) will keep the already loaded collision map (appended models included)
+	virtual bool			WillUseAlreadyLoadedCollisionMap( const idMapFile* mapFile ) const
+	{
+		return false;
+	}
+
 	// Gets the clip handle for a model.
 	virtual cmHandle_t		LoadModel( const char* modelName, const bool precache ) = 0;
 

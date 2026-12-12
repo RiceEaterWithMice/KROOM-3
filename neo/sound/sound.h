@@ -319,6 +319,12 @@ public:
 	// query sound samples from all emitters reaching a given listener
 	virtual float			CurrentShakeAmplitude() = 0;
 
+	// HUMANHEAD: shake amplitude as heard at an arbitrary position instead of the listener (default: the listener's)
+	virtual float			CurrentShakeAmplitudeForPosition( const idVec3& position )
+	{
+		return CurrentShakeAmplitude();
+	}
+
 	// where is the camera/microphone
 	// listenerId allows listener-private and antiPrivate sounds to be filtered
 	virtual void			PlaceListener( const idVec3& origin, const idMat3& axis, const int listenerId, const char* locationName ) = 0;

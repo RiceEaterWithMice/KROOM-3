@@ -276,6 +276,7 @@ public:
 
 	doublePortal_t* 		doublePortals;
 	int						numInterAreaPortals;			// includes game portals
+	idStr					deathwalkAppended;				// HUMANHEAD: deathwalk map whose area is appended to this world, "" if none
 	int						numMapInterAreaPortals;			// HUMANHEAD: portals that came from the map, game portals follow them
 	idList<gamePortalInfo_t> gamePortalInfos;
 
@@ -298,7 +299,8 @@ public:
 	//-----------------------
 	// RenderWorld_load.cpp
 
-	idRenderModel* 			ParseModel( idLexer* src, const char* mapName, ID_TIME_T mapTimeStamp, idFile* fileOut );
+	idRenderModel* 			ParseModel( idLexer* src, const char* mapName, ID_TIME_T mapTimeStamp, idFile* fileOut, const char* nameOverride = NULL, bool braceConsumed = false );
+	void					AppendDeathwalkProc( const char* mapName );	// HUMANHEAD
 	bool					LoadOcl( const char* name );		// optional occlusion geometry (.ocl) for shadow maps
 	void					SetupAreaRefs();
 	void					ParseInterAreaPortals( idLexer* src, idFile* fileOut );

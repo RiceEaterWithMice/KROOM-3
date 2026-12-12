@@ -189,6 +189,15 @@ bool idSoundShader::ParseShader( idLexer& src )
 
 	entries.Clear();
 
+	// HUMANHEAD: subtitleN lines, see below
+	struct preySubtitle_t
+	{
+		int		number;
+		float	seconds;
+		idStr	text;
+	};
+	idList<preySubtitle_t> subtitles;
+
 	while( 1 )
 	{
 		if( !src.ExpectAnyToken( &token ) )
@@ -350,9 +359,22 @@ bool idSoundShader::ParseShader( idLexer& src )
 		{
 			// lip sync hint, unused
 		}
-		else if( !token.Icmp( "bleep" ) || !token.IcmpPrefix( "subtitle" ) )
+		else if( !token.Icmp( "bleep" ) )
 		{
-			// profanity bleeps and subtitle1..n "time" "text" lines, BFG captions replace them
+			// profanity bleeps are not supported
+			src.SkipRestOfLine();
+		}
+		else if( !token.IcmpPrefix( "subtitle" ) )
+		{
+			// subtitleN <seconds> "<text>": line N is shown for <seconds>, collected here and handed
+			// to the caption system once the shader is parsed
+			preySubtitle_t sub;
+			sub.number = atoi( token.c_str() + strlen( "subtitle" ) );
+			sub.seconds = src.ParseFloat();
+			idToken subText;
+			src.ReadToken( &subText );
+			sub.text = subText;
+			subtitles.Append( sub );
 			src.SkipRestOfLine();
 		}
 		// HUMANHEAD END
@@ -445,6 +467,30 @@ bool idSoundShader::ParseShader( idLexer& src )
 			src.Warning( "unknown token '%s'", token.c_str() );
 			return false;
 		}
+	}
+
+	// HUMANHEAD: feed the subtitles to the caption system as time coded captions (start = the summed
+	// durations of the lines before it). The game presents them (idGame::SetCaption).
+	soundSystemLocal.ccdecl.ClearShaderCaptions( GetName() );
+	if( subtitles.Num() > 0 )
+	{
+		// order by line number
+		for( int i = 1; i < subtitles.Num(); i++ )
+		{
+			for( int j = i; j > 0 && subtitles[j].number < subtitles[j - 1].number; j-- )
+			{
+				preySubtitle_t tmp = subtitles[j];
+				subtitles[j] = subtitles[j - 1];
+				subtitles[j - 1] = tmp;
+			}
+		}
+		float start = 0.0f;
+		for( int i = 0; i < subtitles.Num(); i++ )
+		{
+			soundSystemLocal.ccdecl.AddShaderCaption( GetName(), subtitles[i].text.c_str(), idMath::Ftoi( start * 1000.0f ), 1, colorWhite );
+			start += subtitles[i].seconds;
+		}
+		soundSystemLocal.ccloaded = true;
 	}
 
 	return true;

@@ -216,6 +216,7 @@ public:
 	idSoundFade				volumeFade;
 
 	float					volumeDB;			// last volume at which this channel will play (calculated in UpdateVolume)
+	float					volumeNoDistanceDB;	// HUMANHEAD: volume before distance attenuation (fades included), for CurrentShakeAmplitudeForPosition
 	float					currentAmplitude;	// current amplitude on the hardware voice
 
 	// hardwareVoice will be freed and NULL'd when a sound is out of range,
@@ -271,6 +272,13 @@ public:
 
 	// query data from all emitters in the world
 	virtual float			CurrentShakeAmplitude();
+	virtual float			CurrentShakeAmplitudeForPosition( const idVec3& position );	// HUMANHEAD
+
+	// HUMANHEAD: Prey sound extras
+	virtual void			RegisterLocation( int area, const char* locationName );
+	virtual void			ClearAreaLocations();
+	virtual void			SetSpiritWalkEffect( bool active );
+	virtual void			SetVoiceDucker( bool active );
 
 	// where is the camera
 	virtual void			PlaceListener( const idVec3& origin, const idMat3& axis, const int listenerId, const char* locationName );
@@ -343,6 +351,10 @@ public:
 	listener_t			listener;
 	int					EAXarea;
 	idStr				EAXareaName;
+	idStrList			areaLocations;		// HUMANHEAD: area -> location name, EFX fallback when the listener name has no effect
+	bool				spiritWalkEffect;	// HUMANHEAD: force the spirit walk reverb while true
+	bool				spiritWalkDirty;
+	idSoundEffect		spiritWalkEFX;		// built-in fallback when the efx file has no "spiritwalk" effect
 	idList<idSoundEmitterLocal*, TAG_AUDIO>	emitters;
 
 	idSoundEmitter* 	localSound;			// for PlayShaderDirectly()
