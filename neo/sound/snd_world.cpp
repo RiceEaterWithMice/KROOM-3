@@ -281,6 +281,57 @@ void idSoundWorldLocal::SetVoiceDucker( bool active )
 
 /*
 ========================
+HUMANHEAD: the "local ref sound" is whatever PlayShaderDirectly put on the world's local emitter
+(music, UI). Volumes are in dB like soundShaderParms_t::volume.
+========================
+*/
+void idSoundWorldLocal::StopShaderDirectly()
+{
+	if( localSound != NULL )
+	{
+		localSound->StopSound( SCHANNEL_ANY );
+	}
+}
+
+float idSoundWorldLocal::GetLocalRefSoundVolume()
+{
+	const idSoundEmitterLocal* local = static_cast<const idSoundEmitterLocal*>( localSound );
+	if( local == NULL || local->channels.Num() == 0 )
+	{
+		return 0.0f;
+	}
+	return local->channels[0]->parms.volume;
+}
+
+void idSoundWorldLocal::SetLocalRefSoundVolume( float volume )
+{
+	idSoundEmitterLocal* local = static_cast<idSoundEmitterLocal*>( localSound );
+	if( local == NULL )
+	{
+		return;
+	}
+	for( int i = 0; i < local->channels.Num(); i++ )
+	{
+		local->channels[i]->parms.volume = volume;
+	}
+}
+
+void idSoundWorldLocal::FadeLocalRefSound( float to, float over )
+{
+	if( localSound != NULL )
+	{
+		localSound->FadeSound( SCHANNEL_ANY, to, over );
+	}
+}
+
+bool idSoundWorldLocal::LocalRefSoundIsPlaying()
+{
+	const idSoundEmitterLocal* local = static_cast<const idSoundEmitterLocal*>( localSound );
+	return local != NULL && local->channels.Num() > 0;
+}
+
+/*
+========================
 idSoundWorldLocal::PlaceListener
 ========================
 */

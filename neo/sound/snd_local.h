@@ -279,6 +279,11 @@ public:
 	virtual void			ClearAreaLocations();
 	virtual void			SetSpiritWalkEffect( bool active );
 	virtual void			SetVoiceDucker( bool active );
+	virtual void			StopShaderDirectly();
+	virtual float			GetLocalRefSoundVolume();
+	virtual void			SetLocalRefSoundVolume( float volume );
+	virtual void			FadeLocalRefSound( float to, float over );
+	virtual bool			LocalRefSoundIsPlaying();
 
 	// where is the camera
 	virtual void			PlaceListener( const idVec3& origin, const idMat3& axis, const int listenerId, const char* locationName );
