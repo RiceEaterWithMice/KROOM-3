@@ -125,6 +125,7 @@ The engine carries the engine-side changes Prey (2006) needs, adapted from the [
 
 * The engine is GPLv3 as above.
 * Some files are derived from the Prey SDK and carry the **Prey SDK EULA** in their header (`idlib/math/prey_math.*`, `prey_interpolate.h`, `containers/PreyStack.h`, parts of the decls). That license is not the GPL. Check it before redistributing binaries.
+* The Prey GUI windows (`buttonDef`, `superWindowDef`, `tabContainerDef`, `tabDef`, `BackgroundImage`) come from Prey2006 (contributions by Zhao and others, GPLv3 headers). The widescreen anchors (`anchor`, `anchorTo`, `anchorFactor`, `gui_hudAdjustAspect`) follow the CstDoom3 / dhewm3 implementation (fva, DG, GPLv3) as used in Prey2006.
 * The `.beam` decl format follows Karin's [idTech4A++](https://github.com/glKarin/com.n0n3m4.diii4a) (GPLv3). `Model_hhBeam.cpp` and `RenderWorld_gameportals.cpp` are written for this engine and not copied from it.
 
 ### Layout decisions that differ from Prey
@@ -144,16 +145,17 @@ The engine carries the engine-side changes Prey (2006) needs, adapted from the [
 | Render world | `idRenderWorld::GetGamePortal( area, n )` returns the n-th game portal leaving an area (winding, blocking bits, destination area in `areas[1]`). `guiPoint_t::frac` is the trace fraction of a gui hit. `DEFORMTYPE_*` and `SHADERPARM_MD5_SKINSCALE` are shared with the game. |
 | Render model | `idRenderModel::IntersectBounds( bounds, time )` is a virtual with an empty default (used by liquid models). |
 | usercmd | `usercmd_t::upmove` exists for the game, it is not synchronized. The game derives it from `BUTTON_JUMP` / `BUTTON_CROUCH`. |
+| GUI | Windows can have `anchor` / `anchorTo` / `anchorFactor` (pin a 4:3 window to a screen corner or edge), `onTabActivate` is a new script event, `idWindow::SetVisible` applies to children. Window state saved by the gui has new fields, old gui save data is not compatible. |
 | idlib | `idBitMsg::Init/ReadInt/WriteInt/GetData` and `idMath::FtoiFast` are thin compatibility inlines for Prey code. |
 
 ### Not done yet
 
-* Spirit-walk reverb is a hand-set EFX preset (`DIZZY`) unless the efx file has an effect named `spiritwalk`; the voice ducker fades `SOUNDCLASS_VOICEDUCKER` by `s_voiceDuckDB` (class meaning inferred from the name). `StopShaderDirectly`, local ref sounds and the reverb name tables stay stubs, the game never calls them.
+* Spirit-walk reverb is a hand-set EFX preset (`DIZZY`) unless the efx file has an effect named `spiritwalk`; the voice ducker fades `SOUNDCLASS_VOICEDUCKER` by `s_voiceDuckDB` (class meaning inferred from the name). The local ref sound (`StopShaderDirectly`, `Get/SetLocalRefSoundVolume`, `FadeLocalRefSound`, `LocalRefSoundIsPlaying`) works on the world's local emitter, the meaning is inferred. The reverb area/name tables (`GetReverbName`, `GetNumAreas`, `GetReverb`, `SetReverb`) stay empty: BFG picks efx by listener location name, and the game never calls them.
 * Deathwalk append: only the first `_area*` model of the deathwalk `.proc` is appended (extra areas are dropped with a warning), the deathwalk map must occupy space the main map does not, and a world reload is forced when the deathwalk map changes. The append state is derived from the engine on every load and is not written to save games.
 * Prey sound shader `subtitleN <seconds> "<text>"` lines are turned into time coded captions (start of line N = summed seconds of the lines before it; this reading of the time field is an assumption, no Prey content was available). A `.ccscript` caption of the same name wins. `bleep` / profanity is ignored. Captions only show with `s_useCC`.
-* Corona / jitter / beam deforms are parsed and treated as two-sided, unshadowed; they are not drawn specially.
-* Legacy Prey menus (`.gui` main menu) versus the BFG SWF menu, GUI `buttonDef` / `superWindow` / `tabContainer` windows and widescreen handling.
-* Prey's `.proc` extensions.
+* Corona / jitter / beam deforms are parsed and treated as two-sided, unshadowed, not drawn specially. Prey2006 itself only parses them (its renderer has no implementation), so there is no reference behavior for the arguments.
+* Prey `.proc` extensions: none found. Prey2006's proc loader differs from dhewm3 only by the deathwalk append, which is ported. `.ppm` precomputed models are stubs in Prey2006 too.
+* Legacy Prey `.gui` main menu: the BFG engine has no legacy menu path, the game module uses the BFG SWF shell. Not ported, this is a design decision.
 * The Prey game module (`preygame` in KROOM-3-GameSDK) builds and links, but has never been run: no Prey content was available. Multiplayer is not ported to the BFG snapshot system, the server/client snapshot functions are stubs.
 
 ## Third-party components and licenses
