@@ -53,10 +53,10 @@ If you have questions concerning this license or the applicable additional terms
 #define _HH_MYGAMES_SAVES				0
 #define _HH_LOCALIZE_VOTESTRINGS		1
 
-// The deathwalk level is appended by the engine side. The BFG engine only
-// latches the deathwalk map name for now (idCommon::GetDeathwalkMapName), the
-// actual append is not implemented, so the game must not expect it.
-#define DEATHWALK_AUTOLOAD				0
+// The deathwalk level is appended to the world by the engine (render world area +
+// collision models via idCollisionModelManager::AppendMap), the deathwalk map name
+// comes from idCommon::GetDeathwalkMapName / ShouldAppendLevel.
+#define DEATHWALK_AUTOLOAD				1
 
 #define GOLD							1
 #define CONSOLE_IDENTITY				0

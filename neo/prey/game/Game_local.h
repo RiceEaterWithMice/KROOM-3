@@ -599,10 +599,11 @@ public:
 
 // HUMANHEAD pdm: Support for level appending
 	bool					DeathwalkMapLoaded() const	{	return bShouldAppend;	}
-	bool					bShouldAppend;			// Taken from serverinfo
+	bool					bShouldAppend;			// Taken from the engine (idCommon::ShouldAppendLevel)
 #if DEATHWALK_AUTOLOAD
 protected:
 	idMapFile *				additionalMapFile;
+	void					SetupDeathwalkAppend( void );
 	virtual void			SpawnAppendedMapEntities() {}
 #endif
 // HUMANHEAD END

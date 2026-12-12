@@ -148,8 +148,9 @@ The engine carries the engine-side changes Prey (2006) needs, adapted from the [
 
 ### Not done yet
 
-* Deathwalk level append (merging the deathwalk map into the render world and collision model). The map name is latched from the mapDef (`deathwalkmap`) and exposed through `idCommon::GetDeathwalkMapName`, nothing consumes it.
-* Spirit-walk and voice-ducker sound effects, sound locations and reverb tables are stubs. Subtitles use BFG captions, Prey's subtitle tables stay empty.
+* Spirit-walk reverb is a hand-set EFX preset (`DIZZY`) unless the efx file has an effect named `spiritwalk`; the voice ducker fades `SOUNDCLASS_VOICEDUCKER` by `s_voiceDuckDB` (class meaning inferred from the name). `StopShaderDirectly`, local ref sounds and the reverb name tables stay stubs, the game never calls them.
+* Deathwalk append: only the first `_area*` model of the deathwalk `.proc` is appended (extra areas are dropped with a warning), the deathwalk map must occupy space the main map does not, and a world reload is forced when the deathwalk map changes. The append state is derived from the engine on every load and is not written to save games.
+* Prey sound shader `subtitleN <seconds> "<text>"` lines are turned into time coded captions (start of line N = summed seconds of the lines before it; this reading of the time field is an assumption, no Prey content was available). A `.ccscript` caption of the same name wins. `bleep` / profanity is ignored. Captions only show with `s_useCC`.
 * Corona / jitter / beam deforms are parsed and treated as two-sided, unshadowed; they are not drawn specially.
 * Legacy Prey menus (`.gui` main menu) versus the BFG SWF menu, GUI `buttonDef` / `superWindow` / `tabContainer` windows and widescreen handling.
 * Prey's `.proc` extensions.

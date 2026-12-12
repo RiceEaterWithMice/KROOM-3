@@ -376,7 +376,7 @@ idPlayerView::CalculateShake
 void idPlayerView::CalculateShake() {
 	idVec3	origin, matrix;
 
-	float shakeVolume = gameSoundWorld->CurrentShakeAmplitude();
+	float shakeVolume = gameSoundWorld->CurrentShakeAmplitudeForPosition( player->firstPersonViewOrigin );
 	//
 	// shakeVolume should somehow be molded into an angle here
 	// it should be thought of as being in the range 0.0 -> 1.0, although

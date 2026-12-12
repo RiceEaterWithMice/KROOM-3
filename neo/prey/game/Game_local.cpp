@@ -180,8 +180,30 @@ idGameLocal::idGameLocal() {
 idGameLocal::Clear
 ============
 */
+// HUMANHEAD pdm: Support for level appending
+// The engine latches the deathwalk map for new maps and loaded games alike.
+void idGameLocal::SetupDeathwalkAppend( void ) {
+	bShouldAppend = common->ShouldAppendLevel();
+	delete additionalMapFile;
+	additionalMapFile = NULL;
+	if ( bShouldAppend ) {
+		idStr additionalMapName = common->GetDeathwalkMapName();
+		additionalMapName.SetFileExtension( "map" );
+		additionalMapFile = new idMapFile;
+		if ( !additionalMapFile->Parse( additionalMapName.c_str() ) ) {
+			Warning( "Couldn't load deathwalk map %s, deathwalk disabled", additionalMapName.c_str() );
+			delete additionalMapFile;
+			additionalMapFile = NULL;
+			bShouldAppend = false;
+		}
+	}
+}
+
 void idGameLocal::Clear( void ) {
 	int i;
+
+	bShouldAppend = false;
+	additionalMapFile = NULL;
 
 	serverInfo.Clear();
 	numClients = 0;
@@ -489,13 +511,6 @@ void idGameLocal::SaveGame( idFile *f, idFile *strings ) {
 		// save game bugs.
 		f->ForceFlush();
 	}
-
-#if DEATHWALK_AUTOLOAD // HUMANHEAD mdl
-	savegame.WriteBool( bShouldAppend );
-	if ( bShouldAppend ) {
-		savegame.WriteString( serverInfo.GetString("deathwalkmap") );
-	}
-#endif // HUMANHEAD END
 
 	// go through all entities and threads and add them to the object list
 	for( i = 0; i < MAX_GENTITIES; i++ ) {
@@ -1352,22 +1367,7 @@ void idGameLocal::InitFromNewMap( const char *mapName, idRenderWorld *renderWorl
 	gameRenderWorld = renderWorld;
 	gameSoundWorld = soundWorld;
 
-// HUMANHEAD pdm: Support for level appending
-#if DEATHWALK_AUTOLOAD
-	bShouldAppend = serverInfo.GetBool("shouldappendlevel");
-
-	additionalMapFile = NULL;
-	if (bShouldAppend) {
-		// Load the deathwalk map
-		idStr additionalMapName = serverInfo.GetString("deathwalkmap");
-		additionalMapName.SetFileExtension( "map" );
-		additionalMapFile = new idMapFile;
-		if ( !additionalMapFile->Parse( additionalMapName.c_str() ) ) {
-			delete additionalMapFile;
-			additionalMapFile = NULL;
-		}
-	}
-#endif
+	SetupDeathwalkAppend();	// HUMANHEAD pdm: Support for level appending
 
 	LoadMap( mapName, randseed );
 
@@ -1423,6 +1423,8 @@ bool idGameLocal::InitFromSaveGame( const char *mapName, idRenderWorld *renderWo
 
 	uniqueObjects.Clear(); // HUMANHEAD mdl
 
+	SetupDeathwalkAppend();	// HUMANHEAD pdm: Support for level appending
+
 	// load the map needed for this savegame
 	LoadMap( mapName, 0 );
 
@@ -1430,23 +1432,6 @@ bool idGameLocal::InitFromSaveGame( const char *mapName, idRenderWorld *renderWo
 	fileSystem->OpenPipelineFileForReading( pipelineFile, saveGameFile );
 	idRestoreGame savegame( pipelineFile, stringTableFile, saveGameVersion );
 
-	// HUMANHEAD pdm: Support for level appending
-#if DEATHWALK_AUTOLOAD
-	savegame.ReadBool( bShouldAppend );
-
-	additionalMapFile = NULL;
-	if (bShouldAppend) {
-		// Load the deathwalk map
-		idStr additionalMapName;
-		savegame.ReadString( additionalMapName );
-		additionalMapName.SetFileExtension( "map" );
-		additionalMapFile = new idMapFile;
-		if ( !additionalMapFile->Parse( additionalMapName.c_str() ) ) {
-			delete additionalMapFile;
-			additionalMapFile = NULL;
-		}
-	}
-#endif
 
 	// Create the list of all objects in the game
 	savegame.CreateObjects();
@@ -1768,6 +1753,10 @@ void idGameLocal::MapShutdown( void ) {
 	}
 
 	MapClear( true );
+
+	delete additionalMapFile;	// HUMANHEAD pdm: Support for level appending
+	additionalMapFile = NULL;
+	bShouldAppend = false;
 
 	// reset the script to the state it was before the map was started
 	program.Restart();

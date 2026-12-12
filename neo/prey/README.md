@@ -20,5 +20,7 @@ Builds and links. **Never run**: no Prey content was available, nothing is runti
 * Shell: BFG SWF menus (from d3xp, difficulty/achievement entries are Doom 3 content). Prey exposes no platform achievements. HUD, PDA and scoreboard stay Prey `.gui` code.
 * Frame: `RunFrame( idUserCmdMgr& )` pulls one usercmd per player and calls Prey's own loop (`RunFramePrey`). Time is `FRAME_TO_MSEC( framenum )`, `gameLocal.msec` is 16/17.
 * **Multiplayer is not ported.** `ServerWriteSnapshot`, `ClientReadSnapshot`, `ClientRunFrame` are stubs. The old dhewm3 style netcode is kept under `PREY_LEGACY_NETCODE 0` for reference. `PreyNetwork.*` is a shim that maps Prey reliable messages onto BFG lobby messages, untested. `MAX_CLIENTS` is `MAX_PLAYERS` (8).
-* Deathwalk level append, sound location/reverb/spirit effects and deform rendering are engine side TODOs, see the KROOM-3 README.
-* Spatial shake amplitude is lost (BFG `CurrentShakeAmplitude()` has no position).
+* Deathwalk: engine appends the deathwalk `.proc` area and collision models (`idCollisionModelManager::AppendMap`, world model `dw_worldMap`), `DEATHWALK_AUTOLOAD` is 1. The map name comes from `idCommon::GetDeathwalkMapName` / `ShouldAppendLevel` on new maps and loaded games; it is not stored in the save file. Untested.
+* Shake uses `CurrentShakeAmplitudeForPosition( viewOrigin )` (engine falloff from emitter origin, no occlusion).
+* Captions: BFG `idGame::SetCaption/ClearCaptions` drive the Prey HUD subtitle states (`subtitletext`, `DisplaySubtitle`, `RemoveSubtitle`); caption color is not mapped. Sound shader `subtitleN` lines reach it through the engine caption system.
+* Deform rendering is still an engine side TODO, see the KROOM-3 README.
