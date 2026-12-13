@@ -137,6 +137,5 @@ const int IMPULSE_40				= 40;
 #define MAX_FOV					120.0f
 #endif
 
-#define PREY_LEGACY_NETCODE		0	// dhewm3 style snapshot/reliable netcode kept for reference while MP is ported to idSnapShot
 
 #endif /* !__PREY_DEFINES_H__ */

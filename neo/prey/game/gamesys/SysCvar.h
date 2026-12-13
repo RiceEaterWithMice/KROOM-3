@@ -321,7 +321,6 @@ extern idCVar	si_map;
 extern idCVar	si_spectators;
 
 extern idCVar	net_clientSelfSmoothing;
-extern idCVar	net_clientLagOMeter;
 
 extern const char *si_gameTypeArgs[];
 

@@ -296,14 +296,10 @@ void idGameLocal::Clear( void ) {
 	lastGUIEnt = NULL;
 	lastGUI = 0;
 
-	memset( clientEntityStates, 0, sizeof( clientEntityStates ) );
-	memset( clientPVS, 0, sizeof( clientPVS ) );
-	memset( clientSnapshots, 0, sizeof( clientSnapshots ) );
 
 	eventQueue.Init();
 	savedEventQueue.Init();
 
-	memset( lagometer, 0, sizeof( lagometer ) );
 
 	//HUMANHEAD rww - for layeredSpawn
 #if !GOLD

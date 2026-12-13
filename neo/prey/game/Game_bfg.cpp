@@ -345,7 +345,7 @@ void idGameLocal::SyncPlayersWithLobbyUsers( bool initial ) {
 		lobbyUserID_t lobbyUserID = newLobbyUsers[ 0 ];
 		newLobbyUsers.RemoveIndex( 0 );
 
-		ServerClientConnect( freePlayerDataIndex, "" );
+		ServerClientConnect( freePlayerDataIndex );
 		lobbyUserIDs[ freePlayerDataIndex ] = lobbyUserID;
 
 		// clear this player's old usercmds

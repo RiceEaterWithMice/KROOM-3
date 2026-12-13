@@ -114,20 +114,6 @@ void gameError( const char *fmt, ... );
 
 const int NUM_RENDER_PORTAL_BITS	= idMath::BitsForInteger( PS_BLOCK_ALL );
 
-typedef struct entityState_s {
-	int						entityNumber;
-	idBitMsg				state;
-	byte					stateBuf[MAX_ENTITY_STATE_SIZE];
-	struct entityState_s *	next;
-} entityState_t;
-
-typedef struct snapshot_s {
-	int						sequence;
-	entityState_t *			firstEntityState;
-	int						pvs[ENTITY_PVS_SIZE];
-	struct snapshot_s *		next;
-} snapshot_t;
-
 const int MAX_EVENT_PARAM_SIZE		= 128;
 
 //HUMANHEAD rww - for assistance in cleaning up garbage events for ents that no longer exist on client
@@ -490,9 +476,7 @@ public:
 	void					SpawnPlayer( int clientNum );
 	const idDict *			GetUserInfo( int clientNum );
 	const idDict *			SetUserInfo( int clientNum, const idDict &userInfo, bool isClient, bool canModify );
-	void					ServerClientConnect( int clientNum, const char *guid );
-	void					ServerClientBegin( int clientNum );
-	void					ServerClientDisconnect( int clientNum );
+	void					ServerClientConnect( int clientNum );
 	void					ServerProcessReliableMessage( int clientNum, int type, const idBitMsg &msg );
 	void					ClientProcessReliableMessage( int clientNum, int type, const idBitMsg &msg );
 	virtual gameReturn_t	RunFramePrey( const usercmd_t *clientCmds, int activeEditors ) = 0;
@@ -510,7 +494,6 @@ public:
 
 	//HUMANHEAD rww
 
-	void					ClientReadUnreliableSnapMessages(int clientNum, const idBitMsg &msg);
 	//HUMANHEAD END
 
 	void					SwitchTeam( int clientNum, int team );
@@ -711,7 +694,7 @@ public:
 // HUMANHEAD END
 
 	//HUMANHEAD rww
-	bool					EntInClientSnapshot(int entNum) { return (!isClient || (clientPVS[localClientNum][entNum >> 5] & ( 1 << ( entNum & 31 ) ))); }
+	bool					EntInClientSnapshot( int entNum ) const;	// client: is the entity part of the last snapshot
 	int						GetMapSpawnCount(void) { return mapSpawnCount; }
 
 	void					GetAPUserInfo(idDict &dict, int clientNum);
@@ -773,13 +756,7 @@ protected:	// HUMANHEAD
 
 	idList<int>				clientDeclRemap[MAX_CLIENTS][DECL_MAX_TYPES];
 
-	entityState_t *			clientEntityStates[MAX_CLIENTS][MAX_GENTITIES];
-	int						clientPVS[MAX_CLIENTS][ENTITY_PVS_SIZE];
-	snapshot_t *			clientSnapshots[MAX_CLIENTS];
-	idBlockAlloc<entityState_t,256>entityStateAllocator;
-	idBlockAlloc<snapshot_t,64>snapshotAllocator;
 
-	idMsgQueue				unreliableSnapMsg[MAX_CLIENTS]; //HUMANHEAD rww - unreliable messages get appended to the snapshot message (since snapshots are unreliable)
 
 	idEventQueue			eventQueue;
 	idEventQueue			savedEventQueue;
@@ -792,7 +769,6 @@ protected:	// HUMANHEAD
 
 	idStrList				shakeSounds;
 
-	byte					lagometer[ LAGO_IMG_HEIGHT ][ LAGO_IMG_WIDTH ][ 4 ];
 
 	// HUMANHEAD mdl:  Play time
 	unsigned int			playTime; // Total play time, not including current session
@@ -832,14 +808,11 @@ protected:	// HUMANHEAD
 	void					InitLocalClient( int clientNum );
 	void					InitClientDeclRemap( int clientNum );
 	void					ServerSendDeclRemapToClient( int clientNum, declType_t type, int index );
-	void					FreeSnapshotsOlderThanSequence( int clientNum, int sequence );
-	bool					ApplySnapshot( int clientNum, int sequence );
 	void					WriteGameStateToSnapshot( idBitMsgDelta &msg ) const;
 	void					ReadGameStateFromSnapshot( const idBitMsgDelta &msg );
 	void					NetworkEventWarning( const entityNetEvent_t *event, VERIFY_FORMAT_STRING const char *fmt, ... );
 	void					ServerProcessEntityNetworkEventQueue( void );
 	void					ClientProcessEntityNetworkEventQueue( void );
-	void					ClientShowSnapshot( int clientNum ) const;
 							// call after any change to serverInfo. Will update various quick-access flags
 	void					UpdateServerInfoFlags( void );
 	void					RandomizeInitialSpawns( void );
@@ -853,7 +826,6 @@ protected:	// HUMANHEAD
 
 	void					Tokenize( idStrList &out, const char *in );
 
-	void					UpdateLagometer( int aheadOfServer, int dupeUsercmds );
 
 	virtual void			GetMapLoadingGUI( char gui[ MAX_STRING_CHARS ] ) {}
 };
