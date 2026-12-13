@@ -192,6 +192,10 @@ public:
 	//HUMANHEAD END
 
 	usercmd_t				usercmd;
+	usercmd_t				oldCmd;				// the usercmd of the previous think (set by HandleUserCmds)
+	usercmd_t				lastRawCmd;			// the command as received, before MangleControls and the button mask (vehicle pilot input)
+	int						oldImpulseSequence;	// impulse sequence of the previous command
+	bool					cmdFresh;			// the command of this think came from the usercmd manager (not repeated or synthesized)
 
 	// HUANHEAD: Changed to our version
 #ifdef HUMANHEAD
@@ -272,7 +276,7 @@ public:
 	int						lastSpectateTeleport;
 	bool					lastHitToggle;
 	bool					forcedReady;
-	bool					wantSpectate;		// from userInfo
+	bool					wantSpectate;		// set by SetWantSpectate
 	bool					weaponGone;			// force stop firing
 	bool					useInitialSpawns;	// toggled by a map restart to be active for the first game spawn
 	int						latchedTeam;		// need to track when team gets changed
@@ -341,8 +345,17 @@ public:
 	virtual void			RestorePersistantInfo( void );
 	void					SetLevelTrigger( const char *levelName, const char *triggerName );
 
-	bool					UserInfoChanged( bool canModify );
-	idDict *				GetUserInfo( void );
+	void					HandleUserCmds( const usercmd_t &newcmd );
+	bool					IsLocallyControlled( void ) const;
+	struct userCmdState_t {
+		usercmd_t			usercmd, oldCmd, lastRawCmd;
+		int					oldButtons, oldImpulseSequence;
+	};
+	void					SaveUserCmdState( userCmdState_t &s ) const;
+	void					RestoreUserCmdState( const userCmdState_t &s );
+	void					ApplyLocalSettings( bool canModify );	// replaces userinfo handling: ui_showGun, ready, team balance, skin
+	int						GetModelNum( void ) const;				// MP: the model follows the player slot (d3xp: skin index = entity number)
+	void					SetWantSpectate( bool spec );			// server: spectate request of the player (reliable message)
 	bool					BalanceTDM( void );
 
 	virtual				// HUMANHEAD
@@ -614,7 +627,7 @@ protected:				// HUMANHEAD nla - need to be protected for access by hhPlayer
 	idAngles				smoothedAngles;
 
 	// mp
-	bool					ready;					// from userInfo
+	bool					ready;					// MP: the lobby starts the match, players are always ready
 	bool					respawning;				// set to true while in SpawnToPoint for telefrag checks
 	bool					leader;					// for sudden death situations
 	int						lastSpectateChange;

@@ -208,18 +208,14 @@ void idGameLocal::Clear( void ) {
 	serverInfo.Clear();
 	numClients = 0;
 	for ( i = 0; i < MAX_CLIENTS; i++ ) {
-		userInfo[i].Clear();
 		persistentPlayerInfo[i].Clear();
 	}
-	memset( usercmds, 0, sizeof( usercmds ) );
 	memset( usercmdLastClientMilliseconds, 0, sizeof( usercmdLastClientMilliseconds ) );
-	memset( usercmdFresh, 0, sizeof( usercmdFresh ) );
-	memset( fetchedCmd, 0, sizeof( fetchedCmd ) );
+	lastCmdRunTimeOnClient.Zero();
+	lastCmdRunTimeOnServer.Zero();
 	memset( predictCmds, 0, sizeof( predictCmds ) );
 	numPredictCmds = 0;
 	predictCmdHead = 0;
-	clientUserInfoSent = false;
-	lastSentUserInfo.Clear();
 	memset( entities, 0, sizeof( entities ) );
 	memset( spawnIds, -1, sizeof( spawnIds ) );
 	firstFreeIndex = 0;
@@ -292,7 +288,6 @@ void idGameLocal::Clear( void ) {
 	nextGibTime = 0;
 	nextSteamTime = 0; // HUMANHEAD mdl
 	globalMaterial = NULL;
-	newInfo.Clear();
 	lastGUIEnt = NULL;
 	lastGUI = 0;
 
@@ -560,9 +555,6 @@ void idGameLocal::SaveGame( idFile *f, idFile *strings ) {
 
 	savegame.WriteInt( numClients );
 	for( i = 0; i < numClients; i++ ) {
-		savegame.WriteDict( &userInfo[ i ] );
-		usercmd_t dummy;	// usercmds are owned by idUserCmdMgr in BFG
-		savegame.WriteUsercmd( dummy );
 		savegame.WriteDict( &persistentPlayerInfo[ i ] );
 	}
 
@@ -852,73 +844,6 @@ void idGameLocal::SetLocalClient( int clientNum ) {
 
 /*
 ===========
-idGameLocal::SetUserInfo
-============
-*/
-const idDict* idGameLocal::SetUserInfo( int clientNum, const idDict &userInfo, bool canModify ) {
-	int i;
-	bool modifiedInfo = false;
-
-	if ( clientNum >= 0 && clientNum < MAX_CLIENTS ) {
-		idGameLocal::userInfo[ clientNum ] = userInfo;
-
-		// server sanity
-		if ( canModify ) {
-
-			// don't let numeric nicknames, it can be exploited to go around kick and ban commands from the server
-			if ( idStr::IsNumeric( this->userInfo[ clientNum ].GetString( "ui_name" ) ) ) {
-				idGameLocal::userInfo[ clientNum ].Set( "ui_name", va( "%s_", idGameLocal::userInfo[ clientNum ].GetString( "ui_name" ) ) );
-				modifiedInfo = true;
-			}
-
-			// don't allow dupe nicknames
-			for ( i = 0; i < numClients; i++ ) {
-				if ( i == clientNum ) {
-					continue;
-				}
-				if ( entities[ i ] && entities[ i ]->IsType( idPlayer::Type ) ) {
-					if ( !idStr::Icmp( idGameLocal::userInfo[ clientNum ].GetString( "ui_name" ), idGameLocal::userInfo[ i ].GetString( "ui_name" ) ) ) {
-						idGameLocal::userInfo[ clientNum ].Set( "ui_name", va( "%s_", idGameLocal::userInfo[ clientNum ].GetString( "ui_name" ) ) );
-						modifiedInfo = true;
-						i = -1;	// rescan
-						continue;
-					}
-				}
-			}
-		}
-
-		if ( entities[ clientNum ] && entities[ clientNum ]->IsType( idPlayer::Type ) ) {
-			modifiedInfo |= static_cast<idPlayer *>( entities[ clientNum ] )->UserInfoChanged( canModify );
-		}
-
-		if ( !isClient ) {
-			// now mark this client in game
-			mpGame.EnterGame( clientNum );
-		}
-	}
-
-	if ( modifiedInfo ) {
-		assert( canModify );
-		newInfo = idGameLocal::userInfo[ clientNum ];
-		return &newInfo;
-	}
-	return NULL;
-}
-
-/*
-===========
-idGameLocal::GetUserInfo
-============
-*/
-const idDict* idGameLocal::GetUserInfo( int clientNum ) {
-	if ( entities[ clientNum ] && entities[ clientNum ]->IsType( idPlayer::Type ) ) {
-		return &userInfo[ clientNum ];
-	}
-	return NULL;
-}
-
-/*
-===========
 idGameLocal::SetServerInfo
 ============
 */
@@ -1013,15 +938,12 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 
 	// initialize all entities for this game
 	memset( entities, 0, sizeof( entities ) );
-	memset( usercmds, 0, sizeof( usercmds ) );
 	memset( usercmdLastClientMilliseconds, 0, sizeof( usercmdLastClientMilliseconds ) );
-	memset( usercmdFresh, 0, sizeof( usercmdFresh ) );
-	memset( fetchedCmd, 0, sizeof( fetchedCmd ) );
+	lastCmdRunTimeOnClient.Zero();
+	lastCmdRunTimeOnServer.Zero();
 	memset( predictCmds, 0, sizeof( predictCmds ) );
 	numPredictCmds = 0;
 	predictCmdHead = 0;
-	clientUserInfoSent = false;
-	lastSentUserInfo.Clear();
 	memset( spawnIds, -1, sizeof( spawnIds ) );
 	spawnCount = INITIAL_SPAWN_COUNT;
 
@@ -1494,9 +1416,6 @@ bool idGameLocal::InitFromSaveGame( const char *mapName, idRenderWorld *renderWo
 
 	savegame.ReadInt( numClients );
 	for( i = 0; i < numClients; i++ ) {
-		savegame.ReadDict( &userInfo[ i ] );
-		usercmd_t dummy;	// usercmds are owned by idUserCmdMgr in BFG
-		savegame.ReadUsercmd( dummy );
 		savegame.ReadDict( &persistentPlayerInfo[ i ] );
 	}
 
@@ -2294,7 +2213,7 @@ idPlayer *idGameLocal::GetClientByName( const char *name ) const {
 	for ( i = 0 ; i < numClients ; i++ ) {
 		ent = entities[ i ];
 		if ( ent && ent->IsType( idPlayer::Type ) ) {
-			if ( idStr::IcmpNoColor( name, userInfo[ i ].GetString( "ui_name" ) ) == 0 ) {
+			if ( idStr::IcmpNoColor( name, GetUserName( i ) ) == 0 ) {
 				return static_cast<idPlayer *>( ent );
 			}
 		}
@@ -2942,7 +2861,14 @@ void idGameLocal::ShowTargets( void ) {
 }
 
 //HUMANHEAD rww
-void idGameLocal::GetAPUserInfo(idDict &dict, int clientNum) {
+/*
+================
+idGameLocal::GetUserName
+
+d3xp reads names from the lobby user of a player, the bots have no lobby user.
+================
+*/
+const char *idGameLocal::GetUserName( int clientNum ) const {
 	static const char *apNames[8] = {
 		"i have spaces in my name",
 		"DIX",
@@ -2953,21 +2879,36 @@ void idGameLocal::GetAPUserInfo(idDict &dict, int clientNum) {
 		"fr3d",
 		"sho"
 	};
-	if (clientNum >= 0 && clientNum < 8) {
-		dict.Set("ui_name", apNames[clientNum]);
+
+	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
+		return "";
 	}
-	else {
-		dict.Set("ui_name", va("Johnny McMuffins %i", clientNum));
+	if ( lobbyUserIDs[ clientNum ].IsValid() ) {
+		const char *name = session->GetActingGameStateLobbyBase().GetLobbyUserName( lobbyUserIDs[ clientNum ] );
+		return name ? name : "";
 	}
-	dict.Set("ui_ready", "Ready");
-	dict.Set("ui_spectate", "Play");
-	dict.SetInt("ui_modelNum", clientNum);
+	if ( entities[ clientNum ] && entities[ clientNum ]->IsType( hhArtificialPlayer::Type ) ) {
+		if ( clientNum < 8 ) {
+			return apNames[ clientNum ];
+		}
+		return va( "Johnny McMuffins %i", clientNum );
+	}
+	if ( clientNum == GetLocalClientNum() && !isMultiplayer ) {
+		return ui_name.GetString();
+	}
+	return "";
+}
+
+const char *idGameLocal::GetUserTeamName( int clientNum ) const {
+	if ( clientNum >= 0 && clientNum < MAX_CLIENTS && entities[ clientNum ] && entities[ clientNum ]->IsType( idPlayer::Type ) ) {
+		return static_cast<idPlayer *>( entities[ clientNum ] )->team ? "Blue" : "Red";
+	}
+	return "Red";
 }
 
 void idGameLocal::SpawnArtificialPlayer(void) {
 	idEntity	*ent;
 	idDict		dict;
-	idDict		apUI;
 	const int	maxClients = serverInfo.GetInt( "si_maxPlayers" );
 	const char	*classname = "player_artificial_mp";
 	int			clientNum;
@@ -2995,8 +2936,9 @@ void idGameLocal::SpawnArtificialPlayer(void) {
 		numClients = clientNum + 1;
 	}
 
-	GetAPUserInfo(apUI, clientNum);
-	SetUserInfo(clientNum, apUI, false);
+	idPlayer *ap = static_cast<idPlayer *>( ent );
+	ap->ApplyLocalSettings( false );
+	mpGame.EnterGame( clientNum );
 	mpGame.SpawnPlayer( clientNum );
 }
 //HUMANHEAD END
@@ -5022,12 +4964,6 @@ int idGameLocal::GetSpawnId( const idEntity* ent ) const {
 	//HUMANHEAD rww - take cent bits into account
 	return ( gameLocal.spawnIds[ ent->entityNumber ] << GENTITYNUM_BITS_PLUSCENT ) | ent->entityNumber;
 }
-
-/*
-================
-idGameLocal::ThrottleUserInfo
-================
-*/
 
 /*
 ===========

@@ -70,8 +70,7 @@ void hhSpiritProxy::SetModel( const char *modelname ) {
 //
 //==========================================================================
 void hhSpiritProxy::UpdateModelForPlayer(void) {
-	int modelNum = 0;
-	player->GetUserInfo()->GetInt("ui_modelNum", "0", modelNum);
+	const int modelNum = player->GetModelNum();
 
 	if (modelNum != playerModelNum) { //time to change models then.
 		idStr customModel;

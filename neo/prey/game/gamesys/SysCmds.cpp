@@ -584,7 +584,7 @@ void Cmd_Kill_f( const idCmdArgs &args ) {
 				return;
 			}
 			player->Kill( false, false );
-			cmdSystem->BufferCommandText( CMD_EXEC_NOW, va( "say killed client %d '%s^0'\n", player->entityNumber, gameLocal.userInfo[ player->entityNumber ].GetString( "ui_name" ) ) );
+			cmdSystem->BufferCommandText( CMD_EXEC_NOW, va( "say killed client %d '%s^0'\n", player->entityNumber, gameLocal.GetUserName( player->entityNumber ) ) );
 		}
 	} else {
 		player = gameLocal.GetLocalPlayer();
@@ -665,7 +665,7 @@ static void Cmd_Say( bool team, const idCmdArgs &args ) {
 	if ( gameLocal.isClient || cvarSystem->GetCVarInteger( "net_serverDedicated" ) == 0 ) {
 		player = gameLocal.localClientNum >= 0 ? static_cast<idPlayer *>( gameLocal.entities[ gameLocal.localClientNum ] ) : NULL;
 		if ( player ) {
-			name = player->GetUserInfo()->GetString( "ui_name", "player" );
+			name =gameLocal.GetUserName( player->entityNumber );
 #if HUMANHEAD	// HUMANHEAD pdm
 			// Doctor up name and text with appropriate colors
 			name.Insert(S_COLOR_YELLOW, 0);
@@ -745,7 +745,7 @@ static void Cmd_Kick_f( const idCmdArgs &args ) {
 		gameLocal.Printf( "usage: kick <client nickname> or kick <client index>\n" );
 		return;
 	}
-	cmdSystem->BufferCommandText( CMD_EXEC_NOW, va( "say kicking out client %d '%s^0'\n", player->entityNumber, gameLocal.userInfo[ player->entityNumber ].GetString( "ui_name" ) ) );
+	cmdSystem->BufferCommandText( CMD_EXEC_NOW, va( "say kicking out client %d '%s^0'\n", player->entityNumber, gameLocal.GetUserName( player->entityNumber ) ) );
 	cmdSystem->BufferCommandText( CMD_EXEC_NOW, va( "kick %d\n", player->entityNumber ) );
 }
 

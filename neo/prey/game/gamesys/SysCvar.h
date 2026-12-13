@@ -326,4 +326,10 @@ extern const char *si_gameTypeArgs[];
 
 //extern const char *ui_skinArgs[];	// HUMANHEAD pdm: removed
 
+// d3xp has no per player user info: these are read from the cvars of the machine the player runs on
+extern idCVar	ui_name;
+extern idCVar	ui_autoSwitch;
+extern idCVar	ui_autoReload;
+extern idCVar	ui_showGun;
+
 #endif /* !__SYS_CVAR_H__ */

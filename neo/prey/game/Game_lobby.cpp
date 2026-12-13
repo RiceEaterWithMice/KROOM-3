@@ -127,25 +127,18 @@ void idGameLocal::SyncPlayersWithLobbyUsers( bool initial ) {
 		SpawnPlayer( freePlayerDataIndex );
 		common->UpdateLevelLoadPacifier();
 
-		// user info: the host knows its own cvars, remote players send theirs once their
-		// player entity exists on their machine, until then they only have a name
+		// no user info exchange, as in d3xp: the name is the lobby name, the team is balanced
+		// here and replicated with the player
 		if ( isMultiplayer ) {
-			idDict info;
-			if ( freePlayerDataIndex == GetLocalClientNum() ) {
-				FillLocalUserInfo( info );
+			if ( entities[ freePlayerDataIndex ] && entities[ freePlayerDataIndex ]->IsType( idPlayer::Type ) ) {
+				static_cast<idPlayer *>( entities[ freePlayerDataIndex ] )->ApplyLocalSettings( true );
 			}
-			ApplyUserInfo( freePlayerDataIndex, info, true );
+			if ( freePlayerDataIndex != GetLocalClientNum() ) {
+				// bring the new client up to date
+				ServerWriteInitialMessages( freePlayerDataIndex );
+			}
 		}
-
-		if ( freePlayerDataIndex == GetLocalClientNum() ) {
-			mpGame.EnterGame( freePlayerDataIndex );
-		} else if ( isMultiplayer ) {
-			// bring the new client up to date, then tell everybody about the new player
-			ServerWriteInitialMessages( freePlayerDataIndex );
-		}
-		if ( isMultiplayer ) {
-			ServerSendUserInfo( freePlayerDataIndex, -1 );
-		}
+		mpGame.EnterGame( freePlayerDataIndex );
 	}
 }
 

@@ -663,7 +663,7 @@ bool idInventory::Give( idPlayer *owner, const idDict &spawnArgs, const char *st
 
 			if ( !gameLocal.world->spawnArgs.GetBool( "no_Weapons" ) || ( weaponName == "weapon_fists" ) || ( weaponName == "weapon_soulcube" ) ) {
 				if ( ( weapons & ( 1 << i ) ) == 0 || gameLocal.isMultiplayer ) {
-					if ( owner->GetUserInfo()->GetBool( "ui_autoSwitch" ) && idealWeapon ) {
+					if ( ui_autoSwitch.GetBool() && idealWeapon ) {
 						assert( !gameLocal.isClient );
 						*idealWeapon = i;
 					}
@@ -777,6 +777,10 @@ idPlayer::idPlayer
 */
 idPlayer::idPlayer() {
 	memset( &usercmd, 0, sizeof( usercmd ) );
+	memset( &oldCmd, 0, sizeof( oldCmd ) );
+	memset( &lastRawCmd, 0, sizeof( lastRawCmd ) );
+	oldImpulseSequence		= 0;
+	cmdFresh				= false;
 
 	noclip					= false;
 	godmode					= false;
@@ -1034,7 +1038,7 @@ void idPlayer::Init( void ) {
 	weaponSwitchTime		= 0;
 	weaponEnabled			= true;
 	weapon_fists			= SlotForWeapon( "weapon_fists" );
-	showWeaponViewModel		= GetUserInfo()->GetBool( "ui_showGun" );
+	showWeaponViewModel		= ui_showGun.GetBool();
 
 
 	lastDmgTime				= 0;
@@ -1212,7 +1216,6 @@ void idPlayer::Init( void ) {
 
 	MPAim				= -1;
 
-	cvarSystem->SetCVarBool( "ui_chat", false );
 	fl.neverDormant = true; // HUMANHEAD JRM
 }
 
@@ -1292,7 +1295,7 @@ void idPlayer::Spawn( void ) {
 	// initialize user info related settings
 	// on server, we wait for the userinfo broadcast, as this controls when the player is initially spawned in game
 	if ( gameLocal.isClient || entityNumber == gameLocal.localClientNum ) {
-		UserInfoChanged( false );
+		ApplyLocalSettings( false );
 	}
 
 	// create combat collision hull for exact collision detection
@@ -2121,11 +2124,69 @@ void idPlayer::RestorePersistantInfo( void ) {
 
 /*
 ================
-idPlayer::GetUserInfo
+idPlayer::HandleUserCmds
+
+Makes newcmd the command of the next think and remembers the previous one.
+BFG has no upmove in its usercmd, jump and crouch come from the button bits.
 ================
 */
-idDict *idPlayer::GetUserInfo( void ) {
-	return &gameLocal.userInfo[ entityNumber ];
+void idPlayer::HandleUserCmds( const usercmd_t &newcmd ) {
+	// latch button actions
+	oldButtons = usercmd.buttons;
+
+	// grab out usercmd
+	oldCmd = usercmd;
+	oldImpulseSequence = usercmd.impulseSequence;
+	usercmd = newcmd;
+
+	usercmd.upmove = 0;
+	if ( usercmd.buttons & BUTTON_JUMP ) {
+		usercmd.upmove = 127;
+	} else if ( usercmd.buttons & BUTTON_CROUCH ) {
+		usercmd.upmove = -127;
+	}
+	lastRawCmd = usercmd;
+}
+
+/*
+================
+idPlayer::IsLocallyControlled
+================
+*/
+bool idPlayer::IsLocallyControlled( void ) const {
+	return entityNumber == gameLocal.GetLocalClientNum();
+}
+
+/*
+================
+idPlayer::SaveUserCmdState / RestoreUserCmdState
+
+Used by the client to replay open commands on top of a snapshot and go back afterwards.
+================
+*/
+void idPlayer::SaveUserCmdState( userCmdState_t &s ) const {
+	s.usercmd = usercmd;
+	s.oldCmd = oldCmd;
+	s.lastRawCmd = lastRawCmd;
+	s.oldButtons = oldButtons;
+	s.oldImpulseSequence = oldImpulseSequence;
+}
+
+void idPlayer::RestoreUserCmdState( const userCmdState_t &s ) {
+	usercmd = s.usercmd;
+	oldCmd = s.oldCmd;
+	lastRawCmd = s.lastRawCmd;
+	oldButtons = s.oldButtons;
+	oldImpulseSequence = s.oldImpulseSequence;
+}
+
+/*
+================
+idPlayer::GetModelNum
+================
+*/
+int idPlayer::GetModelNum( void ) const {
+	return gameLocal.isMultiplayer ? entityNumber : 0;
 }
 
 //HUMANHEAD rww
@@ -2141,8 +2202,8 @@ void idPlayer::SetPlayerModel( bool preserveChannels ) {
 	const char *modelname;
 	idStr customModel, currentModel;
 
-	int modelNum;
-	if (GetUserInfo()->GetInt("ui_modelNum", "0", modelNum)) {
+	if (gameLocal.isMultiplayer) {
+		const int modelNum = GetModelNum();
 		if (!spawnArgs.GetString(va("model_mp%i", modelNum), "", customModel)) {
 			if (!spawnArgs.GetString("model", "", customModel)) { //use default model if invalid one specified
 				gameLocal.Error("MP player def has no model specified.\n");
@@ -2228,7 +2289,7 @@ idPlayer::GetModelPortraitName
 ==============
 */
 const char *idPlayer::GetModelPortraitName(bool bThumb) {
-	int modelNum = GetUserInfo()->GetInt("ui_modelNum");
+	int modelNum = GetModelNum();
 	const char *modelPortraitName;
 	if (bThumb) {
 		modelPortraitName = spawnArgs.GetString(va("mtr_modelPortraitThumb%i", modelNum));
@@ -2252,7 +2313,6 @@ idPlayer::UpdateSkinSetup
 */
 void idPlayer::UpdateSkinSetup( bool restart ) {
 #ifdef HUMANHEAD //HUMANHEAD rww
-	team = ( idStr::Icmp( GetUserInfo()->GetString( "ui_team" ), "Blue" ) == 0 );
 	colorBarIndex = (team == 0) ? 1 : 3;	// team0==red, team1==blue (table: red=1, blue=3, yellow=4)
 	colorBar = colorBarTable[ colorBarIndex ];
 	SetPlayerModel(true);
@@ -2330,7 +2390,6 @@ bool idPlayer::BalanceTDM( void ) {
 	if ( balanceTeam != -1 && team != balanceTeam ) {
 		common->DPrintf( "team balance: forcing player %d to %s team\n", entityNumber, balanceTeam ? "blue" : "red" );
 		team = balanceTeam;
-		GetUserInfo()->Set( "ui_team", team ? "Blue" : "Red" );
 		return true;
 	}
 	return false;
@@ -2338,69 +2397,55 @@ bool idPlayer::BalanceTDM( void ) {
 
 /*
 ==============
-idPlayer::UserInfoChanged
+idPlayer::ApplyLocalSettings
+
+d3xp has no per player user info: names come from the lobby, ui_showGun and friends are
+read from the cvars of the machine the player runs on, the team is balanced by the server
+and replicated with the player, the model follows the player slot.
 ==============
 */
-bool idPlayer::UserInfoChanged( bool canModify ) {
-	idDict	*userInfo;
-	bool	modifiedInfo;
-	bool	spec;
-	bool	newready;
-
-	userInfo = GetUserInfo();
-	showWeaponViewModel = userInfo->GetBool( "ui_showGun" );
+void idPlayer::ApplyLocalSettings( bool canModify ) {
+	showWeaponViewModel = ui_showGun.GetBool();
 
 	if ( !gameLocal.isMultiplayer ) {
-		return false;
+		return;
 	}
 
-	modifiedInfo = false;
+	// the lobby starts the match, there is no per player ready up
+	ready = true;
 
-	spec = ( idStr::Icmp( userInfo->GetString( "ui_spectate" ), "Spectate" ) == 0 );
+	// server maintains TDM balance
+	if ( canModify && gameLocal.gameType == GAME_TDM && !gameLocal.mpGame.IsInGame( entityNumber ) && g_balanceTDM.GetBool() ) {
+		BalanceTDM();
+	}
+	UpdateSkinSetup( false );
+}
+
+/*
+==============
+idPlayer::SetWantSpectate
+
+Server side handling of GAME_RELIABLE_MESSAGE_SPECTATE, same rules as d3xp.
+==============
+*/
+void idPlayer::SetWantSpectate( bool spec ) {
 	if ( gameLocal.serverInfo.GetBool( "si_spectators" ) ) {
 		// never let spectators go back to game while sudden death is on
-		if ( canModify && gameLocal.mpGame.GetGameState() == idMultiplayerGame::SUDDENDEATH && !spec && wantSpectate == true ) {
-			userInfo->Set( "ui_spectate", "Spectate" );
-			modifiedInfo |= true;
-		} else {
-			if ( spec != wantSpectate && !spec ) {
-				// returning from spectate, set forceRespawn so we don't get stuck in spectate forever
-				forceRespawn = true;
-			}
-			wantSpectate = spec;
+		if ( gameLocal.mpGame.GetGameState() == idMultiplayerGame::SUDDENDEATH && !spec && wantSpectate ) {
+			return;
 		}
+		if ( wantSpectate && !spec ) {
+			// returning from spectate, set forceRespawn so we don't get stuck in spectate forever
+			forceRespawn = true;
+		}
+		wantSpectate = spec;
 	} else {
-		if ( canModify && spec ) {
-			userInfo->Set( "ui_spectate", "Play" );
-			modifiedInfo |= true;
-		} else if ( spectating ) {
-			// allow player to leaving spectator mode if they were in it when si_spectators got turned off
+		// if si_spectators got turned off while spectating, any request forces the player out
+		if ( wantSpectate || spectating ) {
 			forceRespawn = true;
 		}
 		wantSpectate = false;
 	}
-
-	newready = ( idStr::Icmp( userInfo->GetString( "ui_ready" ), "Ready" ) == 0 );
-	if ( ready != newready && gameLocal.mpGame.GetGameState() == idMultiplayerGame::WARMUP && !wantSpectate ) {
-		gameLocal.mpGame.AddChatLine( common->GetLanguageDictionary()->GetString( "#str_07180" ), userInfo->GetString( "ui_name" ), newready ? common->GetLanguageDictionary()->GetString( "#str_04300" ) : common->GetLanguageDictionary()->GetString( "#str_04301" ) );
-	}
-	ready = newready;
-	team = ( idStr::Icmp( userInfo->GetString( "ui_team" ), "Blue" ) == 0 );
-	// server maintains TDM balance
-	if ( canModify && gameLocal.gameType == GAME_TDM && !gameLocal.mpGame.IsInGame( entityNumber ) && g_balanceTDM.GetBool() ) {
-		modifiedInfo |= BalanceTDM( );
-	}
-	UpdateSkinSetup( false );
-
-	isChatting = userInfo->GetBool( "ui_chat", "0" );
-	if ( canModify && isChatting && AI_DEAD ) {
-		// if dead, always force chat icon off.
-		isChatting = false;
-		userInfo->SetBool( "ui_chat", false );
-		modifiedInfo |= true;
-	}
-
-	return modifiedInfo;
 }
 
 /*
@@ -3790,7 +3835,7 @@ void idPlayer::ClearFocus( void ) {
 //HUMANHEAD PCF rww 09/15/06 - female mp sounds
 bool idPlayer::IsFemale(void) {
 	if (gameLocal.isMultiplayer) {
-		int modelNum = GetUserInfo()->GetInt("ui_modelNum");
+		const int modelNum = GetModelNum();
 		if (modelNum == 14 ||	//blonde
 			modelNum == 16 ||	//elhuit
 			modelNum == 18 ||	//jen
@@ -4637,9 +4682,7 @@ void idPlayer::PerformImpulse( int impulse ) {
 		}
 #endif
 		case IMPULSE_17: {
-			if ( gameLocal.isClient || entityNumber == gameLocal.localClientNum ) {
-				gameLocal.mpGame.ToggleReady();
-			}
+			// ready toggle: the lobby starts the match, nothing to do
 			break;
 		}
 		case IMPULSE_18: {
@@ -4647,9 +4690,7 @@ void idPlayer::PerformImpulse( int impulse ) {
 			break;
 		}
 		case IMPULSE_20: {
-			if ( gameLocal.isClient || entityNumber == gameLocal.localClientNum ) {
-				gameLocal.mpGame.ToggleTeam();
-			}
+			// team toggle: teams are balanced by the server
 			break;
 		}
 		case IMPULSE_22: {
@@ -5145,7 +5186,7 @@ void idPlayer::UpdateHud( idUserInterface *_hud ) {
 			&& gameLocal.entities[ MPAim ] && gameLocal.entities[ MPAim ]->IsType( idPlayer::Type )
 			&& static_cast< idPlayer * >( gameLocal.entities[ MPAim ] )->team == team ) {
 				aimed = static_cast< idPlayer * >( gameLocal.entities[ MPAim ] );
-				hud->SetStateString( "aim_text", gameLocal.userInfo[ MPAim ].GetString( "ui_name" ) );
+				hud->SetStateString( "aim_text", gameLocal.GetUserName( MPAim ) );
 				hud->SetStateFloat( "aim_color", aimed->colorBarIndex );
 				hud->HandleNamedEvent( "aim_flash" );
 				MPAimHighlight = true;
@@ -6455,7 +6496,7 @@ void idPlayer::SetLastHitTime( int time ) {
 			}
 			assert( aimed );
 			// full highlight, no fade till loosing aim
-			hud->SetStateString( "aim_text", gameLocal.userInfo[ MPAim ].GetString( "ui_name" ) );
+			hud->SetStateString( "aim_text", gameLocal.GetUserName( MPAim ) );
 			if ( aimed ) {
 				hud->SetStateFloat( "aim_color", aimed->colorBarIndex );
 			}
@@ -6468,7 +6509,7 @@ void idPlayer::SetLastHitTime( int time ) {
 			}
 			assert( aimed );
 			// start fading right away
-			hud->SetStateString( "aim_text", gameLocal.userInfo[ lastMPAim ].GetString( "ui_name" ) );
+			hud->SetStateString( "aim_text", gameLocal.GetUserName( lastMPAim ) );
 			if ( aimed ) {
 				hud->SetStateFloat( "aim_color", aimed->colorBarIndex );
 			}
@@ -6751,7 +6792,7 @@ void idPlayer::RunPhysics_RemoteClientCorrection( void ) {
 	if ( !net_clientAuth.GetBool() || !ClientAuthTrusted() ) {
 		return;
 	}
-	if ( !gameLocal.usercmdFresh[ entityNumber ] ) {
+	if ( !cmdFresh ) {
 		return;
 	}
 	if ( usercmd.serverGameMilliseconds <= serverOverridePositionTime ) {
@@ -6802,10 +6843,8 @@ idPlayer::ClientPredictionThink
 void idPlayer::ClientPredictionThink( void ) {
 	renderEntity_t *headRenderEnt;
 
-	oldFlags = usercmd.impulseSequence;
-	oldButtons = usercmd.buttons;
-
-	usercmd = gameLocal.usercmds[ entityNumber ];
+	// usercmd, oldButtons and oldCmd were set by HandleUserCmds
+	oldFlags = oldImpulseSequence;
 
 	//HUMANHEAD rww - "no good for predictions"? i have never seen evidence to support that, and it is necessary for predicted
 	//projectiles, so i am leaving this id code out.

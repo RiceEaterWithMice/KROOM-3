@@ -163,8 +163,8 @@ enum {
 	GAME_RELIABLE_MESSAGE_WARMUPTIME,
 	GAME_RELIABLE_MESSAGE_EVENT,
 	GAME_RELIABLE_MESSAGE_LOBBY_COUNTDOWN,		// BFG shell lobby countdown
-	GAME_RELIABLE_MESSAGE_CLIENT_USERINFO,		// BFG: client -> server, ui_* cvars of the sender
-	GAME_RELIABLE_MESSAGE_USERINFO				// BFG: server -> clients, user info of one player
+	GAME_RELIABLE_MESSAGE_SPECTATE,				// client -> server, bool: wants to spectate (as d3xp)
+	GAME_RELIABLE_MESSAGE_CHATTING				// client -> server, bool: the chat menu is open
 };
 
 // BFG expansion ids written into save game details (Prey is a standalone game)
@@ -313,17 +313,13 @@ public:
 	idArray< lobbyUserID_t, MAX_CLIENTS >	lobbyUserIDs;	// BFG: maps a client (player) number to a lobby user
 	idDict					serverInfo;				// all the tunable parameters, like numclients, etc
 	int						numClients;				// pulled from serverInfo and verified
-	idDict					userInfo[MAX_CLIENTS];	// client specific settings
-	usercmd_t				usercmds[MAX_CLIENTS];	// client input commands
-	bool					usercmdFresh[MAX_CLIENTS];	// BFG: usercmds[] holds a command that was just fetched from the manager
-	usercmd_t *				fetchedCmd[MAX_CLIENTS];	// BFG: the manager's copy of that command (the client writes its position into it)
+	idArray< int, MAX_CLIENTS >	lastCmdRunTimeOnClient;	// BFG: client time of the last usercmd the server ran for a player
+	idArray< int, MAX_CLIENTS >	lastCmdRunTimeOnServer;	// BFG: server time at which it ran
 	int						usercmdLastClientMilliseconds[MAX_CLIENTS];	// BFG: last client usercmd time run by the server, sent in the snapshot
 	enum { MAX_PREDICT_CMDS = 128 };
 	usercmd_t				predictCmds[MAX_PREDICT_CMDS];	// BFG: local player's usercmds not yet acknowledged by the server (ring)
 	int						numPredictCmds;
 	int						predictCmdHead;
-	bool					clientUserInfoSent;
-	idDict					lastSentUserInfo;
 	idDict					persistentPlayerInfo[MAX_CLIENTS];
 	//HUMANHEAD rww - introducing client entities.
 	/*
@@ -463,6 +459,8 @@ public:
 	void					ServerSendReliable( int clientNum, int type, idBitMsg &payload );	// clientNum -1: everyone
 	void					ServerSendReliableExcluding( int excludeClient, int type, idBitMsg &payload );
 	void					ClientSendReliable( int type, idBitMsg &payload );
+	const char *			GetUserName( int clientNum ) const;		// lobby name of a player, fixed names for bots
+	const char *			GetUserTeamName( int clientNum ) const;		// "Red" or "Blue"
 	int						ServerGetClientPing( int clientNum );
 	int						ServerGetClientTimeSinceLastPacket( int clientNum );
 	int						ClientGetTimeSinceLastPacket();
@@ -473,19 +471,16 @@ public:
 	// pre-BFG entry points the Prey game code still calls internally
 	void					SetLocalClient( int clientNum );
 	void					SpawnPlayer( int clientNum );
-	const idDict *			GetUserInfo( int clientNum );
-	const idDict *			SetUserInfo( int clientNum, const idDict &userInfo, bool canModify );
 	void					ServerClientConnect( int clientNum );
 	void					ServerProcessReliableMessage( int clientNum, int type, const idBitMsg &msg );
 	void					ClientProcessReliableMessage( int clientNum, int type, const idBitMsg &msg );
-	gameReturn_t			ClientPrediction( int clientNum, bool lastPredictFrame );
+	void					ClientPrediction( int clientNum, bool lastPredictFrame );
 	// BFG glue
-	bool					PrepareUserCmd( idUserCmdMgr &cmdMgr, int playerNum );
+	void					RunSingleUserCmd( usercmd_t &cmd, idPlayer &player, bool fresh );
+	void					RunAllUserCmdsForPlayer( idUserCmdMgr &cmdMgr, const int playerNumber );
+	void					RunEntityThink( idEntity &ent, idUserCmdMgr &cmdMgr );
+	void					BuildReturnValue( gameReturn_t &ret );
 	void					ServerWriteInitialMessages( int clientNum );
-	void					ApplyUserInfo( int clientNum, const idDict &info, bool canModify );
-	void					ClientSendUserInfo( bool force );
-	void					ServerSendUserInfo( int clientNum, int toClient );
-	void					FillLocalUserInfo( idDict &info ) const;
 	void					ClientReplayPrediction( int ackMs, int snapshotTime, bool apply = true );
 	const char *			HandleGuiCommands( const char *menuCommand );
 	void					HandleMainMenuCommands( const char *menuCommand, idUserInterface *gui ) {}
@@ -695,7 +690,6 @@ public:
 	bool					EntInClientSnapshot( int entNum ) const;	// client: is the entity part of the last snapshot
 	int						GetMapSpawnCount(void) { return mapSpawnCount; }
 
-	void					GetAPUserInfo(idDict &dict, int clientNum);
 	void					SpawnArtificialPlayer(void);
 	//HUMANHEAD END
 
@@ -763,7 +757,6 @@ protected:	// HUMANHEAD
 	idStaticList<idEntity *, MAX_GENTITIES> initialSpots;
 	int						currentInitialSpot;
 
-	idDict					newInfo;
 
 	idStrList				shakeSounds;
 

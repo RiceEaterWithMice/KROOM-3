@@ -250,11 +250,8 @@ public:
 
 	void			Precache( void );
 
-	// throttle UI switch rates
-	void			ThrottleUserInfo( void );
 	void			ToggleSpectate( void );
-	void			ToggleReady( void );
-	void			ToggleTeam( void );
+	void			SetChatting( bool chatting );
 
 	void			ClearFrags( int clientNum );
 

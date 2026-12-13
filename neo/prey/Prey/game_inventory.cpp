@@ -368,7 +368,7 @@ bool hhInventory::Give( idPlayer *owner, const idDict &spawnArgs, const char *st
 			if ( !gameLocal.world->spawnArgs.GetBool( "no_Weapons" ) || ( weaponName == "weaponobj_fists" ) ) {
 				playerOwner->UnlockWeapon( i ); //TODO add key for disabling this
 				if ( ( weapons & ( 1 << i ) ) == 0 || gameLocal.isMultiplayer ) {
-					if ( (owner->GetUserInfo()->GetBool( "ui_autoSwitch" ) || !gameLocal.isMultiplayer) && idealWeapon ) {
+					if ( (ui_autoSwitch.GetBool() || !gameLocal.isMultiplayer) && idealWeapon ) {
 						// HUMANHEAD pdm: added spirit check, so we don't autoswitch to weapons when picking them up in spriitwalk
 						// HUMANHEAD pdm: also added check for spiritweapon, don't autoswitch to it.
 						if (!static_cast<hhPlayer*>(owner)->IsSpiritOrDeathwalking() && weaponName.Icmp("weaponobj_bow")) {

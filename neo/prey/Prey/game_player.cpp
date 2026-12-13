@@ -745,7 +745,7 @@ void hhPlayer::UpdateHud( idUserInterface *_hud ) {
 			&& gameLocal.entities[ MPAim ]->IsType( idPlayer::Type ) ) {
 
 		aimed = static_cast< idPlayer * >( gameLocal.entities[ MPAim ] );
-		_hud->SetStateString( "aim_text", gameLocal.userInfo[ MPAim ].GetString( "ui_name" ) );
+		_hud->SetStateString( "aim_text", gameLocal.GetUserName( MPAim ) );
 		idVec4 teamColor = aimed->GetTeamColor();
 		_hud->SetStateFloat( "aim_R", teamColor.x );
 		_hud->SetStateFloat( "aim_G", teamColor.y );
@@ -4850,7 +4850,7 @@ Called from PilotVehicleInterface
 ============
 */
 void hhPlayer::GetPilotInput( usercmd_t& pilotCmds, idAngles& pilotViewAngles ) {
-	pilotCmds = gameLocal.usercmds[ entityNumber ];
+	pilotCmds = lastRawCmd;
 	pilotViewAngles = DetermineViewAngles( pilotCmds, cmdAngles );
 }
 
@@ -4867,12 +4867,7 @@ void hhPlayer::Think( void ) {
 
 	UpdatePlayerIcons();
 
-	// latch button actions
-	oldButtons = usercmd.buttons;
-
-	// grab out usercmd
-	usercmd_t oldCmd = usercmd;
-	usercmd = gameLocal.usercmds[ entityNumber ];
+	// usercmd, oldButtons and oldCmd were set by HandleUserCmds
 	buttonMask &= usercmd.buttons;
 	usercmd.buttons &= ~buttonMask;
 
@@ -5981,6 +5976,8 @@ void hhPlayer::WriteToSnapshot( idBitMsg &msg ) const {
 
 	msg.WriteBits(vehControlling, 1);
 	msg.WriteBits(netOverrideActive, 1);	// BFG: server state must be applied by the owning client
+	msg.WriteBits(team, 1);			// d3xp replicates team and chat state with the player, there is no user info
+	msg.WriteBits(isChatting, 1);
 
 	//rww - our stuff is now intermingled with id's for more ideal send ordering
 	physicsObj.WriteToSnapshot( msg, vehControlling );
@@ -6148,6 +6145,14 @@ void hhPlayer::ReadFromSnapshot( const idBitMsg &msg ) {
 
 	bool vehControlling = !!msg.ReadBits(1);
 	netOverrideActive = !!msg.ReadBits(1);
+	{
+		const int newTeam = msg.ReadBits(1);
+		isChatting = !!msg.ReadBits(1);
+		if ( newTeam != team ) {
+			team = newTeam;
+			UpdateSkinSetup( false );
+		}
+	}
 
 	if ( snapshotSequence - lastSnapshotSequence > 1 ) {
 		stateHitch = true;
@@ -6622,7 +6627,7 @@ hhPlayer::ClientPredictionThink
 void hhPlayer::ClientPredictionThink( void ) {
 	if (gameLocal.localClientNum != entityNumber && forcePredictionButtons) {
 		//used by some weapons which rely on prediction-based projectiles, to ensure we don't miss a launch
-		gameLocal.usercmds[ entityNumber ].buttons |= forcePredictionButtons;
+		usercmd.buttons |= forcePredictionButtons;
 		if (gameLocal.isNewFrame) {
 			forcePredictionButtons = 0;
 		}
@@ -7488,17 +7493,13 @@ hhArtificialPlayer::hhArtificialPlayer(void) {
 }
 
 void hhArtificialPlayer::Spawn( void ) {
-	idDict apUI;
-	gameLocal.GetAPUserInfo(apUI, entityNumber);
-	gameLocal.SetUserInfo(entityNumber, apUI, false);
-
 	SetPlayerModel(false); //force an update on the player model
 }
 
 void hhArtificialPlayer::Think( void ) {
 	PROFILE_START("hhArtificialPlayer::Think", PROFMASK_NORMAL);
 	bool iFeelHoppy = false;
-	usercmd_t *nextCmd = &gameLocal.usercmds[ entityNumber ];
+	usercmd_t *nextCmd = &usercmd;	// HandleUserCmds already ran for this think, the bot edits the command in place
 	idAngles idealAngles = GetViewAngles();
 
 	nextCmd->clientGameMilliseconds = gameLocal.time;
@@ -7589,7 +7590,7 @@ void hhArtificialPlayer::Think( void ) {
 }
 
 void hhArtificialPlayer::ClientPredictionThink( void ) {
-	gameLocal.usercmds[entityNumber] = lastAICmd; //copy over the last manually snapshotted usercmd first
+	HandleUserCmds( lastAICmd ); //copy over the last manually snapshotted usercmd first
 	hhPlayer::ClientPredictionThink();
 }
 
@@ -7602,7 +7603,7 @@ void hhArtificialPlayer::WriteToSnapshot( idBitMsg &msg ) const {
 
 	hhPlayer::WriteToSnapshot(msg);
 
-	usercmd_t &cmd = gameLocal.usercmds[entityNumber];
+	const usercmd_t &cmd = usercmd;
 	msg.WriteInt( cmd.clientGameMilliseconds );
 	msg.WriteShort( cmd.buttons );
 	msg.WriteShort( cmd.mx );

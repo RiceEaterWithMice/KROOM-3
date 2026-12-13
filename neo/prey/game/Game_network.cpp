@@ -266,7 +266,6 @@ void idGameLocal::ServerClientConnect( int clientNum ) {
 		common->DPrintf( "ServerClientConnect: remove old player entity\n" );
 		delete entities[ clientNum ];
 	}
-	userInfo[ clientNum ].Clear();
 	mpGame.ServerClientConnect( clientNum );
 	Printf( "client %d connected.\n", clientNum );
 
@@ -508,11 +507,20 @@ void idGameLocal::ServerProcessReliableMessage( int clientNum, int id, const idB
 			mpGame.WantKilled( clientNum );
 			break;
 		}
-		case GAME_RELIABLE_MESSAGE_CLIENT_USERINFO: {
-			idDict info;
-			msg.ReadDeltaDict( info, NULL );
-			ApplyUserInfo( clientNum, info, true );
-			ServerSendUserInfo( clientNum, -1 );
+		case GAME_RELIABLE_MESSAGE_SPECTATE: {
+			const bool spec = msg.ReadBool();
+			idPlayer *player = GetClientByNum( clientNum );
+			if ( player ) {
+				player->SetWantSpectate( spec );
+			}
+			break;
+		}
+		case GAME_RELIABLE_MESSAGE_CHATTING: {
+			const bool chatting = msg.ReadBool();
+			idPlayer *player = GetClientByNum( clientNum );
+			if ( player ) {
+				player->isChatting = chatting && !player->AI_DEAD;
+			}
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_DROPWEAPON: {
@@ -821,18 +829,6 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, int id, const idB
 			gameRenderWorld->SetPortalState( portal, blockingBits );
 			break;
 		}
-		case GAME_RELIABLE_MESSAGE_USERINFO: {
-			const int num = msg.ReadByte();
-			idDict info;
-			msg.ReadDeltaDict( info, NULL );
-			if ( num >= 0 && num < MAX_CLIENTS ) {
-				userInfo[ num ] = info;
-				if ( entities[ num ] && entities[ num ]->IsType( idPlayer::Type ) ) {
-					static_cast<idPlayer *>( entities[ num ] )->UserInfoChanged( false );
-				}
-			}
-			break;
-		}
 		case GAME_RELIABLE_MESSAGE_STARTSTATE: {
 			mpGame.ClientReadStartState( msg );
 			break;
@@ -853,18 +849,15 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, int id, const idB
 idGameLocal::ClientPrediction
 ================
 */
-gameReturn_t idGameLocal::ClientPrediction( int clientNum, bool lastPredictFrame ) {
+void idGameLocal::ClientPrediction( int clientNum, bool lastPredictFrame ) {
 	PROFILE_SCOPE("ClientPrediction", PROFMASK_NORMAL); //HUMANHEAD rww
 
 	idEntity *ent;
 	idPlayer *player;
-	gameReturn_t ret;
-
-	ret.sessionCommand[ 0 ] = '\0';
 
 	player = static_cast<idPlayer *>( entities[clientNum] );
 	if ( !player ) {
-		return ret;
+		return;
 	}
 
 	// check for local client lag
@@ -910,6 +903,12 @@ gameReturn_t idGameLocal::ClientPrediction( int clientNum, bool lastPredictFrame
 	// run prediction on all entities from the last snapshot
 	for( ent = snapshotEntities.Next(); ent != NULL; ent = ent->snapshotNode.Next() ) {
 		ent->thinkFlags |= TH_PHYSICS;
+		if ( ent->entityNumber != clientNum && ent->entityNumber < MAX_PLAYERS && ent->IsType( idPlayer::Type ) ) {
+			// other players have no commands on this machine, latch their state like a repeated command
+			idPlayer *other = static_cast<idPlayer *>( ent );
+			const usercmd_t repeated = other->usercmd;
+			other->HandleUserCmds( repeated );
+		}
 		ent->ClientPredictionThink();
 	}
 
@@ -937,11 +936,6 @@ gameReturn_t idGameLocal::ClientPrediction( int clientNum, bool lastPredictFrame
 		D_DrawDebugLines();
 	}
 
-	if ( sessionCommand.Length() ) {
-		idStr::Copynz( ret.sessionCommand, sessionCommand, sizeof( ret.sessionCommand ) );
-	}
-
-	return ret;
 }
 
 //HUMANHEAD rww
@@ -1447,9 +1441,6 @@ void idGameLocal::ClientReadSnapshot( const idSnapShot &ss ) {
 			}
 		}
 
-		// first time we know who we are: tell the server about our ui_* settings
-		ClientSendUserInfo( false );
-
 		// re-run the commands the server has not seen yet on top of the server state
 		// (client authoritative movement: only when the server overrode our state, otherwise we kept our own)
 		if ( haveAck && !player->spectating ) {
@@ -1488,14 +1479,15 @@ void idGameLocal::ClientReplayPrediction( int ackMs, int snapshotTime, bool appl
 		return;
 	}
 
-	const usercmd_t	savedCmd = usercmds[ localClientNum ];
+	idPlayer::userCmdState_t savedState;
+	player->SaveUserCmdState( savedState );
 	const int		savedRealClientTime = realClientTime;
 
 	// the player state is the server state of the snapshot time, play the open commands on top of it
 	isNewFrame = false;
 	time = snapshotTime;
 	for ( int i = 0; i < numPredictCmds; i++ ) {
-		usercmds[ localClientNum ] = predictCmds[ ( first + i ) % MAX_PREDICT_CMDS ];
+		player->HandleUserCmds( predictCmds[ ( first + i ) % MAX_PREDICT_CMDS ] );
 		previousTime = time;
 		time += msec;
 		timeRandom = time;
@@ -1503,7 +1495,7 @@ void idGameLocal::ClientReplayPrediction( int ackMs, int snapshotTime, bool appl
 		player->ClientPredictionThink();
 	}
 
-	usercmds[ localClientNum ] = savedCmd;
+	player->RestoreUserCmdState( savedState );
 	realClientTime = savedRealClientTime;
 }
 
@@ -1535,16 +1527,30 @@ void idGameLocal::ClientRunFrame( idUserCmdMgr &cmdMgr, int activeEditors, bool 
 
 	hhCollisionQueryFrameScope collisionQueryFrame( collisionModelManager );
 
-	if ( PrepareUserCmd( cmdMgr, localNum ) ) {
+	idPlayer *localPlayer = static_cast<idPlayer *>( entities[ localNum ] );
+	usercmd_t *fetched = NULL;
+
+	if ( cmdMgr.HasUserCmdForPlayer( localNum ) ) {
+		// advances the read pointer
+		fetched = &cmdMgr.GetWritableUserCmdForPlayer( localNum );
+		localPlayer->cmdFresh = true;
+		localPlayer->HandleUserCmds( *fetched );
+
 		// remember it for the replay after the next snapshot
-		predictCmds[ predictCmdHead ] = usercmds[ localNum ];
+		predictCmds[ predictCmdHead ] = *fetched;
 		predictCmdHead = ( predictCmdHead + 1 ) % MAX_PREDICT_CMDS;
 		if ( numPredictCmds < MAX_PREDICT_CMDS ) {
 			numPredictCmds++;
 		}
+	} else {
+		// no new command this frame, predict on with the previous one
+		const usercmd_t repeated = localPlayer->usercmd;
+		localPlayer->cmdFresh = false;
+		localPlayer->HandleUserCmds( repeated );
 	}
 
-	ret = ClientPrediction( localNum, lastPredictFrame );
+	ClientPrediction( localNum, lastPredictFrame );
+	BuildReturnValue( ret );
 
 	DemoWriteGameInfo();
 
@@ -1558,17 +1564,14 @@ void idGameLocal::ClientRunFrame( idUserCmdMgr &cmdMgr, int activeEditors, bool 
 	}
 
 	// BFG client authoritative movement: report where we ended up, the server takes it if plausible
-	if ( fetchedCmd[ localNum ] != NULL ) {
-		idPlayer *localPlayer = static_cast<idPlayer *>( entities[ localNum ] );
-		fetchedCmd[ localNum ]->pos = localPlayer->GetPhysics()->GetOrigin();
-		fetchedCmd[ localNum ]->speedSquared = localPlayer->GetPhysics()->GetLinearVelocity().LengthSqr();
-		fetchedCmd[ localNum ] = NULL;
+	if ( fetched != NULL ) {
+		fetched->pos = localPlayer->GetPhysics()->GetOrigin();
+		fetched->speedSquared = localPlayer->GetPhysics()->GetLinearVelocity().LengthSqr();
 	}
 
 	// events whose time has come
 	ClientProcessEntityNetworkEventQueue();
 
-	ClientSendUserInfo( false );
 }
 
 /*
@@ -1591,104 +1594,10 @@ void idGameLocal::ProcessReliableMessage( int clientNum, int type, const idBitMs
 
 /*
 ================
-idGameLocal::FillLocalUserInfo
-
-The ui_* cvars of this machine, the name comes from the lobby user.
-================
-*/
-void idGameLocal::FillLocalUserInfo( idDict &info ) const {
-	info.Clear();
-	cvarSystem->MoveCVarsToDict( CVAR_USERINFO, info );
-	const int localNum = const_cast<idGameLocal *>( this )->GetLocalClientNum();
-	if ( localNum >= 0 && localNum < MAX_CLIENTS && lobbyUserIDs[ localNum ].IsValid() ) {
-		const char *name = session->GetActingGameStateLobbyBase().GetLobbyUserName( lobbyUserIDs[ localNum ] );
-		if ( name && name[ 0 ] ) {
-			info.Set( "ui_name", name );
-		}
-	}
-}
-
-/*
-================
-idGameLocal::ApplyUserInfo
-
-Server side: store the user info of a player.
-================
-*/
-void idGameLocal::ApplyUserInfo( int clientNum, const idDict &info, bool canModify ) {
-	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
-		return;
-	}
-	idDict d = info;
-	if ( lobbyUserIDs[ clientNum ].IsValid() ) {
-		const char *name = session->GetActingGameStateLobbyBase().GetLobbyUserName( lobbyUserIDs[ clientNum ] );
-		if ( name && name[ 0 ] ) {
-			d.Set( "ui_name", name );
-		}
-	}
-	SetUserInfo( clientNum, d, canModify );
-}
-
-/*
-================
-idGameLocal::ServerSendUserInfo
-
-Send the user info of one player to a client (toClient >= 0) or to all clients.
-================
-*/
-void idGameLocal::ServerSendUserInfo( int clientNum, int toClient ) {
-	idBitMsg	outMsg;
-	byte		msgBuf[ MAX_GAME_MESSAGE_SIZE ];
-
-	if ( clientNum < 0 || clientNum >= MAX_CLIENTS ) {
-		return;
-	}
-	outMsg.InitWrite( msgBuf, sizeof( msgBuf ) );
-	outMsg.BeginWriting();
-	outMsg.WriteByte( clientNum );
-	outMsg.WriteDeltaDict( userInfo[ clientNum ], NULL );
-	if ( toClient >= 0 ) {
-		gameLocal.ServerSendReliable( toClient, GAME_RELIABLE_MESSAGE_USERINFO, outMsg );
-	} else {
-		gameLocal.ServerSendReliable( -1, GAME_RELIABLE_MESSAGE_USERINFO, outMsg );
-	}
-}
-
-/*
-================
-idGameLocal::ClientSendUserInfo
-
-Send the ui_* cvars to the server once the player exists and again whenever they change.
-================
-*/
-void idGameLocal::ClientSendUserInfo( bool force ) {
-	if ( !common->IsClient() || localClientNum < 0 || entities[ localClientNum ] == NULL ) {
-		return;
-	}
-	if ( !force && clientUserInfoSent && ( cvarSystem->GetModifiedFlags() & CVAR_USERINFO ) == 0 ) {
-		return;
-	}
-	cvarSystem->ClearModifiedFlags( CVAR_USERINFO );
-
-	idDict info;
-	FillLocalUserInfo( info );
-	clientUserInfoSent = true;
-	lastSentUserInfo = info;
-
-	idBitMsg	outMsg;
-	byte		msgBuf[ MAX_GAME_MESSAGE_SIZE ];
-	outMsg.InitWrite( msgBuf, sizeof( msgBuf ) );
-	outMsg.BeginWriting();
-	outMsg.WriteDeltaDict( info, NULL );
-	gameLocal.ClientSendReliable( GAME_RELIABLE_MESSAGE_CLIENT_USERINFO, outMsg );
-}
-
-/*
-================
 idGameLocal::ServerWriteInitialMessages
 
-Everything a client that joins needs besides the snapshot: the user info of all
-players and the events that were saved for late joiners.
+Everything a client that joins needs besides the snapshot: the decl remap and
+the events that were saved for late joiners.
 ================
 */
 void idGameLocal::ServerWriteInitialMessages( int clientNum ) {
@@ -1704,12 +1613,6 @@ void idGameLocal::ServerWriteInitialMessages( int clientNum ) {
 	outMsg.InitWrite( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
 	ServerSendReliable( clientNum, GAME_RELIABLE_MESSAGE_INIT_DECL_REMAP, outMsg );
-
-	for ( int i = 0; i < MAX_CLIENTS; i++ ) {
-		if ( entities[ i ] != NULL && i != clientNum ) {
-			ServerSendUserInfo( i, clientNum );
-		}
-	}
 
 	// all saved events
 	for ( entityNetEvent_t *event = savedEventQueue.Start(); event; event = event->next ) {
