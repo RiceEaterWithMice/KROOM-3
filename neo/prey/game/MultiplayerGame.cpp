@@ -1358,9 +1358,8 @@ void idMultiplayerGame::NewState( gameState_t news, idPlayer *player ) {
 		case GAMEON: {
 			gameLocal.LocalMapRestart();
 			outMsg.Init( msgBuf, sizeof( msgBuf ) );
-			outMsg.WriteByte( GAME_RELIABLE_MESSAGE_RESTART );
 			outMsg.WriteBits( 0, 1 );
-			networkSystem->ServerSendReliableMessage( -1, outMsg );
+			gameLocal.ServerSendReliable( -1, GAME_RELIABLE_MESSAGE_RESTART, outMsg );
 
 			PlayGlobalSound( -1, SND_FIGHT );
 			matchStartedTime = gameLocal.time;
@@ -1427,9 +1426,8 @@ void idMultiplayerGame::NewState( gameState_t news, idPlayer *player ) {
 			warmupEndTime = gameLocal.time + 1000*cvarSystem->GetCVarInteger( "g_countDown" );
 
 			outMsg.Init( msgBuf, sizeof( msgBuf ) );
-			outMsg.WriteByte( GAME_RELIABLE_MESSAGE_WARMUPTIME );
 			outMsg.WriteInt( warmupEndTime );
-			networkSystem->ServerSendReliableMessage( -1, outMsg );
+			gameLocal.ServerSendReliable( -1, GAME_RELIABLE_MESSAGE_WARMUPTIME, outMsg );
 
 			break;
 		}
@@ -1525,9 +1523,8 @@ void idMultiplayerGame::UpdateTourneyLine( void ) {
 		idBitMsg outMsg;
 		byte msgBuf[1024];
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
-		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_TOURNEYLINE );
 		outMsg.WriteByte( j );
-		networkSystem->ServerSendReliableMessage( imax, outMsg );
+		gameLocal.ServerSendReliable( imax, GAME_RELIABLE_MESSAGE_TOURNEYLINE, outMsg );
 
 		globalmax = max;
 	}
@@ -1758,7 +1755,7 @@ void idMultiplayerGame::Run() {
 	// don't update the ping every frame to save bandwidth
 	if ( gameLocal.time > pingUpdateTime ) {
 		for ( i = 0; i < gameLocal.numClients; i++ ) {
-			playerState[i].ping = networkSystem->ServerGetClientPing( i );
+			playerState[i].ping = gameLocal.ServerGetClientPing( i );
 		}
 		pingUpdateTime = gameLocal.time + 1000;
 	}
@@ -2343,9 +2340,8 @@ bool idMultiplayerGame::Draw( int clientNum ) {
 			byte		msgBuf[ 128 ];
 
 			outMsg.Init( msgBuf, sizeof( msgBuf ) );
-			outMsg.WriteByte( GAME_RELIABLE_MESSAGE_MENU );
 			outMsg.WriteBits( 1, 1 );
-			networkSystem->ClientSendReliableMessage( outMsg );
+			gameLocal.ClientSendReliable( GAME_RELIABLE_MESSAGE_MENU, outMsg );
 
 			bCurrentMenuMsg = true;
 		}
@@ -2370,9 +2366,8 @@ bool idMultiplayerGame::Draw( int clientNum ) {
 			byte		msgBuf[ 128 ];
 
 			outMsg.Init( msgBuf, sizeof( msgBuf ) );
-			outMsg.WriteByte( GAME_RELIABLE_MESSAGE_MENU );
 			outMsg.WriteBits( 0, 1 );
-			networkSystem->ClientSendReliableMessage( outMsg );
+			gameLocal.ClientSendReliable( GAME_RELIABLE_MESSAGE_MENU, outMsg );
 
 			bCurrentMenuMsg = false;
 		}
@@ -2981,11 +2976,10 @@ void idMultiplayerGame::PlayGlobalSound( int to, snd_evt_t evt, const char *shad
 			outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SOUND_INDEX );
 			outMsg.WriteInt( gameLocal.ServerRemapDecl( to, DECL_SOUND, shaderDecl->Index() ) );
 		} else {
-			outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SOUND_EVENT );
 			outMsg.WriteByte( evt );
 		}
 
-		networkSystem->ServerSendReliableMessage( to, outMsg );
+		gameLocal.ServerSendReliable( to, GAME_RELIABLE_MESSAGE_SOUND_EVENT, outMsg );
 	}
 }
 
@@ -3076,12 +3070,11 @@ void idMultiplayerGame::PrintDeathMessageEvent( int to, msg_evt_t evt, int parm1
 		idBitMsg outMsg;
 		byte msgBuf[1024];
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
-		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_DB_DEATH );
 		outMsg.WriteByte( evt );
 		outMsg.WriteByte( parm1 );
 		outMsg.WriteByte( parm2 );
 		outMsg.WriteBits(gameLocal.ServerRemapDecl(-1, DECL_ENTITYDEF, inflictorDef ), gameLocal.entityDefBits);
-		networkSystem->ServerSendReliableMessage( to, outMsg );
+		gameLocal.ServerSendReliable( to, GAME_RELIABLE_MESSAGE_DB_DEATH, outMsg );
 	}
 }
 //HUMANHEAD END
@@ -3140,11 +3133,10 @@ void idMultiplayerGame::PrintMessageEvent( int to, msg_evt_t evt, int parm1, int
 		idBitMsg outMsg;
 		byte msgBuf[1024];
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
-		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_DB );
 		outMsg.WriteByte( evt );
 		outMsg.WriteByte( parm1 );
 		outMsg.WriteByte( parm2 );
-		networkSystem->ServerSendReliableMessage( to, outMsg );
+		gameLocal.ServerSendReliable( to, GAME_RELIABLE_MESSAGE_DB, outMsg );
 	}
 }
 
@@ -3416,8 +3408,7 @@ void idMultiplayerGame::DropWeapon_f( const idCmdArgs &args ) {
 	idBitMsg	outMsg;
 	byte		msgBuf[128];
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_DROPWEAPON );
-	networkSystem->ClientSendReliableMessage( outMsg );
+	gameLocal.ClientSendReliable( GAME_RELIABLE_MESSAGE_DROPWEAPON, outMsg );
 	*/
 	//HUMANHEAD END
 }
@@ -3515,7 +3506,6 @@ void idMultiplayerGame::ClientStartVote( int clientNum, voteStringType_e strType
 		byte		msgBuf[ MAX_GAME_MESSAGE_SIZE ];
 
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
-		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_STARTVOTE );
 		outMsg.WriteByte( clientNum );
 		assert(strType < (1<<6));
 		outMsg.WriteBits(strType, 6);
@@ -3524,7 +3514,7 @@ void idMultiplayerGame::ClientStartVote( int clientNum, voteStringType_e strType
 		for (int i = 0; i < numStrings; i++) {
 			outMsg.WriteString( strings[i] );
 		}
-		networkSystem->ServerSendReliableMessage( -1, outMsg );
+		gameLocal.ServerSendReliable( -1, GAME_RELIABLE_MESSAGE_STARTVOTE, outMsg );
 	}
 
 	static char assembledVoteString[MAX_STRING_CHARS];
@@ -3575,10 +3565,9 @@ void idMultiplayerGame::ClientStartVote( int clientNum, const char *_voteString 
 
 	if ( !gameLocal.isClient ) {
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
-		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_STARTVOTE );
 		outMsg.WriteByte( clientNum );
 		outMsg.WriteString( _voteString );
-		networkSystem->ServerSendReliableMessage( -1, outMsg );
+		gameLocal.ServerSendReliable( -1, GAME_RELIABLE_MESSAGE_STARTVOTE, outMsg );
 	}
 
 	voteString = _voteString;
@@ -3610,11 +3599,10 @@ void idMultiplayerGame::ClientUpdateVote( vote_result_t status, int yesCount, in
 
 	if ( !gameLocal.isClient ) {
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
-		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_UPDATEVOTE );
 		outMsg.WriteByte( status );
 		outMsg.WriteByte( yesCount );
 		outMsg.WriteByte( noCount );
-		networkSystem->ServerSendReliableMessage( -1, outMsg );
+		gameLocal.ServerSendReliable( -1, GAME_RELIABLE_MESSAGE_UPDATEVOTE, outMsg );
 	}
 
 	if ( vote == VOTE_NONE ) {
@@ -3665,10 +3653,9 @@ void idMultiplayerGame::ClientCallVote( vote_flags_t voteIndex, const char *vote
 
 	// send
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_CALLVOTE );
 	outMsg.WriteByte( voteIndex );
 	outMsg.WriteString( voteValue );
-	networkSystem->ClientSendReliableMessage( outMsg );
+	gameLocal.ClientSendReliable( GAME_RELIABLE_MESSAGE_CALLVOTE, outMsg );
 }
 
 /*
@@ -3686,9 +3673,8 @@ void idMultiplayerGame::CastVote( int clientNum, bool castVote ) {
 
 	if ( gameLocal.isClient ) {
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
-		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_CASTVOTE );
 		outMsg.WriteByte( castVote );
-		networkSystem->ClientSendReliableMessage( outMsg );
+		gameLocal.ClientSendReliable( GAME_RELIABLE_MESSAGE_CASTVOTE, outMsg );
 		return;
 	}
 
@@ -4171,7 +4157,6 @@ void idMultiplayerGame::ProcessChatMessage( int clientNum, bool team, const char
 	}
 	// put the message together
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_CHAT );
 	if ( prefix ) {
 #if HUMANHEAD	// HUMANHEAD pdm
 		prefixed_name = va( "%s(%s) %s", prefixColor.c_str(), prefix, name );
@@ -4185,7 +4170,7 @@ void idMultiplayerGame::ProcessChatMessage( int clientNum, bool team, const char
 	outMsg.WriteString( text, -1, false );
 	if ( !send_to ) {
 		AddChatLine( "%s^0: %s\n", prefixed_name.c_str(), text );
-		networkSystem->ServerSendReliableMessage( -1, outMsg );
+		gameLocal.ServerSendReliable( -1, GAME_RELIABLE_MESSAGE_CHAT, outMsg );
 		if ( sound ) {
 			PlayGlobalSound( -1, SND_COUNT, sound );
 		}
@@ -4202,7 +4187,7 @@ void idMultiplayerGame::ProcessChatMessage( int clientNum, bool team, const char
 				if ( i == gameLocal.localClientNum ) {
 					AddChatLine( "%s^0: %s\n", prefixed_name.c_str(), text );
 				} else {
-					networkSystem->ServerSendReliableMessage( i, outMsg );
+					gameLocal.ServerSendReliable( i, GAME_RELIABLE_MESSAGE_CHAT, outMsg );
 				}
 			} else if ( send_to == 2 && static_cast< idPlayer * >( ent )->team == p->team ) {
 				if ( sound ) {
@@ -4211,7 +4196,7 @@ void idMultiplayerGame::ProcessChatMessage( int clientNum, bool team, const char
 				if ( i == gameLocal.localClientNum ) {
 					AddChatLine( "%s^0: %s\n", prefixed_name.c_str(), text );
 				} else {
-					networkSystem->ServerSendReliableMessage( i, outMsg );
+					gameLocal.ServerSendReliable( i, GAME_RELIABLE_MESSAGE_CHAT, outMsg );
 				}
 			}
 		}
@@ -4464,10 +4449,9 @@ void idMultiplayerGame::VoiceChat( const idCmdArgs &args, bool team ) {
 	voiceChatThrottle = gameLocal.realClientTime + 1000;
 
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_VCHAT );
 	outMsg.WriteInt( index );
 	outMsg.WriteBits( team ? 1 : 0, 1 );
-	networkSystem->ClientSendReliableMessage( outMsg );
+	gameLocal.ClientSendReliable( GAME_RELIABLE_MESSAGE_VCHAT, outMsg );
 }
 
 /*
@@ -4531,7 +4515,6 @@ void idMultiplayerGame::ServerWriteInitialReliableMessages( int clientNum ) {
 
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_STARTSTATE );
 	// send the game state and start time
 	outMsg.WriteByte( gameState );
 	outMsg.WriteInt( matchStartedTime );
@@ -4546,20 +4529,18 @@ void idMultiplayerGame::ServerWriteInitialReliableMessages( int clientNum ) {
 		}
 	}
 	outMsg.WriteShort( MAX_CLIENTS );
-	networkSystem->ServerSendReliableMessage( clientNum, outMsg );
+	gameLocal.ServerSendReliable( clientNum, GAME_RELIABLE_MESSAGE_STARTSTATE, outMsg );
 
 	// we send SI in connectResponse messages, but it may have been modified already
 	outMsg.BeginWriting( );
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SERVERINFO );
 	outMsg.WriteDeltaDict( gameLocal.serverInfo, NULL );
-	networkSystem->ServerSendReliableMessage( clientNum, outMsg );
+	gameLocal.ServerSendReliable( clientNum, GAME_RELIABLE_MESSAGE_SERVERINFO, outMsg );
 
 	// warmup time
 	if ( gameState == COUNTDOWN ) {
 		outMsg.BeginWriting();
-		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_WARMUPTIME );
 		outMsg.WriteInt( warmupEndTime );
-		networkSystem->ServerSendReliableMessage( clientNum, outMsg );
+		gameLocal.ServerSendReliable( clientNum, GAME_RELIABLE_MESSAGE_WARMUPTIME, outMsg );
 	}
 }
 

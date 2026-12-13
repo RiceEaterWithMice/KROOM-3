@@ -546,9 +546,8 @@ idEntity::~idEntity( void ) {
 		byte		msgBuf[ MAX_GAME_MESSAGE_SIZE ];
 
 		msg.Init( msgBuf, sizeof( msgBuf ) );
-		msg.WriteByte( GAME_RELIABLE_MESSAGE_DELETE_ENT );
 		msg.WriteBits( gameLocal.GetSpawnId( this ), 32 );
-		networkSystem->ServerSendReliableMessage( -1, msg );
+		gameLocal.ServerSendReliable( -1, GAME_RELIABLE_MESSAGE_DELETE_ENT, msg );
 	}
 
 	//HUMANHEAD: aob
@@ -5183,7 +5182,6 @@ void idEntity::ServerSendPVSEvent( int eventId, const idBitMsg *msg, const idVec
 
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_EVENT );
 	outMsg.WriteBits( gameLocal.GetSpawnId( this ), 32 );
 	outMsg.WriteByte( eventId );
 	outMsg.WriteInt( gameLocal.time );
@@ -5218,7 +5216,7 @@ void idEntity::ServerSendPVSEvent( int eventId, const idBitMsg *msg, const idVec
 
 			if (gameLocal.pvs.InCurrentPVS(pvs, pvsAreas, numPvsAreas)) {
 				//networkSystem->ServerSendReliableMessage(i, outMsg);
-				gameLocal.ServerAddUnreliableSnapMessage(i, outMsg);
+				gameLocal.ServerSendReliable( i, GAME_RELIABLE_MESSAGE_EVENT, outMsg );
 			}
 		}
 	}
@@ -5267,7 +5265,6 @@ void idEntity::ServerSendEvent( int eventId, const idBitMsg *msg, bool saveEvent
 
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_EVENT );
 	outMsg.WriteBits( gameLocal.GetSpawnId( this ), 32 );
 	outMsg.WriteByte( eventId );
 	outMsg.WriteInt( gameLocal.time );
@@ -5290,7 +5287,7 @@ void idEntity::ServerSendEvent( int eventId, const idBitMsg *msg, bool saveEvent
 		int endClient = MAX_CLIENTS-1;
 		if (singleClient != -1) {
 			if (singleClient == entityNumber && !saveEvent) { //if this ent is the client the event is going to, pvs check is not needed
-				gameLocal.ServerAddUnreliableSnapMessage(singleClient, outMsg);
+				gameLocal.ServerSendReliable( singleClient, GAME_RELIABLE_MESSAGE_EVENT, outMsg );
 				return;
 			}
 
@@ -5315,7 +5312,7 @@ void idEntity::ServerSendEvent( int eventId, const idBitMsg *msg, bool saveEvent
 					if (spectated->PhysicsTeamInPVS(pvsHandle)) { //alright, i am in this client's pvs, so send away.
 						//networkSystem->ServerSendReliableMessage(i, outMsg);
 						//always send pvs-only events as unreliable.
-						gameLocal.ServerAddUnreliableSnapMessage(i, outMsg);
+						gameLocal.ServerSendReliable( i, GAME_RELIABLE_MESSAGE_EVENT, outMsg );
 					}
 				}
 			}
@@ -5327,10 +5324,10 @@ void idEntity::ServerSendEvent( int eventId, const idBitMsg *msg, bool saveEvent
 	//HUMANHEAD END
 	else { //HUMANHEAD rww - we could add unreliable support for map ents, but i doubt it would be highly beneficial.
 		if ( excludeClient != -1 ) {
-			networkSystem->ServerSendReliableMessageExcluding( excludeClient, outMsg );
+			gameLocal.ServerSendReliableExcluding( excludeClient, GAME_RELIABLE_MESSAGE_EVENT, outMsg );
 		} else {
 			//HUMANHEAD rww - allow sending events to a specific client
-			networkSystem->ServerSendReliableMessage( singleClient, outMsg );
+			gameLocal.ServerSendReliable( singleClient, GAME_RELIABLE_MESSAGE_EVENT, outMsg );
 		}
 	}
 
@@ -5359,7 +5356,6 @@ void idEntity::ClientSendEvent( int eventId, const idBitMsg *msg ) const {
 
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_EVENT );
 	outMsg.WriteBits( gameLocal.GetSpawnId( this ), 32 );
 	outMsg.WriteByte( eventId );
 	outMsg.WriteInt( gameLocal.time );
@@ -5373,7 +5369,7 @@ void idEntity::ClientSendEvent( int eventId, const idBitMsg *msg ) const {
 		outMsg.WriteBits( 0, idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
 	}
 
-	networkSystem->ClientSendReliableMessage( outMsg );
+	gameLocal.ClientSendReliable( GAME_RELIABLE_MESSAGE_EVENT, outMsg );
 }
 
 /*

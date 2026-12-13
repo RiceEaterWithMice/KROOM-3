@@ -189,11 +189,10 @@ void idGameLocal::ServerSendDeclRemapToClient( int clientNum, declType_t type, i
 	// write update to client
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_REMAP_DECL );
 	outMsg.WriteByte( type );
 	outMsg.WriteInt( index );
 	outMsg.WriteString( decl->GetName() );
-	networkSystem->ServerSendReliableMessage( clientNum, outMsg );
+	gameLocal.ServerSendReliable( clientNum, GAME_RELIABLE_MESSAGE_REMAP_DECL, outMsg );
 }
 
 /*
@@ -331,8 +330,7 @@ void idGameLocal::ServerClientBegin( int clientNum ) {
 	// send message to initialize decl remap at the client (this is always the very first reliable game message)
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_INIT_DECL_REMAP );
-	networkSystem->ServerSendReliableMessage( clientNum, outMsg );
+	gameLocal.ServerSendReliable( clientNum, GAME_RELIABLE_MESSAGE_INIT_DECL_REMAP, outMsg );
 
 	// spawn the player
 	SpawnPlayer( clientNum );
@@ -343,10 +341,9 @@ void idGameLocal::ServerClientBegin( int clientNum ) {
 	// send message to spawn the player at the clients
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SPAWN_PLAYER );
 	outMsg.WriteByte( clientNum );
 	outMsg.WriteInt( spawnIds[ clientNum ] );
-	networkSystem->ServerSendReliableMessage( -1, outMsg );
+	gameLocal.ServerSendReliable( -1, GAME_RELIABLE_MESSAGE_SPAWN_PLAYER, outMsg );
 }
 
 /*
@@ -361,10 +358,9 @@ void idGameLocal::ServerClientDisconnect( int clientNum ) {
 
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_DELETE_ENT );
 	//HUMANHEAD rww - take cent bits into account
 	outMsg.WriteBits( ( spawnIds[ clientNum ] << GENTITYNUM_BITS_PLUSCENT ) | clientNum, 32 ); // see GetSpawnId
-	networkSystem->ServerSendReliableMessage( -1, outMsg );
+	gameLocal.ServerSendReliable( -1, GAME_RELIABLE_MESSAGE_DELETE_ENT, outMsg );
 
 	// free snapshots stored for this client
 	FreeSnapshotsOlderThanSequence( clientNum, 0x7FFFFFFF );
@@ -408,17 +404,15 @@ void idGameLocal::ServerWriteInitialReliableMessages( int clientNum ) {
 		}
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
 		outMsg.BeginWriting( );
-		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SPAWN_PLAYER );
 		outMsg.WriteByte( i );
 		outMsg.WriteInt( spawnIds[ i ] );
-		networkSystem->ServerSendReliableMessage( clientNum, outMsg );
+		gameLocal.ServerSendReliable( clientNum, GAME_RELIABLE_MESSAGE_SPAWN_PLAYER, outMsg );
 	}
 
 	// send all saved events
 	for ( event = savedEventQueue.Start(); event; event = event->next ) {
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
 		outMsg.BeginWriting();
-		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_EVENT );
 		outMsg.WriteBits( event->spawnId, 32 );
 		outMsg.WriteByte( event->event );
 		outMsg.WriteInt( event->time );
@@ -430,19 +424,18 @@ void idGameLocal::ServerWriteInitialReliableMessages( int clientNum ) {
 			outMsg.WriteData( event->paramsBuf, event->paramsSize );
 		}
 
-		networkSystem->ServerSendReliableMessage( clientNum, outMsg );
+		gameLocal.ServerSendReliable( clientNum, GAME_RELIABLE_MESSAGE_EVENT, outMsg );
 	}
 
 	// update portals for opened doors
 	int numPortals = gameRenderWorld->NumPortals();
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_PORTALSTATES );
 	outMsg.WriteInt( numPortals );
 	for ( i = 0; i < numPortals; i++ ) {
 		outMsg.WriteBits( gameRenderWorld->GetPortalState( (qhandle_t) (i+1) ) , NUM_RENDER_PORTAL_BITS );
 	}
-	networkSystem->ServerSendReliableMessage( clientNum, outMsg );
+	gameLocal.ServerSendReliable( clientNum, GAME_RELIABLE_MESSAGE_PORTALSTATES, outMsg );
 
 	mpGame.ServerWriteInitialReliableMessages( clientNum );
 }
@@ -862,14 +855,13 @@ void idGameLocal::ServerSendSpecialMessage( serverSpecialMsg_e msgType, int to, 
 	assert(SPECIALMSG_NUM < (1<<4));
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SPECIAL );
 	outMsg.WriteString( fromNonLoc );
 	outMsg.WriteBits(msgType, 4);
 	outMsg.WriteBits(numTextPtrs, 8);
 	for (int i = 0; i < numTextPtrs; i++) {
 		outMsg.WriteString( text[i], -1, false );
 	}
-	networkSystem->ServerSendReliableMessage( to, outMsg );
+	gameLocal.ServerSendReliable( to, GAME_RELIABLE_MESSAGE_SPECIAL, outMsg );
 
 	if ( to == -1 || to == localClientNum ) {
 		switch (msgType) {
@@ -902,10 +894,9 @@ void idGameLocal::ServerSendChatMessage( int to, const char *name, const char *t
 
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_CHAT );
 	outMsg.WriteString( name );
 	outMsg.WriteString( text, -1, false );
-	networkSystem->ServerSendReliableMessage( to, outMsg );
+	gameLocal.ServerSendReliable( to, GAME_RELIABLE_MESSAGE_CHAT, outMsg );
 
 	if ( to == -1 || to == localClientNum ) {
 		mpGame.AddChatLine( "%s^0: %s\n", name, text );
@@ -917,10 +908,7 @@ void idGameLocal::ServerSendChatMessage( int to, const char *name, const char *t
 idGameLocal::ServerProcessReliableMessage
 ================
 */
-void idGameLocal::ServerProcessReliableMessage( int clientNum, const idBitMsg &msg ) {
-	int id;
-
-	id = msg.ReadByte();
+void idGameLocal::ServerProcessReliableMessage( int clientNum, int id, const idBitMsg &msg ) {
 	switch( id ) {
 		//HUMANHEAD PCF rww 05/10/06 - "fix" for server-localized join messages (this is dumb).
 		case GAME_RELIABLE_MESSAGE_SPECIAL: {
@@ -1535,14 +1523,13 @@ void idGameLocal::ClientProcessEntityNetworkEventQueue( void ) {
 idGameLocal::ClientProcessReliableMessage
 ================
 */
-void idGameLocal::ClientProcessReliableMessage( int clientNum, const idBitMsg &msg ) {
-	int			id, line;
+void idGameLocal::ClientProcessReliableMessage( int clientNum, int id, const idBitMsg &msg ) {
+	int			line;
 	idPlayer	*p;
 	idDict		backupSI;
 
 	InitLocalClient( clientNum );
 
-	id = msg.ReadByte();
 	switch( id ) {
 		case GAME_RELIABLE_MESSAGE_INIT_DECL_REMAP: {
 			InitClientDeclRemap( clientNum );
@@ -1794,7 +1781,7 @@ gameReturn_t idGameLocal::ClientPrediction( int clientNum, const usercmd_t *clie
 	}
 	else {
 	//HUMANHEAD END
-		if ( networkSystem->ClientGetTimeSinceLastPacket() >= net_clientMaxPrediction.GetInteger() ) {
+		if ( gameLocal.ClientGetTimeSinceLastPacket() >= net_clientMaxPrediction.GetInteger() ) {
 			player->isLagged = true;
 		} else {
 			player->isLagged = false;
@@ -1872,20 +1859,6 @@ gameReturn_t idGameLocal::ClientPrediction( int clientNum, const usercmd_t *clie
 //HUMANHEAD rww
 /*
 ===============
-idGameLocal::ServerAddUnreliableSnapMessage
-add an unreliable message into the queue to be appended to the next snapshot.
-===============
-*/
-void idGameLocal::ServerAddUnreliableSnapMessage(int clientNum, const idBitMsg &msg) {
-	// the BFG snapshots are owned by the engine, send these as ordered reliable messages instead
-	if ( clientNum >= 0 && clientNum == GetLocalClientNum() ) {
-		return;
-	}
-	networkSystem->ServerSendReliableMessage( clientNum, msg );
-}
-
-/*
-===============
 idGameLocal::ClientReadUnreliableSnapMessages
 read unreliable messages from the snapshot
 ===============
@@ -1902,7 +1875,8 @@ void idGameLocal::ClientReadUnreliableSnapMessages(int clientNum, const idBitMsg
 	while ( localQueue.GetDirect( localMsg.GetData(), size ) ) {
 		localMsg.SetSize( size );
 		localMsg.BeginReading();
-		ClientProcessReliableMessage(clientNum, localMsg); //feed them in as reliable messages.
+		const int id = localMsg.ReadByte();
+		ClientProcessReliableMessage( clientNum, id, localMsg ); //feed them in as reliable messages.
 		localMsg.BeginWriting();
 	}
 }
@@ -2611,26 +2585,17 @@ void idGameLocal::ClientRunFrame( idUserCmdMgr &cmdMgr, int activeEditors, bool 
 ================
 idGameLocal::ProcessReliableMessage
 
-The networkSystem shim peels Prey's leading message type byte into 'type',
-put it back so Prey's handlers can parse the message unchanged.
+type is the message type the lobby delivered, msg holds only the payload.
 ================
 */
 void idGameLocal::ProcessReliableMessage( int clientNum, int type, const idBitMsg &msg ) {
-	byte buffer[ MAX_GAME_MESSAGE_SIZE ];
-	idBitMsg full;
-
-	full.InitWrite( buffer, sizeof( buffer ) );
-	full.WriteByte( type );
-	full.WriteData( msg.GetReadData(), msg.GetSize() );
-	full.BeginReading();
-
 	if ( common->IsClient() ) {
-		ClientProcessReliableMessage( GetLocalClientNum(), full );
+		ClientProcessReliableMessage( GetLocalClientNum(), type, msg );
 	} else {
 		if ( clientNum < 0 ) {
 			return;
 		}
-		ServerProcessReliableMessage( clientNum, full );
+		ServerProcessReliableMessage( clientNum, type, msg );
 	}
 }
 
@@ -2693,13 +2658,12 @@ void idGameLocal::ServerSendUserInfo( int clientNum, int toClient ) {
 	}
 	outMsg.InitWrite( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_USERINFO );
 	outMsg.WriteByte( clientNum );
 	outMsg.WriteDeltaDict( userInfo[ clientNum ], NULL );
 	if ( toClient >= 0 ) {
-		networkSystem->ServerSendReliableMessage( toClient, outMsg );
+		gameLocal.ServerSendReliable( toClient, GAME_RELIABLE_MESSAGE_USERINFO, outMsg );
 	} else {
-		networkSystem->ServerSendReliableMessage( -1, outMsg );
+		gameLocal.ServerSendReliable( -1, GAME_RELIABLE_MESSAGE_USERINFO, outMsg );
 	}
 }
 
@@ -2728,9 +2692,8 @@ void idGameLocal::ClientSendUserInfo( bool force ) {
 	byte		msgBuf[ MAX_GAME_MESSAGE_SIZE ];
 	outMsg.InitWrite( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_CLIENT_USERINFO );
 	outMsg.WriteDeltaDict( info, NULL );
-	networkSystem->ClientSendReliableMessage( outMsg );
+	gameLocal.ClientSendReliable( GAME_RELIABLE_MESSAGE_CLIENT_USERINFO, outMsg );
 }
 
 /*
@@ -2759,7 +2722,6 @@ void idGameLocal::ServerWriteInitialMessages( int clientNum ) {
 	for ( entityNetEvent_t *event = savedEventQueue.Start(); event; event = event->next ) {
 		outMsg.InitWrite( msgBuf, sizeof( msgBuf ) );
 		outMsg.BeginWriting();
-		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_EVENT );
 		outMsg.WriteBits( event->spawnId, 32 );
 		outMsg.WriteByte( event->event );
 		outMsg.WriteInt( event->time );
@@ -2770,7 +2732,7 @@ void idGameLocal::ServerWriteInitialMessages( int clientNum ) {
 		if ( event->paramsSize ) {
 			outMsg.WriteData( event->paramsBuf, event->paramsSize );
 		}
-		networkSystem->ServerSendReliableMessage( clientNum, outMsg );
+		gameLocal.ServerSendReliable( clientNum, GAME_RELIABLE_MESSAGE_EVENT, outMsg );
 	}
 
 	mpGame.ServerWriteInitialReliableMessages( clientNum );

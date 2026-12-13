@@ -482,6 +482,60 @@ bool idGameLocal::ProcessDemoCommand( idDemoFile *readDemo ) {
 
 /*
 ===============
+Reliable game messages
+
+Same path d3xp uses: the lobby carries the game message type, the idBitMsg holds the payload.
+The host never sends to itself.
+===============
+*/
+void idGameLocal::ServerSendReliable( int clientNum, int type, idBitMsg &payload ) {
+	idLobbyBase &lobby = session->GetActingGameStateLobbyBase();
+	if ( clientNum < 0 ) {
+		lobby.SendReliable( type, payload, false );
+	} else if ( clientNum < MAX_CLIENTS && lobbyUserIDs[ clientNum ].IsValid() ) {
+		if ( clientNum == GetLocalClientNum() ) {
+			return;
+		}
+		lobby.SendReliableToLobbyUser( lobbyUserIDs[ clientNum ], type, payload );
+	}
+}
+
+void idGameLocal::ServerSendReliableExcluding( int excludeClient, int type, idBitMsg &payload ) {
+	for ( int i = 0; i < numClients; i++ ) {
+		if ( i != excludeClient && entities[ i ] ) {
+			ServerSendReliable( i, type, payload );
+		}
+	}
+}
+
+void idGameLocal::ClientSendReliable( int type, idBitMsg &payload ) {
+	session->GetActingGameStateLobbyBase().SendReliableToHost( type, payload );
+}
+
+int idGameLocal::ServerGetClientPing( int clientNum ) {
+	if ( clientNum < 0 || clientNum >= MAX_CLIENTS || !lobbyUserIDs[ clientNum ].IsValid() ) {
+		return 0;
+	}
+	return session->GetActingGameStateLobbyBase().GetLobbyUserQoS( lobbyUserIDs[ clientNum ] );
+}
+
+int idGameLocal::ServerGetClientTimeSinceLastPacket( int clientNum ) {
+	if ( clientNum < 0 || clientNum >= MAX_CLIENTS || !lobbyUserIDs[ clientNum ].IsValid() ) {
+		return 0;
+	}
+	idLobbyBase &lobby = session->GetActingGameStateLobbyBase();
+	const int peer = lobby.PeerIndexFromLobbyUser( lobbyUserIDs[ clientNum ] );
+	return ( peer >= 0 ) ? lobby.GetPeerTimeSinceLastPacket( peer ) : 0;
+}
+
+int idGameLocal::ClientGetTimeSinceLastPacket() {
+	idLobbyBase &lobby = session->GetActingGameStateLobbyBase();
+	const int host = lobby.PeerIndexForHost();
+	return ( host >= 0 ) ? lobby.GetPeerTimeSinceLastPacket( host ) : 0;
+}
+
+/*
+===============
 Captions
 
 BFG closed captions (sound shader -> caption decl, driven by idSoundChannel::UpdateVolume) are

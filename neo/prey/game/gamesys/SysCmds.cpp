@@ -576,8 +576,7 @@ void Cmd_Kill_f( const idCmdArgs &args ) {
 			idBitMsg	outMsg;
 			byte		msgBuf[ MAX_GAME_MESSAGE_SIZE ];
 			outMsg.Init( msgBuf, sizeof( msgBuf ) );
-			outMsg.WriteByte( GAME_RELIABLE_MESSAGE_KILL );
-			networkSystem->ClientSendReliableMessage( outMsg );
+			gameLocal.ClientSendReliable( GAME_RELIABLE_MESSAGE_KILL, outMsg );
 		} else {
 			player = gameLocal.GetClientByCmdArgs( args );
 			if ( !player ) {
@@ -682,10 +681,9 @@ static void Cmd_Say( bool team, const idCmdArgs &args ) {
 		idBitMsg	outMsg;
 		byte		msgBuf[ 256 ];
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
-		outMsg.WriteByte( team ? GAME_RELIABLE_MESSAGE_TCHAT : GAME_RELIABLE_MESSAGE_CHAT );
 		outMsg.WriteString( name );
 		outMsg.WriteString( text, -1, false );
-		networkSystem->ClientSendReliableMessage( outMsg );
+		gameLocal.ClientSendReliable( team ? GAME_RELIABLE_MESSAGE_TCHAT : GAME_RELIABLE_MESSAGE_CHAT, outMsg );
 	} else {
 		gameLocal.mpGame.ProcessChatMessage( gameLocal.localClientNum, team, name, text, NULL );
 	}

@@ -7564,7 +7564,7 @@ void idPlayer::UpdatePlayerIcons( void ) {
 	}
 	else {
 	//HUMANHEAD END
-		int time = networkSystem->ServerGetClientTimeSinceLastPacket( entityNumber );
+		int time = gameLocal.ServerGetClientTimeSinceLastPacket( entityNumber );
 		if ( time > cvarSystem->GetCVarInteger( "net_clientMaxPrediction" ) ) {
 			isLagged = true;
 		} else {

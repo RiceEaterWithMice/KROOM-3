@@ -31,7 +31,6 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "GameBase.h"
 #include "PreyBitMsg.h"
-#include "PreyNetwork.h"
 
 /*
 ===============================================================================
@@ -474,6 +473,14 @@ public:
 	virtual void			StartDemoPlayback( idRenderWorld *renderworld );
 	virtual bool			ProcessDemoCommand( idDemoFile *readDemo );
 	void					DemoWriteGameInfo();
+
+	// BFG style reliable game messages: the message type goes to the lobby, the payload is only the data
+	void					ServerSendReliable( int clientNum, int type, idBitMsg &payload );	// clientNum -1: everyone
+	void					ServerSendReliableExcluding( int excludeClient, int type, idBitMsg &payload );
+	void					ClientSendReliable( int type, idBitMsg &payload );
+	int						ServerGetClientPing( int clientNum );
+	int						ServerGetClientTimeSinceLastPacket( int clientNum );
+	int						ClientGetTimeSinceLastPacket();
 	enum { GCMD_UNKNOWN, GCMD_GAMETIME };
 	virtual void			ClearCaptions( idStr shaderName );
 	virtual void			SetCaption( idStr caption, idVec4 color, int priority, idStr shaderName );
@@ -486,8 +493,8 @@ public:
 	void					ServerClientConnect( int clientNum, const char *guid );
 	void					ServerClientBegin( int clientNum );
 	void					ServerClientDisconnect( int clientNum );
-	void					ServerProcessReliableMessage( int clientNum, const idBitMsg &msg );
-	void					ClientProcessReliableMessage( int clientNum, const idBitMsg &msg );
+	void					ServerProcessReliableMessage( int clientNum, int type, const idBitMsg &msg );
+	void					ClientProcessReliableMessage( int clientNum, int type, const idBitMsg &msg );
 	virtual gameReturn_t	RunFramePrey( const usercmd_t *clientCmds, int activeEditors ) = 0;
 	gameReturn_t			ClientPrediction( int clientNum, const usercmd_t *clientCmds, bool lastPredictFrame );
 	// BFG glue
@@ -503,7 +510,6 @@ public:
 
 	//HUMANHEAD rww
 
-	void					ServerAddUnreliableSnapMessage(int clientNum, const idBitMsg &msg);
 	void					ClientReadUnreliableSnapMessages(int clientNum, const idBitMsg &msg);
 	//HUMANHEAD END
 
