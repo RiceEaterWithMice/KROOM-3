@@ -78,7 +78,7 @@ void hhTractorBeam::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt(targetID);
 }
 
-void hhTractorBeam::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhTractorBeam::WriteToSnapshot( idBitMsg &msg ) const {
 	//don't need to sync the beam and other components that are purely client-side
 
 	msg.WriteBits(owner.GetSpawnId(), 32);
@@ -89,7 +89,7 @@ void hhTractorBeam::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteBits(bAllow, 1);
 }
 
-void hhTractorBeam::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhTractorBeam::ReadFromSnapshot( const idBitMsg &msg ) {
 	owner.SetSpawnId(msg.ReadBits(32));
 	traceTarget.SetSpawnId(msg.ReadBits(32));
 	targetID = msg.ReadBits(32);
@@ -563,7 +563,7 @@ void hhShuttle::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( nextTipChange );
 }
 
-void hhShuttle::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhShuttle::WriteToSnapshot( idBitMsg &msg ) const {
 	hhVehicle::WriteToSnapshot(msg);
 
 	/*
@@ -582,7 +582,7 @@ void hhShuttle::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	tractor.WriteToSnapshot(msg);
 }
 
-void hhShuttle::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhShuttle::ReadFromSnapshot( const idBitMsg &msg ) {
 	hhVehicle::ReadFromSnapshot(msg);
 
 	/*

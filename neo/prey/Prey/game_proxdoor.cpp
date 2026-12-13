@@ -23,12 +23,12 @@ void hhProxDoorSection::ClientPredictionThink( void ) {
 	idEntity::ClientPredictionThink();
 }
 
-void hhProxDoorSection::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhProxDoorSection::WriteToSnapshot( idBitMsg &msg ) const {
 	WriteBindToSnapshot(msg);
 	GetPhysics()->WriteToSnapshot(msg);
 }
 
-void hhProxDoorSection::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhProxDoorSection::ReadFromSnapshot( const idBitMsg &msg ) {
 	ReadBindFromSnapshot(msg);
 	GetPhysics()->ReadFromSnapshot(msg);
 
@@ -285,7 +285,7 @@ void hhProxDoor::ClientPredictionThink( void ) {
 	Think();
 }
 
-void hhProxDoor::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhProxDoor::WriteToSnapshot( idBitMsg &msg ) const {
 	WriteBindToSnapshot(msg);
 	GetPhysics()->WriteToSnapshot(msg);
 
@@ -304,7 +304,7 @@ void hhProxDoor::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	//msg.WriteBits(doorSndState, 8);
 }
 
-void hhProxDoor::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhProxDoor::ReadFromSnapshot( const idBitMsg &msg ) {
 	ReadBindFromSnapshot(msg);
 	GetPhysics()->ReadFromSnapshot(msg);
 
@@ -740,7 +740,7 @@ void hhProxDoorTranslator::ClientPredictionThink( void ) {
 //--------------------------------
 // hhProxDoorTranslator::WriteToSnapshot
 //--------------------------------
-void hhProxDoorTranslator::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhProxDoorTranslator::WriteToSnapshot( idBitMsg &msg ) const {
 	//hhProxDoorSection::WriteToSnapshot(msg);
 #ifdef _SYNC_PROXDOORS
 	msg.WriteFloat(baseOrigin.x);
@@ -769,7 +769,7 @@ void hhProxDoorTranslator::WriteToSnapshot( idBitMsgDelta &msg ) const {
 //--------------------------------
 // hhProxDoorTranslator::ReadFromSnapshot
 //--------------------------------
-void hhProxDoorTranslator::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhProxDoorTranslator::ReadFromSnapshot( const idBitMsg &msg ) {
 	//hhProxDoorSection::ReadFromSnapshot(msg);
 #ifdef _SYNC_PROXDOORS
 	baseOrigin.x = msg.ReadFloat();
@@ -910,7 +910,7 @@ void hhProxDoorRotator::ClientPredictionThink( void ) {
 //--------------------------------
 // hhProxDoorRotator::WriteToSnapshot
 //--------------------------------
-void hhProxDoorRotator::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhProxDoorRotator::WriteToSnapshot( idBitMsg &msg ) const {
 //	hhProxDoorSection::WriteToSnapshot(msg);
 #ifdef _SYNC_PROXDOORS
 	WriteBindToSnapshot(msg);
@@ -941,7 +941,7 @@ void hhProxDoorRotator::WriteToSnapshot( idBitMsgDelta &msg ) const {
 //--------------------------------
 // hhProxDoorRotator::ReadFromSnapshot
 //--------------------------------
-void hhProxDoorRotator::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhProxDoorRotator::ReadFromSnapshot( const idBitMsg &msg ) {
 //	hhProxDoorSection::ReadFromSnapshot(msg);
 #ifdef _SYNC_PROXDOORS
 	ReadBindFromSnapshot(msg);
@@ -1060,7 +1060,7 @@ void hhProxDoorRotMaster::ClientPredictionThink( void ) {
 //--------------------------------
 // hhProxDoorRotMaster::WriteToSnapshot
 //--------------------------------
-void hhProxDoorRotMaster::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhProxDoorRotMaster::WriteToSnapshot( idBitMsg &msg ) const {
 	//hhProxDoorSection::WriteToSnapshot(msg);
 #ifdef _SYNC_PROXDOORS
 	msg.WriteFloat(rotVector.x);
@@ -1091,7 +1091,7 @@ void hhProxDoorRotMaster::WriteToSnapshot( idBitMsgDelta &msg ) const {
 //--------------------------------
 // hhProxDoorRotMaster::ReadFromSnapshot
 //--------------------------------
-void hhProxDoorRotMaster::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhProxDoorRotMaster::ReadFromSnapshot( const idBitMsg &msg ) {
 	//hhProxDoorSection::ReadFromSnapshot(msg);
 #ifdef _SYNC_PROXDOORS
 	rotVector.x = msg.ReadFloat();

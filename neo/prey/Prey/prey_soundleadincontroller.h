@@ -10,8 +10,8 @@ class hhSoundLeadInController : public idClass {
 		void		SetOwner( idEntity* ent );
 
 		//rww - network code
-		virtual void	WriteToSnapshot( idBitMsgDelta &msg ) const;
-		virtual void	ReadFromSnapshot( const idBitMsgDelta &msg );
+		virtual void	WriteToSnapshot( idBitMsg &msg ) const;
+		virtual void	ReadFromSnapshot( const idBitMsg &msg );
 
 		void		SetLeadIn( const char* soundname );
 		void		SetLoop( const char* soundname );

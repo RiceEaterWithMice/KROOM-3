@@ -304,7 +304,7 @@ void idGameLocal::SaveEntityNetworkEvent( const idEntity *ent, int eventId, cons
 idGameLocal::WriteGameStateToSnapshot
 ================
 */
-void idGameLocal::WriteGameStateToSnapshot( idBitMsgDelta &msg ) const {
+void idGameLocal::WriteGameStateToSnapshot( idBitMsg &msg ) const {
 	int i;
 
 	for( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
@@ -319,7 +319,7 @@ void idGameLocal::WriteGameStateToSnapshot( idBitMsgDelta &msg ) const {
 idGameLocal::ReadGameStateFromSnapshot
 ================
 */
-void idGameLocal::ReadGameStateFromSnapshot( const idBitMsgDelta &msg ) {
+void idGameLocal::ReadGameStateFromSnapshot( const idBitMsg &msg ) {
 	int i;
 
 	for( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
@@ -1131,10 +1131,10 @@ void idEventQueue::Enqueue( entityNetEvent_t *event, outOfOrderBehaviour_t behav
 	BFG idGame network entry points.
 
 	Prey keeps its own entity serialization (WriteToSnapshot / ReadFromSnapshot on
-	idBitMsgDelta) but the BFG engine owns the snapshot transport: every entity,
+	idBitMsg) but the BFG engine owns the snapshot transport: every entity,
 	the game state and every player state is one idSnapShot object and the engine
 	does the per object delta compression against what each peer acknowledged.
-	idBitMsgDelta is therefore used without a base (full values).
+	idBitMsg is therefore used without a base (full values).
 
 	The server is authoritative (like dhewm3 Prey). Clients run Prey's
 	ClientPrediction on the snapshot entities, and the local player replays the
@@ -1173,7 +1173,6 @@ Write the current game state to the snapshot, one object per entity.
 void idGameLocal::ServerWriteSnapshot( idSnapShot &ss ) {
 	byte			buffer[ SNAP_BUFFER_SIZE ];
 	idBitMsg		msg;
-	idBitMsgDelta	delta;
 
 	ss.SetTime( time );
 
@@ -1182,8 +1181,7 @@ void idGameLocal::ServerWriteSnapshot( idSnapShot &ss ) {
 	for ( int i = 0; i < lobbyUserIDs.Num(); i++ ) {
 		lobbyUserIDs[ i ].WriteToMsg( msg );
 	}
-	delta.Init( NULL, NULL, &msg );
-	WriteGameStateToSnapshot( delta );
+	WriteGameStateToSnapshot( msg );
 	ss.S_AddObject( SNAP_GAMESTATE, ~0U, msg, "Game State" );
 
 	// portal states (opened doors)
@@ -1207,8 +1205,7 @@ void idGameLocal::ServerWriteSnapshot( idSnapShot &ss ) {
 		}
 
 		msg.InitWrite( buffer, sizeof( buffer ) );
-		delta.Init( NULL, NULL, &msg );
-		spectated->WritePlayerStateToSnapshot( delta );
+		spectated->WritePlayerStateToSnapshot( msg );
 		ss.S_AddObject( SNAP_PLAYERSTATE + i, ~0U, msg, "Player State" );
 
 		msg.InitWrite( buffer, sizeof( buffer ) );
@@ -1263,11 +1260,10 @@ void idGameLocal::ServerWriteSnapshot( idSnapShot &ss ) {
 		}
 
 		msg.InitWrite( buffer, sizeof( buffer ) );
-		delta.Init( NULL, NULL, &msg );
-		delta.WriteBits( spawnIds[ ent->entityNumber ], 32 - GENTITYNUM_BITS_PLUSCENT );
-		delta.WriteBits( ent->GetType()->typeNum, idClass::GetTypeNumBits() );
-		delta.WriteBits( ServerRemapDecl( -1, DECL_ENTITYDEF, ent->entityDefNumber ), entityDefBits );
-		ent->WriteToSnapshot( delta );
+		msg.WriteBits( spawnIds[ ent->entityNumber ], 32 - GENTITYNUM_BITS_PLUSCENT );
+		msg.WriteBits( ent->GetType()->typeNum, idClass::GetTypeNumBits() );
+		msg.WriteBits( ServerRemapDecl( -1, DECL_ENTITYDEF, ent->entityDefNumber ), entityDefBits );
+		ent->WriteToSnapshot( msg );
 		ss.S_AddObject( SNAP_ENTITIES + ent->entityNumber, pvsCull ? entVisMask[ ent->entityNumber ] : ~0U, msg, ent->GetName() );
 	}
 }
@@ -1279,7 +1275,6 @@ idGameLocal::ClientReadSnapshot
 */
 void idGameLocal::ClientReadSnapshot( const idSnapShot &ss ) {
 	idBitMsg		msg;
-	idBitMsgDelta	delta;
 	int				playerStateObj[ MAX_PLAYERS ];
 	int				ackMs = -1;
 	bool			haveAck = false;
@@ -1325,8 +1320,7 @@ void idGameLocal::ClientReadSnapshot( const idSnapShot &ss ) {
 			}
 			// from here on GetLocalClientNum() is meaningful
 			InitLocalClient( GetLocalClientNum() );
-			delta.Init( NULL, NULL, (const idBitMsg *)&msg );
-			ReadGameStateFromSnapshot( delta );
+			ReadGameStateFromSnapshot( msg );
 			continue;
 		}
 		if ( snapObjectNum == SNAP_PORTALS ) {
@@ -1366,11 +1360,9 @@ void idGameLocal::ClientReadSnapshot( const idSnapShot &ss ) {
 			continue;
 		}
 
-		delta.Init( NULL, NULL, (const idBitMsg *)&msg );
-
-		const int spawnId = delta.ReadBits( 32 - GENTITYNUM_BITS_PLUSCENT );
-		const int typeNum = delta.ReadBits( idClass::GetTypeNumBits() );
-		const int entityDefNumber = ClientRemapDecl( DECL_ENTITYDEF, delta.ReadBits( entityDefBits ) );
+		const int spawnId = msg.ReadBits( 32 - GENTITYNUM_BITS_PLUSCENT );
+		const int typeNum = msg.ReadBits( idClass::GetTypeNumBits() );
+		const int entityDefNumber = ClientRemapDecl( DECL_ENTITYDEF, msg.ReadBits( entityDefBits ) );
 
 		idTypeInfo *typeInfo = idClass::GetType( typeNum );
 		if ( !typeInfo ) {
@@ -1433,7 +1425,7 @@ void idGameLocal::ClientReadSnapshot( const idSnapShot &ss ) {
 		const idVec3 shownOrigin = ent->GetRenderEntity()->origin;
 		const idMat3 shownAxis = ent->GetRenderEntity()->axis;
 		const bool wasKnown = ent->netInterp.lastSnapWall != 0;
-		ent->ReadFromSnapshot( delta );
+		ent->ReadFromSnapshot( msg );
 		ent->snapshotBits = msg.GetSize() * 8;
 		if ( net_clientInterpolate.GetBool() ) {
 			if ( wasKnown ) {
@@ -1454,8 +1446,7 @@ void idGameLocal::ClientReadSnapshot( const idSnapShot &ss ) {
 		}
 
 		ss.GetObjectMsgByIndex( playerStateObj[ localNum ], msg );
-		delta.Init( NULL, NULL, (const idBitMsg *)&msg );
-		target->ReadPlayerStateFromSnapshot( delta );
+		target->ReadPlayerStateFromSnapshot( msg );
 
 		if ( target != player ) {
 			hhWeapon *weap = target->weapon.GetEntity();

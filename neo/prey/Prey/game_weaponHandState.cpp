@@ -55,7 +55,7 @@ void hhWeaponHandState::Restore( idRestoreGame *savefile ) {
 	savefile->ReadBool(trackWeapon);
 }
 
-void hhWeaponHandState::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhWeaponHandState::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteBits(player.GetSpawnId(), 32);
 	msg.WriteBits(oldHand.GetSpawnId(), 32);
 
@@ -66,7 +66,7 @@ void hhWeaponHandState::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteBits(trackWeapon, 1);
 }
 
-void hhWeaponHandState::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhWeaponHandState::ReadFromSnapshot( const idBitMsg &msg ) {
 	player.SetSpawnId(msg.ReadBits(32));
 	oldHand.SetSpawnId(msg.ReadBits(32));
 

@@ -39,8 +39,8 @@ public:
 	void					Restore( idRestoreGame *savefile );
 
 	//rww - network code
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 	virtual void			ClientPredictionThink( void );
 	virtual void			NetZombify(void);
 
@@ -152,8 +152,8 @@ public:
 
 	void					SetFling(const idVec3 &point, const idVec3 &force);
 
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 	virtual void			ClientPredictionThink( void );
 
 private:

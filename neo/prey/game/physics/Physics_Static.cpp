@@ -804,7 +804,7 @@ int idPhysics_Static::GetAngularEndTime( void ) const {
 idPhysics_Static::WriteToSnapshot
 ================
 */
-void idPhysics_Static::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void idPhysics_Static::WriteToSnapshot( idBitMsg &msg ) const {
 	idCQuat quat, localQuat;
 
 	quat = current.axis.ToCQuat();
@@ -816,12 +816,12 @@ void idPhysics_Static::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat( quat.x );
 	msg.WriteFloat( quat.y );
 	msg.WriteFloat( quat.z );
-	msg.WriteDeltaFloat( current.origin[0], current.localOrigin[0] );
-	msg.WriteDeltaFloat( current.origin[1], current.localOrigin[1] );
-	msg.WriteDeltaFloat( current.origin[2], current.localOrigin[2] );
-	msg.WriteDeltaFloat( quat.x, localQuat.x );
-	msg.WriteDeltaFloat( quat.y, localQuat.y );
-	msg.WriteDeltaFloat( quat.z, localQuat.z );
+	msg.WriteFloat( current.localOrigin[0] );
+	msg.WriteFloat( current.localOrigin[1] );
+	msg.WriteFloat( current.localOrigin[2] );
+	msg.WriteFloat( localQuat.x );
+	msg.WriteFloat( localQuat.y );
+	msg.WriteFloat( localQuat.z );
 }
 
 /*
@@ -829,7 +829,7 @@ void idPhysics_Static::WriteToSnapshot( idBitMsgDelta &msg ) const {
 idPhysics_Base::ReadFromSnapshot
 ================
 */
-void idPhysics_Static::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void idPhysics_Static::ReadFromSnapshot( const idBitMsg &msg ) {
 	idCQuat quat, localQuat;
 
 	current.origin[0] = msg.ReadFloat();
@@ -838,12 +838,12 @@ void idPhysics_Static::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	quat.x = msg.ReadFloat();
 	quat.y = msg.ReadFloat();
 	quat.z = msg.ReadFloat();
-	current.localOrigin[0] = msg.ReadDeltaFloat( current.origin[0] );
-	current.localOrigin[1] = msg.ReadDeltaFloat( current.origin[1] );
-	current.localOrigin[2] = msg.ReadDeltaFloat( current.origin[2] );
-	localQuat.x = msg.ReadDeltaFloat( quat.x );
-	localQuat.y = msg.ReadDeltaFloat( quat.y );
-	localQuat.z = msg.ReadDeltaFloat( quat.z );
+	current.localOrigin[0] = msg.ReadFloat();
+	current.localOrigin[1] = msg.ReadFloat();
+	current.localOrigin[2] = msg.ReadFloat();
+	localQuat.x = msg.ReadFloat();
+	localQuat.y = msg.ReadFloat();
+	localQuat.z = msg.ReadFloat();
 
 	current.axis = quat.ToMat3();
 	current.localAxis = localQuat.ToMat3();

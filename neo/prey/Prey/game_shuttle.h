@@ -27,8 +27,8 @@ public:
 	void		Restore( idRestoreGame *savefile );
 
 	//rww - network code
-	virtual void	WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void	ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void	WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void	ReadFromSnapshot( const idBitMsg &msg );
 
 	bool		Exists();
 	bool		IsAllowed();
@@ -88,8 +88,8 @@ public:
 	void					Restore( idRestoreGame *savefile );
 
 	//rww - network code
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 	virtual void			ClientPredictionThink( void );
 
 	idEntity *				GetTractorTarget()				{	return tractor.GetTarget();	}

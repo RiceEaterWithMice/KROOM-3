@@ -20,8 +20,8 @@ public:
 	void			Event_CheckAgain();
 
 	//rww - network code
-	virtual void	WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void	ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void	WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void	ReadFromSnapshot( const idBitMsg &msg );
 
 protected:
 	void			SetGravityVector(idEntity *activator);

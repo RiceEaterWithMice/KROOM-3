@@ -11,8 +11,8 @@ public:
 	void					Restore( idRestoreGame *savefile );
 
 	//rww - net code
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 	virtual void			ClientPredictionThink( void );
 
 	void					SetOriginal(idEntity *other);
@@ -45,8 +45,8 @@ public:
 	void					Restore( idRestoreGame *savefile );
 
 	//rww - net code
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 
 	void					StayAlive();
 	virtual void			ProxyFinished();

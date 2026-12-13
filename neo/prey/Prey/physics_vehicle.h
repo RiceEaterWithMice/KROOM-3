@@ -24,8 +24,8 @@ public:
 	const idVec3&			GetLinearMomentum() const { return current.i.linearMomentum; }
 	const idVec3&			GetAngularMomentum() const { return current.i.angularMomentum; }
 
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 
 protected:
 	virtual bool			CheckForCollisions( const float deltaTime, rigidBodyPState_t &next, trace_t &collision );

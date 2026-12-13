@@ -30,7 +30,6 @@ If you have questions concerning this license or the applicable additional terms
 #define	__GAME_LOCAL_H__
 
 #include "GameBase.h"
-#include "PreyBitMsg.h"
 
 /*
 ===============================================================================
@@ -413,7 +412,7 @@ public:
 
 	// BFG idGame interface (see framework/Game.h). The Prey game keeps its own
 	// frame/usercmd handling; the per-snapshot entity serialization goes through
-	// idBitMsgDelta with a NULL base (PreyBitMsg.h).
+	// plain idBitMsg.
 	virtual void			Init();
 	virtual void			Shutdown();
 	virtual void			SetServerInfo( const idDict &serverInfo );
@@ -808,8 +807,8 @@ protected:	// HUMANHEAD
 	void					InitLocalClient( int clientNum );
 	void					InitClientDeclRemap( int clientNum );
 	void					ServerSendDeclRemapToClient( int clientNum, declType_t type, int index );
-	void					WriteGameStateToSnapshot( idBitMsgDelta &msg ) const;
-	void					ReadGameStateFromSnapshot( const idBitMsgDelta &msg );
+	void					WriteGameStateToSnapshot( idBitMsg &msg ) const;
+	void					ReadGameStateFromSnapshot( const idBitMsg &msg );
 	void					NetworkEventWarning( const entityNetEvent_t *event, VERIFY_FORMAT_STRING const char *fmt, ... );
 	void					ServerProcessEntityNetworkEventQueue( void );
 	void					ClientProcessEntityNetworkEventQueue( void );

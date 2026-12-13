@@ -1438,7 +1438,7 @@ void hhProjectile::Restore( idRestoreGame *savefile ) {
 hhProjectile::WriteToSnapshot
 ================
 */
-void hhProjectile::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhProjectile::WriteToSnapshot( idBitMsg &msg ) const {
 	//rww - we capture the launch orientation/pos for predicting the projectile launch, and (usually) don't sync physics at all
 	if (fabsf(launchQuat.ToAngles().roll) > 0.001f) { //is it going to translate to a direction happily, or do we need a real orientation?
 		msg.WriteBits(1, 1);
@@ -1462,7 +1462,7 @@ void hhProjectile::WriteToSnapshot( idBitMsgDelta &msg ) const {
 hhProjectile::ReadFromSnapshot
 ================
 */
-void hhProjectile::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhProjectile::ReadFromSnapshot( const idBitMsg &msg ) {
 	//rww - we capture the launch orientation for predicting the projectile launch, and (usually) don't sync physics at all
 	bool fullOrientation = !!msg.ReadBits(1);
 	if (fullOrientation) {

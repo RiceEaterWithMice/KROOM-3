@@ -179,13 +179,13 @@ void hhWeaponAutoCannon::Hide() {
 	hhWeapon::Hide();
 }
 
-void hhWeaponAutoCannon::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhWeaponAutoCannon::WriteToSnapshot( idBitMsg &msg ) const {
 	hhWeapon::WriteToSnapshot( msg );	
 
 	msg.WriteFloat( GetHeatLevel() );
 }
 
-void hhWeaponAutoCannon::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhWeaponAutoCannon::ReadFromSnapshot( const idBitMsg &msg ) {
 	hhWeapon::ReadFromSnapshot( msg );	
 
 	SetHeatLevel( msg.ReadFloat() );

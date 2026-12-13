@@ -137,7 +137,7 @@ const int	VEH_FORCE_MANTISSA_BITS		= VEH_FORCE_TOTAL_BITS - 1 - VEH_FORCE_EXPONE
 hhPhysics_Vehicle::WriteToSnapshot
 ================
 */
-void hhPhysics_Vehicle::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhPhysics_Vehicle::WriteToSnapshot( idBitMsg &msg ) const {
 	idCQuat quat, localQuat;
 
 	quat = current.i.orientation.ToCQuat();
@@ -162,21 +162,21 @@ void hhPhysics_Vehicle::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat( current.i.angularMomentum[0], VEH_MOMENTUM_EXPONENT_BITS, VEH_MOMENTUM_MANTISSA_BITS );
 	msg.WriteFloat( current.i.angularMomentum[1], VEH_MOMENTUM_EXPONENT_BITS, VEH_MOMENTUM_MANTISSA_BITS );
 	msg.WriteFloat( current.i.angularMomentum[2], VEH_MOMENTUM_EXPONENT_BITS, VEH_MOMENTUM_MANTISSA_BITS );
-	msg.WriteDeltaFloat( current.i.position[0], current.localOrigin[0] );
-	msg.WriteDeltaFloat( current.i.position[1], current.localOrigin[1] );
-	msg.WriteDeltaFloat( current.i.position[2], current.localOrigin[2] );
-	msg.WriteDeltaFloat( quat.x, localQuat.x );
-	msg.WriteDeltaFloat( quat.y, localQuat.y );
-	msg.WriteDeltaFloat( quat.z, localQuat.z );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[0], VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[1], VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[2], VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.externalForce[0], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.externalForce[1], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.externalForce[2], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.externalTorque[0], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.externalTorque[1], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.externalTorque[2], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	msg.WriteFloat( current.localOrigin[0] );
+	msg.WriteFloat( current.localOrigin[1] );
+	msg.WriteFloat( current.localOrigin[2] );
+	msg.WriteFloat( localQuat.x );
+	msg.WriteFloat( localQuat.y );
+	msg.WriteFloat( localQuat.z );
+	msg.WriteFloat( current.pushVelocity[0], VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.pushVelocity[1], VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.pushVelocity[2], VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.externalForce[0], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	msg.WriteFloat( current.externalForce[1], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	msg.WriteFloat( current.externalForce[2], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	msg.WriteFloat( current.externalTorque[0], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	msg.WriteFloat( current.externalTorque[1], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	msg.WriteFloat( current.externalTorque[2], VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
 }
 
 /*
@@ -184,7 +184,7 @@ void hhPhysics_Vehicle::WriteToSnapshot( idBitMsgDelta &msg ) const {
 hhPhysics_Vehicle::ReadFromSnapshot
 ================
 */
-void hhPhysics_Vehicle::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhPhysics_Vehicle::ReadFromSnapshot( const idBitMsg &msg ) {
 	idCQuat quat, localQuat;
 
 	idVec3 newGrav;
@@ -209,21 +209,21 @@ void hhPhysics_Vehicle::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	current.i.angularMomentum[0] = msg.ReadFloat( VEH_MOMENTUM_EXPONENT_BITS, VEH_MOMENTUM_MANTISSA_BITS );
 	current.i.angularMomentum[1] = msg.ReadFloat( VEH_MOMENTUM_EXPONENT_BITS, VEH_MOMENTUM_MANTISSA_BITS );
 	current.i.angularMomentum[2] = msg.ReadFloat( VEH_MOMENTUM_EXPONENT_BITS, VEH_MOMENTUM_MANTISSA_BITS );
-	current.localOrigin[0] = msg.ReadDeltaFloat( current.i.position[0] );
-	current.localOrigin[1] = msg.ReadDeltaFloat( current.i.position[1] );
-	current.localOrigin[2] = msg.ReadDeltaFloat( current.i.position[2] );
-	localQuat.x = msg.ReadDeltaFloat( quat.x );
-	localQuat.y = msg.ReadDeltaFloat( quat.y );
-	localQuat.z = msg.ReadDeltaFloat( quat.z );
-	current.pushVelocity[0] = msg.ReadDeltaFloat( 0.0f, VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
-	current.pushVelocity[1] = msg.ReadDeltaFloat( 0.0f, VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
-	current.pushVelocity[2] = msg.ReadDeltaFloat( 0.0f, VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
-	current.externalForce[0] = msg.ReadDeltaFloat( 0.0f, VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
-	current.externalForce[1] = msg.ReadDeltaFloat( 0.0f, VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
-	current.externalForce[2] = msg.ReadDeltaFloat( 0.0f, VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
-	current.externalTorque[0] = msg.ReadDeltaFloat( 0.0f, VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
-	current.externalTorque[1] = msg.ReadDeltaFloat( 0.0f, VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
-	current.externalTorque[2] = msg.ReadDeltaFloat( 0.0f, VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	current.localOrigin[0] = msg.ReadFloat();
+	current.localOrigin[1] = msg.ReadFloat();
+	current.localOrigin[2] = msg.ReadFloat();
+	localQuat.x = msg.ReadFloat();
+	localQuat.y = msg.ReadFloat();
+	localQuat.z = msg.ReadFloat();
+	current.pushVelocity[0] = msg.ReadFloat( VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
+	current.pushVelocity[1] = msg.ReadFloat( VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
+	current.pushVelocity[2] = msg.ReadFloat( VEH_VELOCITY_EXPONENT_BITS, VEH_VELOCITY_MANTISSA_BITS );
+	current.externalForce[0] = msg.ReadFloat( VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	current.externalForce[1] = msg.ReadFloat( VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	current.externalForce[2] = msg.ReadFloat( VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	current.externalTorque[0] = msg.ReadFloat( VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	current.externalTorque[1] = msg.ReadFloat( VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
+	current.externalTorque[2] = msg.ReadFloat( VEH_FORCE_EXPONENT_BITS, VEH_FORCE_MANTISSA_BITS );
 
 	current.i.orientation = quat.ToMat3();
 	current.localAxis = localQuat.ToMat3();

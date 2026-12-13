@@ -271,7 +271,7 @@ void hhPortal::Restore( idRestoreGame *savefile ) {
 	m_portalIdleFx.Restore(savefile);
 }
 
-void hhPortal::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhPortal::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteFloat(portalGravity.x);
 	msg.WriteFloat(portalGravity.y);
 	msg.WriteFloat(portalGravity.z);
@@ -283,7 +283,7 @@ void hhPortal::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteBits(portalState, 4);
 }
 
-void hhPortal::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhPortal::ReadFromSnapshot( const idBitMsg &msg ) {
 	portalGravity.x = msg.ReadFloat();
 	portalGravity.y = msg.ReadFloat();
 	portalGravity.z = msg.ReadFloat();

@@ -18,8 +18,8 @@ class hhWeaponZoomable : public hhWeapon {
 		void					Restore( idRestoreGame *savefile );
 
 		//rww - network friendliness
-		virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-		virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+		virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+		virtual void			ReadFromSnapshot( const idBitMsg &msg );
 
 		ID_INLINE bool			IsZoomed() const { return bZoomed; }
 		virtual void			ZoomInStep();
@@ -57,8 +57,8 @@ class hhWeaponRifle : public hhWeaponZoomable {
 		void					Restore( idRestoreGame *savefile );
 
 		//rww - network friendliness
-		virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-		virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+		virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+		virtual void			ReadFromSnapshot( const idBitMsg &msg );
 		
 		virtual void			ZoomIn();
 		virtual void			ZoomOut();

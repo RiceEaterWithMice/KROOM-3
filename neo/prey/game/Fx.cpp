@@ -753,7 +753,7 @@ idEntityFx *idEntityFx::StartFx( const char *fx, const idVec3 *useOrigin, const 
 idEntityFx::WriteToSnapshot
 =================
 */
-void idEntityFx::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void idEntityFx::WriteToSnapshot( idBitMsg &msg ) const {
 	GetPhysics()->WriteToSnapshot( msg );
 	WriteBindToSnapshot( msg );
 	msg.WriteInt( ( fxEffect != NULL ) ? gameLocal.ServerRemapDecl( -1, DECL_FX, fxEffect->Index() ) : -1 );
@@ -768,7 +768,7 @@ void idEntityFx::WriteToSnapshot( idBitMsgDelta &msg ) const {
 idEntityFx::ReadFromSnapshot
 =================
 */
-void idEntityFx::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void idEntityFx::ReadFromSnapshot( const idBitMsg &msg ) {
 	int fx_index, start_time, max_lapse;
 
 	GetPhysics()->ReadFromSnapshot( msg );

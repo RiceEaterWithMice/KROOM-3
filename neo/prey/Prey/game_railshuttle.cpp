@@ -238,11 +238,11 @@ void hhRailShuttle::Restore( idRestoreGame *savefile ) {
 	bUpdateViewAngles = true;
 }
 
-void hhRailShuttle::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhRailShuttle::WriteToSnapshot( idBitMsg &msg ) const {
 	hhVehicle::WriteToSnapshot(msg);
 }
 
-void hhRailShuttle::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhRailShuttle::ReadFromSnapshot( const idBitMsg &msg ) {
 	hhVehicle::ReadFromSnapshot(msg);
 }
 

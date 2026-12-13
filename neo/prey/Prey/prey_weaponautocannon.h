@@ -39,8 +39,8 @@ class hhWeaponAutoCannon : public hhWeapon {
 
 		virtual void				PresentWeapon( bool showViewModel );
 
-		virtual void				WriteToSnapshot( idBitMsgDelta &msg ) const;
-		virtual void				ReadFromSnapshot( const idBitMsgDelta &msg );
+		virtual void				WriteToSnapshot( idBitMsg &msg ) const;
+		virtual void				ReadFromSnapshot( const idBitMsg &msg );
 	protected:
 		void						Event_SpawnRearGasFX();
 		void						Event_AssignLeftRearFx( hhEntityFx* fx );

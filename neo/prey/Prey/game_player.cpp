@@ -5976,7 +5976,7 @@ idVec3 hhPlayer::GetAimPosition() const {
 hhPlayer::WriteToSnapshot
 ===============
 */
-void hhPlayer::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhPlayer::WriteToSnapshot( idBitMsg &msg ) const {
 	bool vehControlling = vehicleInterfaceLocal.ControllingVehicle();
 
 	msg.WriteBits(vehControlling, 1);
@@ -5999,9 +5999,9 @@ void hhPlayer::WriteToSnapshot( idBitMsgDelta &msg ) const {
 		cameraInterpolator.WriteToSnapshot(msg, this);
 
 		//still need delta angles
-		//msg.WriteDeltaFloat( 0.0f, deltaViewAngles[0] );
-		//msg.WriteDeltaFloat( 0.0f, deltaViewAngles[1] );
-		//msg.WriteDeltaFloat( 0.0f, deltaViewAngles[2] );
+		//msg.WriteFloat( deltaViewAngles[0] );
+		//msg.WriteFloat( deltaViewAngles[1] );
+		//msg.WriteFloat( deltaViewAngles[2] );
 	}
 #if 0 //for debugging differences in snapshot
 	else {
@@ -6015,39 +6015,39 @@ void hhPlayer::WriteToSnapshot( idBitMsgDelta &msg ) const {
 		msg.WriteFloat(0.0f);
 		msg.WriteFloat(0.0f);
 		msg.WriteFloat(0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
 		msg.WriteFloat(0.0f, 4, 4);
 
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
 		msg.WriteFloat(0.0f, 4, 4);
 
 		msg.WriteFloat(0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
 		msg.WriteFloat(0.0f, 4, 4);
 
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
-		msg.WriteDeltaFloat(0.0f, 0.0f);
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
+		msg.WriteFloat( 0.0f );
 	}
 #endif
 
-	msg.WriteDeltaFloat( 0.0f, deltaViewAngles[0] );
-	msg.WriteDeltaFloat( 0.0f, deltaViewAngles[1] );
-	msg.WriteDeltaFloat( 0.0f, deltaViewAngles[2] );
+	msg.WriteFloat( deltaViewAngles[0] );
+	msg.WriteFloat( deltaViewAngles[1] );
+	msg.WriteFloat( deltaViewAngles[2] );
 
 	msg.WriteShort( health );
 	msg.WriteBits( gameLocal.ServerRemapDecl( -1, DECL_ENTITYDEF, lastDamageDef ), gameLocal.entityDefBits );
@@ -6142,7 +6142,7 @@ void hhPlayer::WriteToSnapshot( idBitMsgDelta &msg ) const {
 hhPlayer::ReadFromSnapshot
 ===============
 */
-void hhPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhPlayer::ReadFromSnapshot( const idBitMsg &msg ) {
 	int		i, oldHealth, newIdealWeapon, weaponSpawnId;
 	bool	newHitToggle, stateHitch;
 
@@ -6187,9 +6187,9 @@ void hhPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 		//rww - read cameraInterpolator
 		cameraInterpolator.ReadFromSnapshot(msg, this);
 
-		//deltaViewAngles[0] = msg.ReadDeltaFloat( 0.0f );
-		//deltaViewAngles[1] = msg.ReadDeltaFloat( 0.0f );
-		//deltaViewAngles[2] = msg.ReadDeltaFloat( 0.0f );
+		//deltaViewAngles[0] = msg.ReadFloat();
+		//deltaViewAngles[1] = msg.ReadFloat();
+		//deltaViewAngles[2] = msg.ReadFloat();
 	}
 #if 0 //for debugging differences in snapshot
 	else {
@@ -6203,39 +6203,39 @@ void hhPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 		msg.ReadFloat();
 		msg.ReadFloat();
 		msg.ReadFloat();
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadFloat(4, 4);
-
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
 		msg.ReadFloat(4, 4);
 
 		msg.ReadFloat();
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
 		msg.ReadFloat(4, 4);
 
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
-		msg.ReadDeltaFloat(0.0f);
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat(4, 4);
+
+		msg.ReadFloat();
+		msg.ReadFloat();
+		msg.ReadFloat();
 	}
 #endif
 
-	deltaViewAngles[0] = msg.ReadDeltaFloat( 0.0f );
-	deltaViewAngles[1] = msg.ReadDeltaFloat( 0.0f );
-	deltaViewAngles[2] = msg.ReadDeltaFloat( 0.0f );
+	deltaViewAngles[0] = msg.ReadFloat();
+	deltaViewAngles[1] = msg.ReadFloat();
+	deltaViewAngles[2] = msg.ReadFloat();
 
 	health = msg.ReadShort();
 	lastDamageDef = gameLocal.ClientRemapDecl( DECL_ENTITYDEF, msg.ReadBits( gameLocal.entityDefBits ) );
@@ -6552,7 +6552,7 @@ bool hhPlayer::ServerReceiveEvent( int event, int time, const idBitMsg &msg ) {
 hhPlayer::WritePlayerStateToSnapshot
 ================
 */
-void hhPlayer::WritePlayerStateToSnapshot( idBitMsgDelta &msg ) const {
+void hhPlayer::WritePlayerStateToSnapshot( idBitMsg &msg ) const {
 	idPlayer::WritePlayerStateToSnapshot(msg);
 
 	//rww - extra playerView stuff
@@ -6576,7 +6576,7 @@ void hhPlayer::WritePlayerStateToSnapshot( idBitMsgDelta &msg ) const {
 hhPlayer::ReadPlayerStateFromSnapshot
 ================
 */
-void hhPlayer::ReadPlayerStateFromSnapshot( const idBitMsgDelta &msg ) {
+void hhPlayer::ReadPlayerStateFromSnapshot( const idBitMsg &msg ) {
 	idPlayer::ReadPlayerStateFromSnapshot(msg);
 
 	//rww - extra playerView stuff
@@ -7593,10 +7593,10 @@ void hhArtificialPlayer::ClientPredictionThink( void ) {
 	hhPlayer::ClientPredictionThink();
 }
 
-void hhArtificialPlayer::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhArtificialPlayer::WriteToSnapshot( idBitMsg &msg ) const {
 	//instead of sync'ing, just mirror what the server has in ::Spawn
 	/*
-	msg.WriteDict(*gameLocal.GetUserInfo(entityNumber));	//ap's don't broadcast their info to the server, so the server otherwise
+	msg.WriteDeltaDict( *gameLocal.GetUserInfo( entityNumber ), NULL );	//ap's don't broadcast their info to the server, so the server otherwise
 															//will never broadcast it out to other clients
 	*/
 
@@ -7617,9 +7617,9 @@ void hhArtificialPlayer::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteBits(spectating, 1);
 }
 
-void hhArtificialPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhArtificialPlayer::ReadFromSnapshot( const idBitMsg &msg ) {
 	/*
-	((idBitMsgDelta)msg).ReadDict(*((idDict *)gameLocal.GetUserInfo(entityNumber)));
+	msg.ReadDeltaDict( *( (idDict *)gameLocal.GetUserInfo( entityNumber ) ), NULL );
 	if (!clientReceivedUI) {
 		UserInfoChanged( false );
 		clientReceivedUI = true;

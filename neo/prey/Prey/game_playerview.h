@@ -15,8 +15,8 @@ public:
 	idAngles			AngleOffset( float kickSpeed, float kickReturnSpeed );	// HUMANHEAD bjk
 
 	// HUMANHEAD
-	virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadFromSnapshot( const idBitMsg &msg );
 
 	void				MotionBlur(int mbTime, float severity, idVec3 &direction);
 	idVec3				ViewOffset() { return viewOffset; }//HUMANHEAD: aob

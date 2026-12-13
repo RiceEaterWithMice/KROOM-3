@@ -1001,7 +1001,7 @@ bool hhPhysics_Player::ShouldRemainAlignedToAxial() const {
 	return shouldRemainAlignedToAxial;
 }
 
-void hhPhysics_Player::WriteToSnapshot( idBitMsgDelta &msg, bool inVehicle ) const {
+void hhPhysics_Player::WriteToSnapshot( idBitMsg &msg, bool inVehicle ) const {
 	if (!inVehicle) {
 		idPhysics_Player::WriteToSnapshot( msg );
 	}
@@ -1048,7 +1048,7 @@ void hhPhysics_Player::WriteToSnapshot( idBitMsgDelta &msg, bool inVehicle ) con
 	msg.WriteFloat(q.z);
 }
 
-void hhPhysics_Player::ReadFromSnapshot( const idBitMsgDelta &msg, bool inVehicle ) {
+void hhPhysics_Player::ReadFromSnapshot( const idBitMsg &msg, bool inVehicle ) {
 	// keep what the client predicted if asked to (the stream is still consumed)
 	const bool discard = discardSnapshot && !inVehicle;
 	playerPState_t	keepCurrent;

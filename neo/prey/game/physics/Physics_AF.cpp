@@ -8106,19 +8106,19 @@ const int	AF_VELOCITY_MANTISSA_BITS	= AF_VELOCITY_TOTAL_BITS - 1 - AF_VELOCITY_E
 idPhysics_AF::WriteToSnapshot
 ================
 */
-void idPhysics_AF::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void idPhysics_AF::WriteToSnapshot( idBitMsg &msg ) const {
 	int i;
 	idCQuat quat;
 
 	msg.WriteInt( current.atRest );
 	msg.WriteFloat( current.noMoveTime );
 	msg.WriteFloat( current.activateTime );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[0], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[1], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[2], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[3], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[4], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[5], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.pushVelocity[0], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.pushVelocity[1], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.pushVelocity[2], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.pushVelocity[3], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.pushVelocity[4], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.pushVelocity[5], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
 
 	msg.WriteByte( bodies.Num() );
 
@@ -8132,18 +8132,18 @@ void idPhysics_AF::WriteToSnapshot( idBitMsgDelta &msg ) const {
 		msg.WriteFloat( quat.x );
 		msg.WriteFloat( quat.y );
 		msg.WriteFloat( quat.z );
-		msg.WriteDeltaFloat( 0.0f, state->spatialVelocity[0], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->spatialVelocity[1], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->spatialVelocity[2], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->spatialVelocity[3], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->spatialVelocity[4], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->spatialVelocity[5], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-/*		msg.WriteDeltaFloat( 0.0f, state->externalForce[0], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->externalForce[1], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->externalForce[2], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->externalForce[3], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->externalForce[4], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->externalForce[5], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		msg.WriteFloat( state->spatialVelocity[0], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+		msg.WriteFloat( state->spatialVelocity[1], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+		msg.WriteFloat( state->spatialVelocity[2], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+		msg.WriteFloat( state->spatialVelocity[3], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+		msg.WriteFloat( state->spatialVelocity[4], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+		msg.WriteFloat( state->spatialVelocity[5], AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+/*		msg.WriteFloat( state->externalForce[0], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		msg.WriteFloat( state->externalForce[1], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		msg.WriteFloat( state->externalForce[2], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		msg.WriteFloat( state->externalForce[3], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		msg.WriteFloat( state->externalForce[4], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		msg.WriteFloat( state->externalForce[5], AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
 */
 	}
 }
@@ -8153,19 +8153,19 @@ void idPhysics_AF::WriteToSnapshot( idBitMsgDelta &msg ) const {
 idPhysics_AF::ReadFromSnapshot
 ================
 */
-void idPhysics_AF::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void idPhysics_AF::ReadFromSnapshot( const idBitMsg &msg ) {
 	int i, num;
 	idCQuat quat;
 
 	current.atRest = msg.ReadInt();
 	current.noMoveTime = msg.ReadFloat();
 	current.activateTime = msg.ReadFloat();
-	current.pushVelocity[0] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-	current.pushVelocity[1] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-	current.pushVelocity[2] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-	current.pushVelocity[3] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-	current.pushVelocity[4] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-	current.pushVelocity[5] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	current.pushVelocity[0] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	current.pushVelocity[1] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	current.pushVelocity[2] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	current.pushVelocity[3] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	current.pushVelocity[4] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+	current.pushVelocity[5] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
 
 	num = msg.ReadByte();
 	assert( num == bodies.Num() );
@@ -8179,18 +8179,18 @@ void idPhysics_AF::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 		quat.x = msg.ReadFloat();
 		quat.y = msg.ReadFloat();
 		quat.z = msg.ReadFloat();
-		state->spatialVelocity[0] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		state->spatialVelocity[1] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		state->spatialVelocity[2] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		state->spatialVelocity[3] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		state->spatialVelocity[4] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		state->spatialVelocity[5] = msg.ReadDeltaFloat( 0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-/*		state->externalForce[0] = msg.ReadDeltaFloat( 0.0f, AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		state->externalForce[1] = msg.ReadDeltaFloat( 0.0f, AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		state->externalForce[2] = msg.ReadDeltaFloat( 0.0f, AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		state->externalForce[3] = msg.ReadDeltaFloat( 0.0f, AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		state->externalForce[4] = msg.ReadDeltaFloat( 0.0f, AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		state->externalForce[5] = msg.ReadDeltaFloat( 0.0f, AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		state->spatialVelocity[0] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+		state->spatialVelocity[1] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+		state->spatialVelocity[2] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+		state->spatialVelocity[3] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+		state->spatialVelocity[4] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+		state->spatialVelocity[5] = msg.ReadFloat( AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
+/*		state->externalForce[0] = msg.ReadFloat( AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		state->externalForce[1] = msg.ReadFloat( AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		state->externalForce[2] = msg.ReadFloat( AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		state->externalForce[3] = msg.ReadFloat( AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		state->externalForce[4] = msg.ReadFloat( AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
+		state->externalForce[5] = msg.ReadFloat( AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
 */
 		state->worldAxis = quat.ToMat3();
 	}

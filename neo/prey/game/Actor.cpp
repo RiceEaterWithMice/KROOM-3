@@ -1113,14 +1113,14 @@ void idActor::Restore( idRestoreGame *savefile ) {
 //everything possible in here instead of duplicating behaviour in the child class.
 //likewise when things could go in idAnimatedEntity instead of here.
 //========================================================================================
-void idActor::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void idActor::WriteToSnapshot( idBitMsg &msg ) const {
 	//todo - call parent class writetosnap if applicable
 
 	WriteBindToSnapshot(msg);
 	GetPhysics()->WriteToSnapshot(msg);
 }
 
-void idActor::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void idActor::ReadFromSnapshot( const idBitMsg &msg ) {
 	//todo - call parent class readfromsnap if applicable
 
 	ReadBindFromSnapshot(msg);

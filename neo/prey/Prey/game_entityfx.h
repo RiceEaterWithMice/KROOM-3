@@ -12,8 +12,8 @@ public:
 	void				Restore( idRestoreGame *savefile );
 
 	//HUMANHEAD rww
-	virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadFromSnapshot( const idBitMsg &msg );
 	//HUMANHEAD END
 
 	virtual void		Run( int time );

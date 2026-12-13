@@ -1363,7 +1363,7 @@ void hhWeapon::GetWeaponTimeOffsets( float *time, float *scale ) {
 hhWeapon::WriteToSnapshot
 ================
 */
-void hhWeapon::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhWeapon::WriteToSnapshot( idBitMsg &msg ) const {
 #if 0
 	//FIXME: need to add altFire stuff too
 	if( fireController ) {
@@ -1409,7 +1409,7 @@ void hhWeapon::WriteToSnapshot( idBitMsgDelta &msg ) const {
 hhWeapon::ReadFromSnapshot
 ================
 */
-void hhWeapon::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhWeapon::ReadFromSnapshot( const idBitMsg &msg ) {
 #if 0
 	//FIXME: need to add altFire stuff too
 	if( fireController ) {

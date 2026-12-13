@@ -10,8 +10,8 @@ public:
 	void			Restore( idRestoreGame *savefile );
 
 	//rww - netcode
-	void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	void			WriteToSnapshot( idBitMsg &msg ) const;
+	void			ReadFromSnapshot( const idBitMsg &msg );
 
 protected:
 	void			ApplyEffect( idActor* pActor );

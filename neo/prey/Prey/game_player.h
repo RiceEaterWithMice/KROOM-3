@@ -196,15 +196,15 @@ public:
 	virtual bool		UpdateAnimationControllers( void );
 
 	virtual bool		Give( const char *statname, const char *value );
-	virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadFromSnapshot( const idBitMsg &msg );
 
 	virtual bool		ServerReceiveEvent( int event, int time, const idBitMsg &msg ); //rww - override idPlayer
 
 	virtual bool		GetPhysicsToVisualTransform( idVec3 &origin, idMat3 &axis ); //rww
 
-	virtual void		WritePlayerStateToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadPlayerStateFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WritePlayerStateToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadPlayerStateFromSnapshot( const idBitMsg &msg );
 	//rww - our own prediction function
 	virtual void		ClientPredictionThink( void );
 
@@ -759,8 +759,8 @@ public:
 	virtual	void		Think( void );
 
 	virtual void		ClientPredictionThink( void );
-	virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadFromSnapshot( const idBitMsg &msg );
 
 protected:
 	usercmd_t			lastAICmd;

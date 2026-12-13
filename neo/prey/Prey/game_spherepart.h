@@ -46,8 +46,8 @@ public:
 	void				Restore( idRestoreGame *savefile );
 
 	//rww - networking
-	virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadFromSnapshot( const idBitMsg &msg );
 	virtual void		ClientPredictionThink( void );
 
 	virtual void		Damage( idEntity* inflictor, idEntity* attacker, const idVec3& dir, const char* damageDefName, const float damageScale, const int location );

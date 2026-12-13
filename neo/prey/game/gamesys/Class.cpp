@@ -600,55 +600,6 @@ void idClass::PrintHHNetStats_f( const idCmdArgs &args ) {
 }
 #endif //HUMANHEAD END
 
-#if !GOLD //HUMANHEAD rww
-void idClass::TestSnap_f( const idCmdArgs &args ) {
-	for( int i = 0; i < types.Num(); i++ ) {
-		byte testBuffer[16384];
-		byte testBufferDelta[16384];
-		idBitMsg base;
-		idBitMsg delta;
-		idBitMsgDelta msg;
-
-		memset(testBuffer, 0, sizeof(testBuffer));
-		base.Init(testBuffer, sizeof(testBuffer));
-		int j = 0;
-		while (j < sizeof(testBuffer)/4) { //hack
-			base.WriteBits(0, 32);
-			j++;
-		}
-		delta.Init(testBufferDelta, sizeof(testBufferDelta));
-		msg.Init(&base, (idBitMsg *)NULL, &delta);
-
-		idTypeInfo *type = types[i];
-		if (strcmp(type->classname, "hhDock") &&
-			strcmp(type->classname, "hhFireController") &&
-			strcmp(type->classname, "hhGravityZoneBase") &&
-			strcmp(type->classname, "hhProxDoorSection") &&
-			strcmp(type->classname, "hhVehicle") &&
-			strcmp(type->classname, "hhZone") &&
-			strcmp(type->classname, "idCamera") &&
-			strcmp(type->classname, "idClass") &&
-			strcmp(type->classname, "idEntity") &&
-			strcmp(type->classname, "idPhysics")) { //more hacks
-			idClass *cl = type->CreateInstance();
-			if (cl && cl->IsType(idEntity::Type) &&
-				!cl->IsType(hhWeapon::Type) && !cl->IsType(idWorldspawn::Type)) {
-				idEntity *ent = (idEntity *)cl;
-
-				ent->SetPhysics(NULL);
-				ent->GetPhysics()->SetSelf(ent);
-				ent->WriteToSnapshot(msg);
-				ent->ReadFromSnapshot(msg);
-				if (delta.GetSize() != delta.GetReadCount()) {
-					gameLocal.Error("Snapshot not aligned for '%s'!", type->classname);
-				}
-				ent->Event_Remove();
-			}
-		}
-	}
-}
-#endif //HUMANHEAD END
-
 /*
 ================
 idClass::GetClassname

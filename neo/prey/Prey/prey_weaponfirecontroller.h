@@ -48,8 +48,8 @@ public:
 	ID_INLINE int		LowAmmo() const;
 
 	//rww - net friendliness
-	void				WriteToSnapshot( idBitMsgDelta &msg ) const;
-	void				ReadFromSnapshot( const idBitMsgDelta &msg );
+	void				WriteToSnapshot( idBitMsg &msg ) const;
+	void				ReadFromSnapshot( const idBitMsg &msg );
 
 	void				UpdateWeaponJoints(void); //rww
 

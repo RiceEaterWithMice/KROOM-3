@@ -39,7 +39,7 @@ void hhModelProxy::Restore( idRestoreGame *savefile ) {
 	owner.Restore(savefile);
 }
 
-void hhModelProxy::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhModelProxy::WriteToSnapshot( idBitMsg &msg ) const {
 	GetPhysics()->WriteToSnapshot(msg);
 	WriteBindToSnapshot(msg);
 
@@ -49,7 +49,7 @@ void hhModelProxy::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteBits(renderEntity.allowSurfaceInViewID, GENTITYNUM_BITS);
 }
 
-void hhModelProxy::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhModelProxy::ReadFromSnapshot( const idBitMsg &msg ) {
 	GetPhysics()->ReadFromSnapshot(msg);
 	ReadBindFromSnapshot(msg);
 
@@ -209,7 +209,7 @@ void hhTargetProxy::Restore( idRestoreGame *savefile ) {
 	fadeAlpha.SetEndValue( set );
 }
 
-void hhTargetProxy::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhTargetProxy::WriteToSnapshot( idBitMsg &msg ) const {
 	hhModelProxy::WriteToSnapshot(msg);
 
 	msg.WriteFloat(fadeAlpha.GetStartTime());
@@ -218,7 +218,7 @@ void hhTargetProxy::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat(fadeAlpha.GetEndValue());
 }
 
-void hhTargetProxy::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhTargetProxy::ReadFromSnapshot( const idBitMsg &msg ) {
 	hhModelProxy::ReadFromSnapshot(msg);
 
 	fadeAlpha.SetStartTime(msg.ReadFloat());

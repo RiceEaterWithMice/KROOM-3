@@ -528,7 +528,7 @@ bool hhWeaponFireController::UsesCrosshair() const {
 }
 
 //rww - net friendliness
-void hhWeaponFireController::WriteToSnapshot( idBitMsgDelta &msg ) const
+void hhWeaponFireController::WriteToSnapshot( idBitMsg &msg ) const
 {
 	msg.WriteBits(self.GetSpawnId(), 32);
 	msg.WriteBits(owner.GetSpawnId(), 32);
@@ -538,7 +538,7 @@ void hhWeaponFireController::WriteToSnapshot( idBitMsgDelta &msg ) const
 	//RWWTODO: Added lowAmmo int in case it needs to be sent --paul
 }
 
-void hhWeaponFireController::ReadFromSnapshot( const idBitMsgDelta &msg )
+void hhWeaponFireController::ReadFromSnapshot( const idBitMsg &msg )
 {
 	self.SetSpawnId(msg.ReadBits(32));
 	owner.SetSpawnId(msg.ReadBits(32));

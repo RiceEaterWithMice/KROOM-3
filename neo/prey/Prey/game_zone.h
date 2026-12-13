@@ -73,8 +73,8 @@ public:
 	virtual bool			TouchingOtherZones(idEntity *ent, bool traceCheck, idVec3 &otherInfluence);
 
 	//rww - network code
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 	virtual void			ClientPredictionThink( void );
 
 protected:
@@ -97,8 +97,8 @@ public:
 	virtual void			SetGravityOnZone( idVec3 &newGravity );
 
 	//rww - network code
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 	virtual void			ClientPredictionThink( void );
 
 protected:
@@ -216,8 +216,8 @@ public:
 	void					RegisterDock(hhDock *d);
 
 	//rww - network code
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 	virtual void			ClientPredictionThink( void );
 
 protected:

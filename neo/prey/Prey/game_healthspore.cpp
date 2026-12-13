@@ -48,11 +48,11 @@ void hhHealthSpore::Save(idSaveGame *savefile) const {
 void hhHealthSpore::Restore( idRestoreGame *savefile ) {
 }
 
-void hhHealthSpore::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhHealthSpore::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteFloat(renderEntity.shaderParms[SHADERPARM_MODE]);
 }
 
-void hhHealthSpore::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhHealthSpore::ReadFromSnapshot( const idBitMsg &msg ) {
 	renderEntity.shaderParms[SHADERPARM_MODE] = msg.ReadFloat();
 	UpdateVisuals();
 }

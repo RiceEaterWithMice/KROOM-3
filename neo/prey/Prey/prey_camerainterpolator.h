@@ -75,8 +75,8 @@ class hhCameraInterpolator {
 		void				Restore( idRestoreGame *savefile );
 
 		//rww - send over net
-		void				WriteToSnapshot( idBitMsgDelta &msg, const hhPlayer *pl ) const;
-		void				ReadFromSnapshot( const idBitMsgDelta &msg, hhPlayer *pl );
+		void				WriteToSnapshot( idBitMsg &msg, const hhPlayer *pl ) const;
+		void				ReadFromSnapshot( const idBitMsg &msg, hhPlayer *pl );
 
 	protected:
 		void				ClearFuncList();

@@ -515,7 +515,7 @@ void hhSpiritProxy::Restore( idRestoreGame *savefile ) {
 
 #define _CHEAP_PROX_SYNC
 
-void hhSpiritProxy::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhSpiritProxy::WriteToSnapshot( idBitMsg &msg ) const {
 #ifdef _CHEAP_PROX_SYNC
 	//we don't want to deal with physics stuff for this proxy on the client i suppose.
 	//write the origin/axis directly and don't worry about varying physics types.
@@ -544,7 +544,7 @@ void hhSpiritProxy::WriteToSnapshot( idBitMsgDelta &msg ) const {
 #endif
 }
 
-void hhSpiritProxy::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhSpiritProxy::ReadFromSnapshot( const idBitMsg &msg ) {
 #ifdef _CHEAP_PROX_SYNC
 	idVec3 origin;
 	origin.x = msg.ReadFloat();
@@ -928,7 +928,7 @@ void hhMPDeathProxy::SetFling(const idVec3 &point, const idVec3 &force) {
 hhMPDeathProxy::WriteToSnapshot
 ================
 */
-void hhMPDeathProxy::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhMPDeathProxy::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteBits(player.GetSpawnId(), 32);
 
 	msg.WriteBits(IsActiveAF(), 1);
@@ -965,7 +965,7 @@ void hhMPDeathProxy::WriteToSnapshot( idBitMsgDelta &msg ) const {
 hhMPDeathProxy::ReadFromSnapshot
 ================
 */
-void hhMPDeathProxy::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhMPDeathProxy::ReadFromSnapshot( const idBitMsg &msg ) {
 	player.SetSpawnId(msg.ReadBits(32));
 
 	bool isRagging = !!msg.ReadBits(1);

@@ -559,7 +559,7 @@ void hhCameraInterpolator::Restore( idRestoreGame *savefile ) {
 //================
 //hhCameraInterpolator::WriteToSnapshot
 //================
-void hhCameraInterpolator::WriteToSnapshot( idBitMsgDelta &msg, const hhPlayer *pl ) const
+void hhCameraInterpolator::WriteToSnapshot( idBitMsg &msg, const hhPlayer *pl ) const
 {
 	idCQuat sq, q;
 
@@ -570,29 +570,29 @@ void hhCameraInterpolator::WriteToSnapshot( idBitMsgDelta &msg, const hhPlayer *
 	msg.WriteFloat(sq.y);
 	msg.WriteFloat(sq.z);
 	q = rotationInfo.current.ToCQuat();
-	msg.WriteDeltaFloat(sq.x, q.x);
-	msg.WriteDeltaFloat(sq.y, q.y);
-	msg.WriteDeltaFloat(sq.z, q.z);
+	msg.WriteFloat( q.x );
+	msg.WriteFloat( q.y );
+	msg.WriteFloat( q.z );
 	q = rotationInfo.end.ToCQuat();
-	msg.WriteDeltaFloat(sq.x, q.x);
-	msg.WriteDeltaFloat(sq.y, q.y);
-	msg.WriteDeltaFloat(sq.z, q.z);
+	msg.WriteFloat( q.x );
+	msg.WriteFloat( q.y );
+	msg.WriteFloat( q.z );
 	msg.WriteFloat(rotationInfo.interpVal, 4, 4);
 
-	msg.WriteDeltaFloat(plPos[0], positionInfo.start[0]);
-	msg.WriteDeltaFloat(plPos[1], positionInfo.start[1]);
-	msg.WriteDeltaFloat(plPos[2], positionInfo.start[2]);
-	msg.WriteDeltaFloat(positionInfo.start[0], positionInfo.current[0]);
-	msg.WriteDeltaFloat(positionInfo.start[1], positionInfo.current[1]);
-	msg.WriteDeltaFloat(positionInfo.start[2], positionInfo.current[2]);
-	msg.WriteDeltaFloat(positionInfo.start[0], positionInfo.end[0]);
-	msg.WriteDeltaFloat(positionInfo.start[1], positionInfo.end[1]);
-	msg.WriteDeltaFloat(positionInfo.start[2], positionInfo.end[2]);
+	msg.WriteFloat( positionInfo.start[0] );
+	msg.WriteFloat( positionInfo.start[1] );
+	msg.WriteFloat( positionInfo.start[2] );
+	msg.WriteFloat( positionInfo.current[0] );
+	msg.WriteFloat( positionInfo.current[1] );
+	msg.WriteFloat( positionInfo.current[2] );
+	msg.WriteFloat( positionInfo.end[0] );
+	msg.WriteFloat( positionInfo.end[1] );
+	msg.WriteFloat( positionInfo.end[2] );
 	msg.WriteFloat(positionInfo.interpVal, 4, 4);
 
 	msg.WriteFloat(eyeOffsetInfo.start);
-	msg.WriteDeltaFloat(eyeOffsetInfo.start, eyeOffsetInfo.current);
-	msg.WriteDeltaFloat(eyeOffsetInfo.start, eyeOffsetInfo.end);
+	msg.WriteFloat( eyeOffsetInfo.current );
+	msg.WriteFloat( eyeOffsetInfo.end );
 	msg.WriteFloat(eyeOffsetInfo.interpVal, 4, 4);
 #else
 	q = rotationInfo.current.ToCQuat();
@@ -600,9 +600,9 @@ void hhCameraInterpolator::WriteToSnapshot( idBitMsgDelta &msg, const hhPlayer *
 	msg.WriteFloat(q.y);
 	msg.WriteFloat(q.z);
 
-	msg.WriteDeltaFloat(plPos[0], positionInfo.current[0]);
-	msg.WriteDeltaFloat(plPos[1], positionInfo.current[1]);
-	msg.WriteDeltaFloat(plPos[2], positionInfo.current[2]);
+	msg.WriteFloat( positionInfo.current[0] );
+	msg.WriteFloat( positionInfo.current[1] );
+	msg.WriteFloat( positionInfo.current[2] );
 
 	msg.WriteFloat(eyeOffsetInfo.current);
 #endif
@@ -613,7 +613,7 @@ void hhCameraInterpolator::WriteToSnapshot( idBitMsgDelta &msg, const hhPlayer *
 //================
 //hhCameraInterpolator::ReadFromSnapshot
 //================
-void hhCameraInterpolator::ReadFromSnapshot( const idBitMsgDelta &msg, hhPlayer *pl )
+void hhCameraInterpolator::ReadFromSnapshot( const idBitMsg &msg, hhPlayer *pl )
 {
 	idCQuat sq, q;
 
@@ -624,30 +624,30 @@ void hhCameraInterpolator::ReadFromSnapshot( const idBitMsgDelta &msg, hhPlayer 
 	sq.y = msg.ReadFloat();
 	sq.z = msg.ReadFloat();
 	rotationInfo.start = sq.ToQuat();
-	q.x = msg.ReadDeltaFloat(sq.x);
-	q.y = msg.ReadDeltaFloat(sq.y);
-	q.z = msg.ReadDeltaFloat(sq.z);
+	q.x = msg.ReadFloat();
+	q.y = msg.ReadFloat();
+	q.z = msg.ReadFloat();
 	rotationInfo.current = q.ToQuat();
-	q.x = msg.ReadDeltaFloat(sq.x);
-	q.y = msg.ReadDeltaFloat(sq.y);
-	q.z = msg.ReadDeltaFloat(sq.z);
+	q.x = msg.ReadFloat();
+	q.y = msg.ReadFloat();
+	q.z = msg.ReadFloat();
 	rotationInfo.end = q.ToQuat();
 	rotationInfo.interpVal = msg.ReadFloat(4, 4);
 
-	positionInfo.start[0] = msg.ReadDeltaFloat(plPos[0]);
-	positionInfo.start[1] = msg.ReadDeltaFloat(plPos[1]);
-	positionInfo.start[2] = msg.ReadDeltaFloat(plPos[2]);
-	positionInfo.current[0] = msg.ReadDeltaFloat(positionInfo.start[0]);
-	positionInfo.current[1] = msg.ReadDeltaFloat(positionInfo.start[1]);
-	positionInfo.current[2] = msg.ReadDeltaFloat(positionInfo.start[2]);
-	positionInfo.end[0] = msg.ReadDeltaFloat(positionInfo.start[0]);
-	positionInfo.end[1] = msg.ReadDeltaFloat(positionInfo.start[1]);
-	positionInfo.end[2] = msg.ReadDeltaFloat(positionInfo.start[2]);
+	positionInfo.start[0] = msg.ReadFloat();
+	positionInfo.start[1] = msg.ReadFloat();
+	positionInfo.start[2] = msg.ReadFloat();
+	positionInfo.current[0] = msg.ReadFloat();
+	positionInfo.current[1] = msg.ReadFloat();
+	positionInfo.current[2] = msg.ReadFloat();
+	positionInfo.end[0] = msg.ReadFloat();
+	positionInfo.end[1] = msg.ReadFloat();
+	positionInfo.end[2] = msg.ReadFloat();
 	positionInfo.interpVal = msg.ReadFloat(4, 4);
 
 	eyeOffsetInfo.start = msg.ReadFloat();
-	eyeOffsetInfo.current = msg.ReadDeltaFloat(eyeOffsetInfo.start);
-	eyeOffsetInfo.end = msg.ReadDeltaFloat(eyeOffsetInfo.start);
+	eyeOffsetInfo.current = msg.ReadFloat();
+	eyeOffsetInfo.end = msg.ReadFloat();
 	eyeOffsetInfo.interpVal = msg.ReadFloat(4, 4);
 #else
 	q.x = msg.ReadFloat();
@@ -655,9 +655,9 @@ void hhCameraInterpolator::ReadFromSnapshot( const idBitMsgDelta &msg, hhPlayer 
 	q.z = msg.ReadFloat();
 	rotationInfo.current = q.ToQuat();
 
-	positionInfo.current[0] = msg.ReadDeltaFloat(plPos[0]);
-	positionInfo.current[1] = msg.ReadDeltaFloat(plPos[1]);
-	positionInfo.current[2] = msg.ReadDeltaFloat(plPos[2]);
+	positionInfo.current[0] = msg.ReadFloat();
+	positionInfo.current[1] = msg.ReadFloat();
+	positionInfo.current[2] = msg.ReadFloat();
 
 	eyeOffsetInfo.current = msg.ReadFloat();
 

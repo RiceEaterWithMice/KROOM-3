@@ -2653,7 +2653,6 @@ void idGameLocal::InitConsoleCommands( void ) {
 
 #if !GOLD //HUMANHEAD rww
 	cmdSystem->AddCommand( "charset",				Cmd_CharSet_f,				CMD_FL_SYSTEM,				"print console character set");
-	cmdSystem->AddCommand( "testsnap",				idClass::TestSnap_f,		CMD_FL_GAME|CMD_FL_CHEAT,	"quick check to make sure entity snapshots line up" );
 	cmdSystem->AddCommand( "printTypeName",			Cmd_PrintTypeName_f,		CMD_FL_SYSTEM|CMD_FL_GAME,	"prints type name for type num" );
 #endif //HUMANHEAD END
 

@@ -100,7 +100,7 @@ void hhForceField::Restore( idRestoreGame *savefile ) {
 	}
 }
 
-void hhForceField::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhForceField::WriteToSnapshot( idBitMsg &msg ) const {
 	physicsObj.WriteToSnapshot(msg);
 	msg.WriteBits(damagedState, 1);
 	msg.WriteFloat(activationRate);
@@ -117,7 +117,7 @@ void hhForceField::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat(renderEntity.shaderParms[SHADERPARM_MODE]);
 }
 
-void hhForceField::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhForceField::ReadFromSnapshot( const idBitMsg &msg ) {
 	physicsObj.ReadFromSnapshot(msg);
 	damagedState = !!msg.ReadBits(1);
 	activationRate = msg.ReadFloat();
@@ -575,7 +575,7 @@ void hhShuttleForceField::Restore( idRestoreGame *savefile ) {
 	fade.SetEndValue( set );
 }
 
-void hhShuttleForceField::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhShuttleForceField::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteBits(GetPhysics()->GetContents(), 32);
 
 	msg.WriteBits(nextCollideFxTime, 32);
@@ -590,7 +590,7 @@ void hhShuttleForceField::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat(renderEntity.shaderParms[SHADERPARM_MODE]);
 }
 
-void hhShuttleForceField::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhShuttleForceField::ReadFromSnapshot( const idBitMsg &msg ) {
 	int contents = msg.ReadBits(32);
 	if (contents != GetPhysics()->GetContents()) {
 		GetPhysics()->SetContents(contents);

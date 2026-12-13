@@ -107,7 +107,7 @@ void hhWeaponZoomable::Event_ZoomOut() {
 hhWeaponZoomable::WriteToSnapshot
 ================
 */
-void hhWeaponZoomable::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhWeaponZoomable::WriteToSnapshot( idBitMsg &msg ) const {
 	hhWeapon::WriteToSnapshot(msg);
 
     msg.WriteBits(renderEntity.suppressSurfaceInViewID, GENTITYNUM_BITS);	//if suppressSurfaceInViewID were to equal the last ent+1 this would be bad
@@ -123,7 +123,7 @@ void hhWeaponZoomable::WriteToSnapshot( idBitMsgDelta &msg ) const {
 hhWeaponZoomable::ReadFromSnapshot
 ================
 */
-void hhWeaponZoomable::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhWeaponZoomable::ReadFromSnapshot( const idBitMsg &msg ) {
 	hhWeapon::ReadFromSnapshot(msg);
 
 	int suppressSurfInViewID = msg.ReadBits(GENTITYNUM_BITS);
@@ -405,7 +405,7 @@ void hhWeaponRifle::Restore( idRestoreGame *savefile ) {
 hhWeaponRifle::WriteToSnapshot
 ================
 */
-void hhWeaponRifle::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhWeaponRifle::WriteToSnapshot( idBitMsg &msg ) const {
 	hhWeaponZoomable::WriteToSnapshot(msg);
 
 	bool laserSightActive = (laserSight.IsValid() && IsActive(TH_TICKER));
@@ -424,7 +424,7 @@ void hhWeaponRifle::WriteToSnapshot( idBitMsgDelta &msg ) const {
 hhWeaponRifle::ReadFromSnapshot
 ================
 */
-void hhWeaponRifle::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhWeaponRifle::ReadFromSnapshot( const idBitMsg &msg ) {
 	hhWeaponZoomable::ReadFromSnapshot(msg);
 
 	bool laserSightActive = !!msg.ReadBits(1);

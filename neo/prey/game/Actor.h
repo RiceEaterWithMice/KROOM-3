@@ -141,8 +141,8 @@ public:
 	void					Restore( idRestoreGame *savefile );
 
 	//HUMANHEAD rww - general network handling of all actors
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 	virtual void			ClientPredictionThink( void );
 	virtual void			SetSkin( const idDeclSkin *skin );
 	//HUMANHEAD END

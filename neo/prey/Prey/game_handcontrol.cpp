@@ -37,14 +37,14 @@ void hhControlHand::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( oldStatus );
 }
 
-void hhControlHand::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhControlHand::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteBits(bProcessControls, 1);
 	msg.WriteBits(oldStatus, 32);
 
 	hhHand::WriteToSnapshot(msg);
 }
 
-void hhControlHand::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhControlHand::ReadFromSnapshot( const idBitMsg &msg ) {
 	bProcessControls = !!msg.ReadBits(1);
 	oldStatus = msg.ReadBits(32);
 

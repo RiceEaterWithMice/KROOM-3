@@ -50,8 +50,8 @@ public:
 	void					Restore( idRestoreGame *savefile );
 
 	//rww - network code
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 	virtual void			ClientPredictionThink( void );
 
 	void					SetOwner(hhVehicle *v)		{	owner = v;		}
@@ -220,8 +220,8 @@ public:
 		EVENT_MAXEVENTS
 	};
 	virtual bool			ClientReceiveEvent( int event, int time, const idBitMsg &msg );
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 	virtual bool			Collide( const trace_t &collision, const idVec3 &velocity );
 	virtual void			Damage( idEntity *inflictor, idEntity *attacker, const idVec3 &dir, const char *damageDefName, const float damageScale, const int location );
 	virtual void			Killed( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location );

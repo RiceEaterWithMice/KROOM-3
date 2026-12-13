@@ -105,13 +105,13 @@ void hhEnergyNode::Event_Disable() {
 	StopSound( SND_CHANNEL_BODY );
 }
 
-void hhEnergyNode::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhEnergyNode::WriteToSnapshot( idBitMsg &msg ) const {
 	idStaticEntity::WriteToSnapshot(msg);
 
 	msg.WriteBits(disabled, 1);
 }
 
-void hhEnergyNode::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhEnergyNode::ReadFromSnapshot( const idBitMsg &msg ) {
 	idStaticEntity::ReadFromSnapshot(msg);
 
 	bool snapDisabled = !!msg.ReadBits(1);

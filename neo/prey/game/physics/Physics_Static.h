@@ -142,8 +142,8 @@ public:	// common physics interface
 	int						GetLinearEndTime( void ) const;
 	int						GetAngularEndTime( void ) const;
 
-	void					WriteToSnapshot( idBitMsgDelta &msg ) const;
-	void					ReadFromSnapshot( const idBitMsgDelta &msg );
+	void					WriteToSnapshot( idBitMsg &msg ) const;
+	void					ReadFromSnapshot( const idBitMsg &msg );
 
 	//HUMANHEAD rww - sorry, need access for snapshot code (better than making multiple snapshot functions)
 	virtual staticPState_t	*GetPState(void);

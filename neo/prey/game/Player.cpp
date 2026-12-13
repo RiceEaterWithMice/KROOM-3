@@ -6997,12 +6997,12 @@ bool idPlayer::GetPhysicsToSoundTransform( idVec3 &origin, idMat3 &axis ) {
 idPlayer::WriteToSnapshot
 ================
 */
-void idPlayer::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void idPlayer::WriteToSnapshot( idBitMsg &msg ) const {
 	physicsObj.WriteToSnapshot( msg, false ); //HUMANHEAD rww - vehicle param
 	WriteBindToSnapshot( msg );
-	msg.WriteDeltaFloat( 0.0f, deltaViewAngles[0] );
-	msg.WriteDeltaFloat( 0.0f, deltaViewAngles[1] );
-	msg.WriteDeltaFloat( 0.0f, deltaViewAngles[2] );
+	msg.WriteFloat( deltaViewAngles[0] );
+	msg.WriteFloat( deltaViewAngles[1] );
+	msg.WriteFloat( deltaViewAngles[2] );
 	msg.WriteShort( health );
 	msg.WriteBits( gameLocal.ServerRemapDecl( -1, DECL_ENTITYDEF, lastDamageDef ), gameLocal.entityDefBits );
 	msg.WriteDir( lastDamageDir, 9 );
@@ -7022,7 +7022,7 @@ void idPlayer::WriteToSnapshot( idBitMsgDelta &msg ) const {
 idPlayer::ReadFromSnapshot
 ================
 */
-void idPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void idPlayer::ReadFromSnapshot( const idBitMsg &msg ) {
 	int		i, oldHealth, newIdealWeapon, weaponSpawnId;
 	bool	newHitToggle, stateHitch;
 
@@ -7037,9 +7037,9 @@ void idPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 
 	physicsObj.ReadFromSnapshot( msg, false ); //HUMANHEAD rww - vehicle param
 	ReadBindFromSnapshot( msg );
-	deltaViewAngles[0] = msg.ReadDeltaFloat( 0.0f );
-	deltaViewAngles[1] = msg.ReadDeltaFloat( 0.0f );
-	deltaViewAngles[2] = msg.ReadDeltaFloat( 0.0f );
+	deltaViewAngles[0] = msg.ReadFloat();
+	deltaViewAngles[1] = msg.ReadFloat();
+	deltaViewAngles[2] = msg.ReadFloat();
 	health = msg.ReadShort();
 	lastDamageDef = gameLocal.ClientRemapDecl( DECL_ENTITYDEF, msg.ReadBits( gameLocal.entityDefBits ) );
 	lastDamageDir = msg.ReadDir( 9 );
@@ -7175,7 +7175,7 @@ void idPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 idPlayer::WritePlayerStateToSnapshot
 ================
 */
-void idPlayer::WritePlayerStateToSnapshot( idBitMsgDelta &msg ) const {
+void idPlayer::WritePlayerStateToSnapshot( idBitMsg &msg ) const {
 	int i;
 
 	msg.WriteByte( bobCycle );
@@ -7200,7 +7200,7 @@ void idPlayer::WritePlayerStateToSnapshot( idBitMsgDelta &msg ) const {
 idPlayer::ReadPlayerStateFromSnapshot
 ================
 */
-void idPlayer::ReadPlayerStateFromSnapshot( const idBitMsgDelta &msg ) {
+void idPlayer::ReadPlayerStateFromSnapshot( const idBitMsg &msg ) {
 	int i, ammo;
 
 	bobCycle = msg.ReadByte();

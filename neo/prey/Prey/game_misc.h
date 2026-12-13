@@ -14,8 +14,8 @@ public:
 	void						Restore( idRestoreGame *savefile );
 
 	//rww - netcode
-	virtual void				WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void				ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void				WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void				ReadFromSnapshot( const idBitMsg &msg );
 	virtual void				ClientPredictionThink( void );
 
 	void						SetWallWalkable(bool on);
@@ -44,8 +44,8 @@ public:
 	void				Save( idSaveGame *savefile ) const;
 	void				Restore( idRestoreGame *savefile );
 
-	virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadFromSnapshot( const idBitMsg &msg );
 
 protected:
 	virtual void		Ticker();

@@ -11,8 +11,8 @@ class hhWeaponCrawlerGrenade : public hhWeapon {
 
 	public:
 		//rww - network friendliness
-		virtual void	WriteToSnapshot( idBitMsgDelta &msg ) const;
-		virtual void	ReadFromSnapshot( const idBitMsgDelta &msg );
+		virtual void	WriteToSnapshot( idBitMsg &msg ) const;
+		virtual void	ReadFromSnapshot( const idBitMsg &msg );
 
 	protected:
 		void			Event_SpawnBloodSpray();

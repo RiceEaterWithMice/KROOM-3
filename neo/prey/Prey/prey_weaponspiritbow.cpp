@@ -345,7 +345,7 @@ hhWeaponSpiritBow::WriteToSnapshot
 rww - write applicable weapon values to snapshot
 =================
 */
-void hhWeaponSpiritBow::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhWeaponSpiritBow::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteBits(visionEnabled, 1);
 	msg.WriteBits(updateRover, GENTITYNUM_BITS);
 
@@ -365,7 +365,7 @@ hhWeaponSpiritBow::ReadFromSnapshot
 rww - read applicable weapon values from snapshot
 =================
 */
-void hhWeaponSpiritBow::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhWeaponSpiritBow::ReadFromSnapshot( const idBitMsg &msg ) {
 	visionEnabled = !!msg.ReadBits(1);
 	updateRover = msg.ReadBits(GENTITYNUM_BITS);
 

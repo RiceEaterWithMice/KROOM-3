@@ -255,10 +255,6 @@ public:
 	static void					PrintHHNetStats_f( const idCmdArgs &args );
 #endif //HUMANHEAD END
 
-#if !GOLD //HUMANHEAD rww
-	static void					TestSnap_f( const idCmdArgs &args );
-#endif //HUMANHEAD END
-
 protected:	// HUMANHEAD
 	classSpawnFunc_t			CallSpawnFunc( idTypeInfo *cls );
 

@@ -294,12 +294,12 @@ void hhGravityZoneBase::Restore( idRestoreGame *savefile ) {
 }
 
 //rww - network code
-void hhGravityZoneBase::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhGravityZoneBase::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteBits(bReorient, 1);
 	msg.WriteFloat(slop);
 }
 
-void hhGravityZoneBase::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhGravityZoneBase::ReadFromSnapshot( const idBitMsg &msg ) {
 	bReorient = !!msg.ReadBits(1);
 	slop = msg.ReadFloat();
 }
@@ -575,7 +575,7 @@ void hhGravityZone::SetGravityOnZone( idVec3 &newGravity ) {
 }
 
 //rww - network code
-void hhGravityZone::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhGravityZone::WriteToSnapshot( idBitMsg &msg ) const {
 	hhGravityZoneBase::WriteToSnapshot(msg);
 
 	msg.WriteFloat(gravityInterpolator.GetStartTime());
@@ -585,12 +585,12 @@ void hhGravityZone::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat(vecStart.y);
 	msg.WriteFloat(vecStart.z);
 	idVec3 vecEnd = gravityInterpolator.GetEndValue();
-	msg.WriteDeltaFloat(vecStart.x, vecEnd.x);
-	msg.WriteDeltaFloat(vecStart.y, vecEnd.y);
-	msg.WriteDeltaFloat(vecStart.z, vecEnd.z);
+	msg.WriteFloat( vecEnd.x );
+	msg.WriteFloat( vecEnd.y );
+	msg.WriteFloat( vecEnd.z );
 }
 
-void hhGravityZone::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhGravityZone::ReadFromSnapshot( const idBitMsg &msg ) {
 	hhGravityZoneBase::ReadFromSnapshot(msg);
 	gravityInterpolator.SetStartTime(msg.ReadFloat());
 	gravityInterpolator.SetDuration(msg.ReadFloat());
@@ -600,9 +600,9 @@ void hhGravityZone::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	vecStart.z = msg.ReadFloat();
     gravityInterpolator.SetStartValue(vecStart);
 	idVec3 vecEnd;
-	vecEnd.x = msg.ReadDeltaFloat(vecStart.x);
-	vecEnd.y = msg.ReadDeltaFloat(vecStart.y);
-	vecEnd.z = msg.ReadDeltaFloat(vecStart.z);
+	vecEnd.x = msg.ReadFloat();
+	vecEnd.y = msg.ReadFloat();
+	vecEnd.z = msg.ReadFloat();
 	gravityInterpolator.SetEndValue(vecEnd);
 }
 
@@ -1071,12 +1071,12 @@ void hhDockingZone::EntityLeaving(idEntity *ent) {
 	}
 }
 
-void hhDockingZone::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhDockingZone::WriteToSnapshot( idBitMsg &msg ) const {
 	GetPhysics()->WriteToSnapshot(msg);
 	msg.WriteBits(dock.GetSpawnId(), 32);
 }
 
-void hhDockingZone::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhDockingZone::ReadFromSnapshot( const idBitMsg &msg ) {
 	GetPhysics()->ReadFromSnapshot(msg);
 	dock.SetSpawnId(msg.ReadBits(32));
 }

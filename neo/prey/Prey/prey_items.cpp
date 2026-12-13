@@ -528,12 +528,12 @@ void hhItemSoul::Think() {
 }
 
 //rww - netcode
-void hhItemSoul::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhItemSoul::WriteToSnapshot( idBitMsg &msg ) const {
 	GetPhysics()->WriteToSnapshot(msg);
 	msg.WriteBits(IsHidden() || !soulFx.IsValid() || !soulFx->IsActive(TH_THINK), 1);
 }
 
-void hhItemSoul::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhItemSoul::ReadFromSnapshot( const idBitMsg &msg ) {
 	GetPhysics()->ReadFromSnapshot(msg);
 	bool hidden = !!msg.ReadBits(1);
 	if (hidden != IsHidden()) {

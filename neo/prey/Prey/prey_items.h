@@ -48,8 +48,8 @@ class hhItemSoul : public hhItem {
 		virtual	void	Think();
 
 		//rww - netcode
-		virtual void	WriteToSnapshot( idBitMsgDelta &msg ) const;
-		virtual void	ReadFromSnapshot( const idBitMsgDelta &msg );
+		virtual void	WriteToSnapshot( idBitMsg &msg ) const;
+		virtual void	ReadFromSnapshot( const idBitMsg &msg );
 		virtual void	ClientPredictionThink( void );
 
 		virtual bool	Pickup( idPlayer *player );

@@ -364,7 +364,7 @@ void hhProjectileCrawlerGrenade::Restore( idRestoreGame *savefile ) {
 hhProjectileCrawlerGrenade::WriteToSnapshot
 =================
 */
-void hhProjectileCrawlerGrenade::WriteToSnapshot( idBitMsgDelta &msg ) const
+void hhProjectileCrawlerGrenade::WriteToSnapshot( idBitMsg &msg ) const
 {
 	msg.WriteBits(modelProxyCopyDone, 1);
 	msg.WriteBits(modelProxy.GetSpawnId(), 32);
@@ -377,7 +377,7 @@ void hhProjectileCrawlerGrenade::WriteToSnapshot( idBitMsgDelta &msg ) const
 hhProjectileCrawlerGrenade::ReadFromSnapshot
 =================
 */
-void hhProjectileCrawlerGrenade::ReadFromSnapshot( const idBitMsgDelta &msg )
+void hhProjectileCrawlerGrenade::ReadFromSnapshot( const idBitMsg &msg )
 {
 	bool newModelProxyCopyDone = !!msg.ReadBits(1);
 	if (modelProxy.SetSpawnId(msg.ReadBits(32)))

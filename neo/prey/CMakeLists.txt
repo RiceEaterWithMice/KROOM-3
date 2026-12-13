@@ -27,7 +27,6 @@ set(src_prey_game
 	game/PlayerView.cpp
 	game/Projectile.cpp
 	game/Pvs.cpp
-	game/PreyBitMsg.cpp
 	game/Game_bfg.cpp
 	game/SecurityCamera.cpp
 	game/SmokeParticles.cpp

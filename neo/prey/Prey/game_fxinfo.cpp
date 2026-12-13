@@ -43,7 +43,7 @@ void hhFxInfo::Restore( idRestoreGame *savefile ) {
 	entity.Restore(savefile);
 }
 
-void hhFxInfo::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhFxInfo::WriteToSnapshot( idBitMsg &msg ) const {
 	/*
 	msg.WriteBits(flags.normalIsSet, 1);
 	msg.WriteBits(flags.incomingIsSet, 1);
@@ -76,7 +76,7 @@ void hhFxInfo::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat(normal.z);
 }
 
-void hhFxInfo::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhFxInfo::ReadFromSnapshot( const idBitMsg &msg ) {
 	/*
 	flags.normalIsSet = !!msg.ReadBits(1);
 	flags.incomingIsSet = !!msg.ReadBits(1);

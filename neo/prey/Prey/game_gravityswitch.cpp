@@ -172,7 +172,7 @@ void hhGravitySwitch::Event_Disable() {
 	}
 }
 
-void hhGravitySwitch::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhGravitySwitch::WriteToSnapshot( idBitMsg &msg ) const {
 	GetPhysics()->WriteToSnapshot(msg);
 	msg.WriteBits(bEnabled, 1);
 	msg.WriteFloat(renderEntity.shaderParms[SHADERPARM_TIMEOFFSET]);
@@ -186,7 +186,7 @@ void hhGravitySwitch::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	}
 }
 
-void hhGravitySwitch::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhGravitySwitch::ReadFromSnapshot( const idBitMsg &msg ) {
 	GetPhysics()->ReadFromSnapshot(msg);
 	bEnabled = !!msg.ReadBits(1);
 	renderEntity.shaderParms[SHADERPARM_TIMEOFFSET] = msg.ReadFloat();

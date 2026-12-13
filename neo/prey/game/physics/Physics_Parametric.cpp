@@ -1165,7 +1165,7 @@ const idAngles &idPhysics_Parametric::GetCurrentAngularSpeed( int id ) const {
 idPhysics_Parametric::WriteToSnapshot
 ================
 */
-void idPhysics_Parametric::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void idPhysics_Parametric::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteInt( current.time );
 	msg.WriteInt( current.atRest );
 	msg.WriteFloat( current.origin[0] );
@@ -1174,60 +1174,60 @@ void idPhysics_Parametric::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat( current.angles[0] );
 	msg.WriteFloat( current.angles[1] );
 	msg.WriteFloat( current.angles[2] );
-	msg.WriteDeltaFloat( current.origin[0], current.localOrigin[0] );
-	msg.WriteDeltaFloat( current.origin[1], current.localOrigin[1] );
-	msg.WriteDeltaFloat( current.origin[2], current.localOrigin[2] );
-	msg.WriteDeltaFloat( current.angles[0], current.localAngles[0] );
-	msg.WriteDeltaFloat( current.angles[1], current.localAngles[1] );
-	msg.WriteDeltaFloat( current.angles[2], current.localAngles[2] );
+	msg.WriteFloat( current.localOrigin[0] );
+	msg.WriteFloat( current.localOrigin[1] );
+	msg.WriteFloat( current.localOrigin[2] );
+	msg.WriteFloat( current.localAngles[0] );
+	msg.WriteFloat( current.localAngles[1] );
+	msg.WriteFloat( current.localAngles[2] );
 
 	msg.WriteBits( current.linearExtrapolation.GetExtrapolationType(), 8 );
-	msg.WriteDeltaFloat( 0.0f, current.linearExtrapolation.GetStartTime() );
-	msg.WriteDeltaFloat( 0.0f, current.linearExtrapolation.GetDuration() );
-	msg.WriteDeltaFloat( 0.0f, current.linearExtrapolation.GetStartValue()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.linearExtrapolation.GetStartValue()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.linearExtrapolation.GetStartValue()[2] );
-	msg.WriteDeltaFloat( 0.0f, current.linearExtrapolation.GetSpeed()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.linearExtrapolation.GetSpeed()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.linearExtrapolation.GetSpeed()[2] );
-	msg.WriteDeltaFloat( 0.0f, current.linearExtrapolation.GetBaseSpeed()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.linearExtrapolation.GetBaseSpeed()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.linearExtrapolation.GetBaseSpeed()[2] );
+	msg.WriteFloat( current.linearExtrapolation.GetStartTime() );
+	msg.WriteFloat( current.linearExtrapolation.GetDuration() );
+	msg.WriteFloat( current.linearExtrapolation.GetStartValue()[0] );
+	msg.WriteFloat( current.linearExtrapolation.GetStartValue()[1] );
+	msg.WriteFloat( current.linearExtrapolation.GetStartValue()[2] );
+	msg.WriteFloat( current.linearExtrapolation.GetSpeed()[0] );
+	msg.WriteFloat( current.linearExtrapolation.GetSpeed()[1] );
+	msg.WriteFloat( current.linearExtrapolation.GetSpeed()[2] );
+	msg.WriteFloat( current.linearExtrapolation.GetBaseSpeed()[0] );
+	msg.WriteFloat( current.linearExtrapolation.GetBaseSpeed()[1] );
+	msg.WriteFloat( current.linearExtrapolation.GetBaseSpeed()[2] );
 
 	msg.WriteBits( current.angularExtrapolation.GetExtrapolationType(), 8 );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetStartTime() );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetDuration() );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetStartValue()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetStartValue()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetStartValue()[2] );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetSpeed()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetSpeed()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetSpeed()[2] );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetBaseSpeed()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetBaseSpeed()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetBaseSpeed()[2] );
+	msg.WriteFloat( current.angularExtrapolation.GetStartTime() );
+	msg.WriteFloat( current.angularExtrapolation.GetDuration() );
+	msg.WriteFloat( current.angularExtrapolation.GetStartValue()[0] );
+	msg.WriteFloat( current.angularExtrapolation.GetStartValue()[1] );
+	msg.WriteFloat( current.angularExtrapolation.GetStartValue()[2] );
+	msg.WriteFloat( current.angularExtrapolation.GetSpeed()[0] );
+	msg.WriteFloat( current.angularExtrapolation.GetSpeed()[1] );
+	msg.WriteFloat( current.angularExtrapolation.GetSpeed()[2] );
+	msg.WriteFloat( current.angularExtrapolation.GetBaseSpeed()[0] );
+	msg.WriteFloat( current.angularExtrapolation.GetBaseSpeed()[1] );
+	msg.WriteFloat( current.angularExtrapolation.GetBaseSpeed()[2] );
 
-	msg.WriteDeltaFloat( 0.0f, current.linearInterpolation.GetStartTime() );
-	msg.WriteDeltaFloat( 0.0f, current.linearInterpolation.GetAcceleration() );
-	msg.WriteDeltaFloat( 0.0f, current.linearInterpolation.GetDeceleration() );
-	msg.WriteDeltaFloat( 0.0f, current.linearInterpolation.GetDuration() );
-	msg.WriteDeltaFloat( 0.0f, current.linearInterpolation.GetStartValue()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.linearInterpolation.GetStartValue()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.linearInterpolation.GetStartValue()[2] );
-	msg.WriteDeltaFloat( 0.0f, current.linearInterpolation.GetEndValue()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.linearInterpolation.GetEndValue()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.linearInterpolation.GetEndValue()[2] );
+	msg.WriteFloat( current.linearInterpolation.GetStartTime() );
+	msg.WriteFloat( current.linearInterpolation.GetAcceleration() );
+	msg.WriteFloat( current.linearInterpolation.GetDeceleration() );
+	msg.WriteFloat( current.linearInterpolation.GetDuration() );
+	msg.WriteFloat( current.linearInterpolation.GetStartValue()[0] );
+	msg.WriteFloat( current.linearInterpolation.GetStartValue()[1] );
+	msg.WriteFloat( current.linearInterpolation.GetStartValue()[2] );
+	msg.WriteFloat( current.linearInterpolation.GetEndValue()[0] );
+	msg.WriteFloat( current.linearInterpolation.GetEndValue()[1] );
+	msg.WriteFloat( current.linearInterpolation.GetEndValue()[2] );
 
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetStartTime() );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetAcceleration() );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetDeceleration() );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetDuration() );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetStartValue()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetStartValue()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetStartValue()[2] );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetEndValue()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetEndValue()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetEndValue()[2] );
+	msg.WriteFloat( current.angularInterpolation.GetStartTime() );
+	msg.WriteFloat( current.angularInterpolation.GetAcceleration() );
+	msg.WriteFloat( current.angularInterpolation.GetDeceleration() );
+	msg.WriteFloat( current.angularInterpolation.GetDuration() );
+	msg.WriteFloat( current.angularInterpolation.GetStartValue()[0] );
+	msg.WriteFloat( current.angularInterpolation.GetStartValue()[1] );
+	msg.WriteFloat( current.angularInterpolation.GetStartValue()[2] );
+	msg.WriteFloat( current.angularInterpolation.GetEndValue()[0] );
+	msg.WriteFloat( current.angularInterpolation.GetEndValue()[1] );
+	msg.WriteFloat( current.angularInterpolation.GetEndValue()[2] );
 }
 
 /*
@@ -1235,7 +1235,7 @@ void idPhysics_Parametric::WriteToSnapshot( idBitMsgDelta &msg ) const {
 idPhysics_Parametric::ReadFromSnapshot
 ================
 */
-void idPhysics_Parametric::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void idPhysics_Parametric::ReadFromSnapshot( const idBitMsg &msg ) {
 	extrapolation_t linearType, angularType;
 	float startTime, duration, accelTime, decelTime;
 	idVec3 linearStartValue, linearSpeed, linearBaseSpeed, startPos, endPos;
@@ -1249,63 +1249,63 @@ void idPhysics_Parametric::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	current.angles[0] = msg.ReadFloat();
 	current.angles[1] = msg.ReadFloat();
 	current.angles[2] = msg.ReadFloat();
-	current.localOrigin[0] = msg.ReadDeltaFloat( current.origin[0] );
-	current.localOrigin[1] = msg.ReadDeltaFloat( current.origin[1] );
-	current.localOrigin[2] = msg.ReadDeltaFloat( current.origin[2] );
-	current.localAngles[0] = msg.ReadDeltaFloat( current.angles[0] );
-	current.localAngles[1] = msg.ReadDeltaFloat( current.angles[1] );
-	current.localAngles[2] = msg.ReadDeltaFloat( current.angles[2] );
+	current.localOrigin[0] = msg.ReadFloat();
+	current.localOrigin[1] = msg.ReadFloat();
+	current.localOrigin[2] = msg.ReadFloat();
+	current.localAngles[0] = msg.ReadFloat();
+	current.localAngles[1] = msg.ReadFloat();
+	current.localAngles[2] = msg.ReadFloat();
 
 	linearType = (extrapolation_t) msg.ReadBits( 8 );
-	startTime = msg.ReadDeltaFloat( 0.0f );
-	duration = msg.ReadDeltaFloat( 0.0f );
-	linearStartValue[0] = msg.ReadDeltaFloat( 0.0f );
-	linearStartValue[1] = msg.ReadDeltaFloat( 0.0f );
-	linearStartValue[2] = msg.ReadDeltaFloat( 0.0f );
-	linearSpeed[0] = msg.ReadDeltaFloat( 0.0f );
-	linearSpeed[1] = msg.ReadDeltaFloat( 0.0f );
-	linearSpeed[2] = msg.ReadDeltaFloat( 0.0f );
-	linearBaseSpeed[0] = msg.ReadDeltaFloat( 0.0f );
-	linearBaseSpeed[1] = msg.ReadDeltaFloat( 0.0f );
-	linearBaseSpeed[2] = msg.ReadDeltaFloat( 0.0f );
+	startTime = msg.ReadFloat();
+	duration = msg.ReadFloat();
+	linearStartValue[0] = msg.ReadFloat();
+	linearStartValue[1] = msg.ReadFloat();
+	linearStartValue[2] = msg.ReadFloat();
+	linearSpeed[0] = msg.ReadFloat();
+	linearSpeed[1] = msg.ReadFloat();
+	linearSpeed[2] = msg.ReadFloat();
+	linearBaseSpeed[0] = msg.ReadFloat();
+	linearBaseSpeed[1] = msg.ReadFloat();
+	linearBaseSpeed[2] = msg.ReadFloat();
 	current.linearExtrapolation.Init( startTime, duration, linearStartValue, linearBaseSpeed, linearSpeed, linearType );
 
 	angularType = (extrapolation_t) msg.ReadBits( 8 );
-	startTime = msg.ReadDeltaFloat( 0.0f );
-	duration = msg.ReadDeltaFloat( 0.0f );
-	angularStartValue[0] = msg.ReadDeltaFloat( 0.0f );
-	angularStartValue[1] = msg.ReadDeltaFloat( 0.0f );
-	angularStartValue[2] = msg.ReadDeltaFloat( 0.0f );
-	angularSpeed[0] = msg.ReadDeltaFloat( 0.0f );
-	angularSpeed[1] = msg.ReadDeltaFloat( 0.0f );
-	angularSpeed[2] = msg.ReadDeltaFloat( 0.0f );
-	angularBaseSpeed[0] = msg.ReadDeltaFloat( 0.0f );
-	angularBaseSpeed[1] = msg.ReadDeltaFloat( 0.0f );
-	angularBaseSpeed[2] = msg.ReadDeltaFloat( 0.0f );
+	startTime = msg.ReadFloat();
+	duration = msg.ReadFloat();
+	angularStartValue[0] = msg.ReadFloat();
+	angularStartValue[1] = msg.ReadFloat();
+	angularStartValue[2] = msg.ReadFloat();
+	angularSpeed[0] = msg.ReadFloat();
+	angularSpeed[1] = msg.ReadFloat();
+	angularSpeed[2] = msg.ReadFloat();
+	angularBaseSpeed[0] = msg.ReadFloat();
+	angularBaseSpeed[1] = msg.ReadFloat();
+	angularBaseSpeed[2] = msg.ReadFloat();
 	current.angularExtrapolation.Init( startTime, duration, angularStartValue, angularBaseSpeed, angularSpeed, angularType );
 
-	startTime = msg.ReadDeltaFloat( 0.0f );
-	accelTime = msg.ReadDeltaFloat( 0.0f );
-	decelTime = msg.ReadDeltaFloat( 0.0f );
-	duration = msg.ReadDeltaFloat( 0.0f );
-	startPos[0] = msg.ReadDeltaFloat( 0.0f );
-	startPos[1] = msg.ReadDeltaFloat( 0.0f );
-	startPos[2] = msg.ReadDeltaFloat( 0.0f );
-	endPos[0] = msg.ReadDeltaFloat( 0.0f );
-	endPos[1] = msg.ReadDeltaFloat( 0.0f );
-	endPos[2] = msg.ReadDeltaFloat( 0.0f );
+	startTime = msg.ReadFloat();
+	accelTime = msg.ReadFloat();
+	decelTime = msg.ReadFloat();
+	duration = msg.ReadFloat();
+	startPos[0] = msg.ReadFloat();
+	startPos[1] = msg.ReadFloat();
+	startPos[2] = msg.ReadFloat();
+	endPos[0] = msg.ReadFloat();
+	endPos[1] = msg.ReadFloat();
+	endPos[2] = msg.ReadFloat();
 	current.linearInterpolation.Init( startTime, accelTime, decelTime, duration, startPos, endPos );
 
-	startTime = msg.ReadDeltaFloat( 0.0f );
-	accelTime = msg.ReadDeltaFloat( 0.0f );
-	decelTime = msg.ReadDeltaFloat( 0.0f );
-	duration = msg.ReadDeltaFloat( 0.0f );
-	startAng[0] = msg.ReadDeltaFloat( 0.0f );
-	startAng[1] = msg.ReadDeltaFloat( 0.0f );
-	startAng[2] = msg.ReadDeltaFloat( 0.0f );
-	endAng[0] = msg.ReadDeltaFloat( 0.0f );
-	endAng[1] = msg.ReadDeltaFloat( 0.0f );
-	endAng[2] = msg.ReadDeltaFloat( 0.0f );
+	startTime = msg.ReadFloat();
+	accelTime = msg.ReadFloat();
+	decelTime = msg.ReadFloat();
+	duration = msg.ReadFloat();
+	startAng[0] = msg.ReadFloat();
+	startAng[1] = msg.ReadFloat();
+	startAng[2] = msg.ReadFloat();
+	endAng[0] = msg.ReadFloat();
+	endAng[1] = msg.ReadFloat();
+	endAng[2] = msg.ReadFloat();
 	current.angularInterpolation.Init( startTime, accelTime, decelTime, duration, startAng, endAng );
 
 	current.axis = current.angles.ToMat3();

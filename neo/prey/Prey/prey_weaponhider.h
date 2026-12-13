@@ -31,8 +31,8 @@ class hhWeaponHider : public hhWeapon {
 	protected:
 		ID_INLINE virtual		hhWeaponFireController* CreateAltFireController();
 		virtual void			ClientPredictionThink( void ); //rww
-		virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const; //rww
-		virtual void			ReadFromSnapshot( const idBitMsgDelta &msg ); //rww
+		virtual void			WriteToSnapshot( idBitMsg &msg ) const; //rww
+		virtual void			ReadFromSnapshot( const idBitMsg &msg ); //rww
 };
 
 ID_INLINE hhWeaponFireController*	hhWeaponHider::CreateAltFireController() {

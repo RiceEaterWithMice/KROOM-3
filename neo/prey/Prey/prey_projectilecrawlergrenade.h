@@ -25,8 +25,8 @@ class hhProjectileCrawlerGrenade : public hhProjectile {
 		void					Restore( idRestoreGame *savefile );
 
 		//rww - networking
-		virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-		virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+		virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+		virtual void			ReadFromSnapshot( const idBitMsg &msg );
 
 	protected:
 		virtual void			Ticker();

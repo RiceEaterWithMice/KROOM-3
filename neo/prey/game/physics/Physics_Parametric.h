@@ -156,8 +156,8 @@ public:	// common physics interface
 	const idAngles			&GetCurrentAngularSpeed( int id = 0 ) const;
 	//HUMANHEAD END
 
-	void					WriteToSnapshot( idBitMsgDelta &msg ) const;
-	void					ReadFromSnapshot( const idBitMsgDelta &msg );
+	void					WriteToSnapshot( idBitMsg &msg ) const;
+	void					ReadFromSnapshot( const idBitMsg &msg );
 
 protected:		// HUMANHEAD nla
 	// parametric physics state

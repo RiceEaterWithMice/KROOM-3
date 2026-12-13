@@ -982,7 +982,7 @@ void hhModelDoor::ClientPredictionThink( void ) {
 hhModelDoor::WriteToSnapshot
 ================
 */
-void hhModelDoor::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhModelDoor::WriteToSnapshot( idBitMsg &msg ) const {
 	hhAnimatedEntity::WriteToSnapshot(msg);
 	hhAnimator *animator = (hhAnimator *)GetAnimator();
 	const idAnimBlend *anim = animator->CurrentAnim(ANIMCHANNEL_ALL);
@@ -1002,7 +1002,7 @@ void hhModelDoor::WriteToSnapshot( idBitMsgDelta &msg ) const {
 hhModelDoor::ReadFromSnapshot
 ================
 */
-void hhModelDoor::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhModelDoor::ReadFromSnapshot( const idBitMsg &msg ) {
 	hhAnimatedEntity::ReadFromSnapshot(msg);
 
 	bool hasAnim = !!msg.ReadBits(1);

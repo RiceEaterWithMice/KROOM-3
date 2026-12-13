@@ -462,11 +462,11 @@ public:
 	void					HideTip( void );
 	bool					IsTipVisible( void ) { return tipUp; };
 	virtual void			ClientPredictionThink( void );
-	virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg &msg );
 	//HUMANHEAD rww - made virtual
-	virtual void			WritePlayerStateToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void			ReadPlayerStateFromSnapshot( const idBitMsgDelta &msg );
+	virtual void			WritePlayerStateToSnapshot( idBitMsg &msg ) const;
+	virtual void			ReadPlayerStateFromSnapshot( const idBitMsg &msg );
 	//HUMANHEAD END
 
 	//HUMANHEAD

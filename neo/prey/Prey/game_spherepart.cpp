@@ -215,13 +215,13 @@ void hhGenericAnimatedPart::Restore( idRestoreGame *savefile ) {
 	owner.Restore(savefile);
 }
 
-void hhGenericAnimatedPart::WriteToSnapshot( idBitMsgDelta &msg ) const
+void hhGenericAnimatedPart::WriteToSnapshot( idBitMsg &msg ) const
 {
 	GetPhysics()->WriteToSnapshot(msg);
 	msg.WriteBits(owner.GetSpawnId(), 32);
 }
 
-void hhGenericAnimatedPart::ReadFromSnapshot( const idBitMsgDelta &msg )
+void hhGenericAnimatedPart::ReadFromSnapshot( const idBitMsg &msg )
 {
 	GetPhysics()->ReadFromSnapshot(msg);
 	owner.SetSpawnId(msg.ReadBits(32));

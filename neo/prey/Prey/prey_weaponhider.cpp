@@ -67,12 +67,12 @@ void hhWeaponHider::ClientPredictionThink( void ) { //rww
 	}
 }
 
-void hhWeaponHider::WriteToSnapshot( idBitMsgDelta &msg ) const { //rww
+void hhWeaponHider::WriteToSnapshot( idBitMsg &msg ) const { //rww
 	hhWeapon::WriteToSnapshot(msg);
 
 	msg.WriteFloat(WEAPON_NEXTATTACK);
 }
-void hhWeaponHider::ReadFromSnapshot( const idBitMsgDelta &msg ) { //rww
+void hhWeaponHider::ReadFromSnapshot( const idBitMsg &msg ) { //rww
 	hhWeapon::ReadFromSnapshot(msg);
 
 	nextPredictionAttack = msg.ReadFloat();

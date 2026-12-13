@@ -22,8 +22,8 @@ class hhPhysics_Player: public idPhysics_Player
 		virtual void		SaveState( void );
 		virtual	void		RestoreState( void );
 
-		void				WriteToSnapshot( idBitMsgDelta &msg, bool inVehicle ) const;
-		void				ReadFromSnapshot( const idBitMsgDelta &msg, bool inVehicle );
+		void				WriteToSnapshot( idBitMsg &msg, bool inVehicle ) const;
+		void				ReadFromSnapshot( const idBitMsg &msg, bool inVehicle );
 		void				SetDiscardSnapshot( bool discard ) { discardSnapshot = discard; }	// BFG client authoritative: parse the next snapshot but keep the predicted state
 
 		bool				IsWallWalking() const { return isWallWalking; }

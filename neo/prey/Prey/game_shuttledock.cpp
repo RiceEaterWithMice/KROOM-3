@@ -108,7 +108,7 @@ void hhShuttleDock::Restore( idRestoreGame *savefile ) {
 	savefile->ReadBool( bPlayingRechargeSound );
 }
 
-void hhShuttleDock::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhShuttleDock::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteBits(dockingZone.GetSpawnId(), 32);
 	msg.WriteBits(dockedShuttle.GetSpawnId(), 32);
 	//msg.WriteBits(dockingBeam.GetSpawnId(), 32);
@@ -119,7 +119,7 @@ void hhShuttleDock::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteBits(dockingBeamActive, 1);
 }
 
-void hhShuttleDock::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhShuttleDock::ReadFromSnapshot( const idBitMsg &msg ) {
 	int spawnId;
 
 	spawnId = msg.ReadBits(32);

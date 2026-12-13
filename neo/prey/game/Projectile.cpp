@@ -1120,7 +1120,7 @@ void idProjectile::ClientPredictionThink( void ) {
 idProjectile::WriteToSnapshot
 ================
 */
-void idProjectile::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void idProjectile::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteBits( owner.GetSpawnId(), 32 );
 	msg.WriteBits( state, 3 );
 	msg.WriteBits( fl.hidden, 1 );
@@ -1146,9 +1146,9 @@ void idProjectile::WriteToSnapshot( idBitMsgDelta &msg ) const {
 		msg.WriteFloat( origin.y );
 		msg.WriteFloat( origin.z );
 
-		msg.WriteDeltaFloat( 0.0f, velocity[0], RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, velocity[1], RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, velocity[2], RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
+		msg.WriteFloat( velocity[0], RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
+		msg.WriteFloat( velocity[1], RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
+		msg.WriteFloat( velocity[2], RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
 	}
 #endif
 }
@@ -1158,7 +1158,7 @@ void idProjectile::WriteToSnapshot( idBitMsgDelta &msg ) const {
 idProjectile::ReadFromSnapshot
 ================
 */
-void idProjectile::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void idProjectile::ReadFromSnapshot( const idBitMsg &msg ) {
 	projectileState_t newState;
 
 	owner.SetSpawnId( msg.ReadBits( 32 ) );
@@ -1288,7 +1288,7 @@ void idProjectile::ClientHideProjectile(void) {
 
 //RWWMERGE: Id's new version: handmerge this
 /*
-void idProjectile::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void idProjectile::ReadFromSnapshot( const idBitMsg &msg ) {
 	projectileState_t newState;
 
 	owner.SetSpawnId( msg.ReadBits( 32 ) );
@@ -1346,9 +1346,9 @@ void idProjectile::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 		origin.y = msg.ReadFloat();
 		origin.z = msg.ReadFloat();
 
-		velocity.x = msg.ReadDeltaFloat( 0.0f, RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
-		velocity.y = msg.ReadDeltaFloat( 0.0f, RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
-		velocity.z = msg.ReadDeltaFloat( 0.0f, RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
+		velocity.x = msg.ReadFloat( RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
+		velocity.y = msg.ReadFloat( RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
+		velocity.z = msg.ReadFloat( RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
 
 		physicsObj.SetOrigin( origin );
 		physicsObj.SetLinearVelocity( velocity );
@@ -1847,7 +1847,7 @@ void idDebris::ClientPredictionThink( void ) {
 idDebris::WriteToSnapshot
 ================
 */
-void idDebris::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void idDebris::WriteToSnapshot( idBitMsg &msg ) const {
 	GetPhysics()->WriteToSnapshot(msg);
 }
 
@@ -1856,7 +1856,7 @@ void idDebris::WriteToSnapshot( idBitMsgDelta &msg ) const {
 idDebris::ReadFromSnapshot
 ================
 */
-void idDebris::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void idDebris::ReadFromSnapshot( const idBitMsg &msg ) {
 	GetPhysics()->ReadFromSnapshot(msg);
 }
 //HUMANHEAD END

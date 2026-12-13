@@ -22,8 +22,8 @@ class hhProxDoor : public idEntity {
 
 		//rww - netcode
 		virtual void		ClientPredictionThink( void );
-		virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-		virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+		virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+		virtual void		ReadFromSnapshot( const idBitMsg &msg );
 
 		virtual void		Ticker( void );
 	
@@ -103,8 +103,8 @@ public:
 
 	//rww - netcode
 	virtual void		ClientPredictionThink( void );
-	virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadFromSnapshot( const idBitMsg &msg );
 
 	virtual void		SetProximity( float prox ) = 0;
 
@@ -138,8 +138,8 @@ public:
 
 	//rww - netcode
 	virtual void		ClientPredictionThink( void );
-	virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadFromSnapshot( const idBitMsg &msg );
 
 	virtual void		SetProximity( float prox );
 
@@ -163,8 +163,8 @@ public:
 
 	//rww - netcode
 	virtual void		ClientPredictionThink( void );
-	virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadFromSnapshot( const idBitMsg &msg );
 
 	virtual void		SetProximity( float prox );
 
@@ -189,8 +189,8 @@ public:
 
 	//rww - netcode
 	virtual void		ClientPredictionThink( void );
-	virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadFromSnapshot( const idBitMsg &msg );
 
 	virtual void		SetProximity( float prox );
 

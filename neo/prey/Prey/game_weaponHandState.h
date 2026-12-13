@@ -14,8 +14,8 @@ class hhWeaponHandState : public idClass {
 	void		Restore( idRestoreGame *savefile );
 
 	//rww - network code
-	virtual void		WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void		ReadFromSnapshot( const idBitMsgDelta &msg );
+	virtual void		WriteToSnapshot( idBitMsg &msg ) const;
+	virtual void		ReadFromSnapshot( const idBitMsg &msg );
 
 	int			Archive( const char *newWeaponDef = NULL, int newWeaponTransition = 0,
 					  const char *newHandDef = NULL, int newHandTransition = 0 );

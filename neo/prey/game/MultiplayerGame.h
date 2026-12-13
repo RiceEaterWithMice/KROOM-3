@@ -142,8 +142,8 @@ public:
 
 	void			CheckScoreChange(int clientNum, int oldScore, int newScore, bool leavingGame); //HUMANHEAD rww
 
-	void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-	void			ReadFromSnapshot( const idBitMsgDelta &msg );
+	void			WriteToSnapshot( idBitMsg &msg ) const;
+	void			ReadFromSnapshot( const idBitMsg &msg );
 
 	// game state
 	typedef enum {

@@ -19,7 +19,7 @@ END_CLASS
 hhWeaponCrawlerGrenade::WriteToSnapshot
 =================
 */
-void hhWeaponCrawlerGrenade::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhWeaponCrawlerGrenade::WriteToSnapshot( idBitMsg &msg ) const {
 	hhWeapon::WriteToSnapshot(msg);
 	msg.WriteBits(WEAPON_ALTMODE, 1);
 }
@@ -29,7 +29,7 @@ void hhWeaponCrawlerGrenade::WriteToSnapshot( idBitMsgDelta &msg ) const {
 hhWeaponCrawlerGrenade::ReadFromSnapshot
 =================
 */
-void hhWeaponCrawlerGrenade::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhWeaponCrawlerGrenade::ReadFromSnapshot( const idBitMsg &msg ) {
 	hhWeapon::ReadFromSnapshot(msg);
 	WEAPON_ALTMODE = !!msg.ReadBits(1);
 }

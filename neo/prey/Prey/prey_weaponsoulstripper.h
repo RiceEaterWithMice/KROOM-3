@@ -95,8 +95,8 @@ class hhWeaponSoulStripper : public hhWeapon {
 
 		//rww - network friendliness
 		virtual void	ClientUpdateFC(int fcType, int fcDefNumber);
-		virtual void	WriteToSnapshot( idBitMsgDelta &msg ) const;
-		virtual void	ReadFromSnapshot( const idBitMsgDelta &msg );
+		virtual void	WriteToSnapshot( idBitMsg &msg ) const;
+		virtual void	ReadFromSnapshot( const idBitMsg &msg );
 
 		virtual int		GetClipBits(void) const;
 

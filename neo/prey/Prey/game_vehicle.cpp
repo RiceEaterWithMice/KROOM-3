@@ -49,7 +49,7 @@ void hhVehicleThruster::Restore( idRestoreGame *savefile ) {
 	savefile->ReadVec3(localVelocity);
 }
 
-void hhVehicleThruster::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhVehicleThruster::WriteToSnapshot( idBitMsg &msg ) const {
 	WriteBindToSnapshot(msg);
 	GetPhysics()->WriteToSnapshot(msg);
 
@@ -76,7 +76,7 @@ void hhVehicleThruster::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteBits(IsHidden(), 1);
 }
 
-void hhVehicleThruster::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhVehicleThruster::ReadFromSnapshot( const idBitMsg &msg ) {
 	ReadBindFromSnapshot(msg);
 	GetPhysics()->ReadFromSnapshot(msg);
 
@@ -1695,7 +1695,7 @@ void hhVehicle::RemoveVehicle() {
 	PostEventMS( &EV_Remove, 3000 );			// Give anything targetting it a chance to retarget
 }
 
-void hhVehicle::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhVehicle::WriteToSnapshot( idBitMsg &msg ) const {
 	physicsObj.WriteToSnapshot( msg );
 	assert(currentPower < (1<<20));
 	msg.WriteBits(currentPower, 20);
@@ -1736,7 +1736,7 @@ void hhVehicle::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	}
 }
 
-void hhVehicle::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhVehicle::ReadFromSnapshot( const idBitMsg &msg ) {
 	physicsObj.ReadFromSnapshot( msg );
 	currentPower = msg.ReadBits(20);
 	health = msg.ReadBits(12);

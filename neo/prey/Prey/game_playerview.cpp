@@ -105,7 +105,7 @@ void hhPlayerView::Restore( idRestoreGame *savefile ) {
 
 //rwwFIXME it may be possible to remove a lot of this junk by assuring events happen on the client as they do on the server
 //concerning damage etc.
-void hhPlayerView::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhPlayerView::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteFloat(viewOffset.x);
 	msg.WriteFloat(viewOffset.y);
 	msg.WriteFloat(viewOffset.z);
@@ -173,7 +173,7 @@ void hhPlayerView::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat(viewOverlayColor.z);
 }
 
-void hhPlayerView::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhPlayerView::ReadFromSnapshot( const idBitMsg &msg ) {
 	viewOffset.x = msg.ReadFloat();
 	viewOffset.y = msg.ReadFloat();
 	viewOffset.z = msg.ReadFloat();

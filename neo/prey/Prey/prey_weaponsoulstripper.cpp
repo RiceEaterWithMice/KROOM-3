@@ -1294,7 +1294,7 @@ hhWeaponSoulStripper::WriteToSnapshot
 rww - write applicable weapon values to snapshot
 =================
 */
-void hhWeaponSoulStripper::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhWeaponSoulStripper::WriteToSnapshot( idBitMsg &msg ) const {
 	//target entity
 	if (targetNode) {
 		msg.WriteBits(1, 1);
@@ -1323,7 +1323,7 @@ hhWeaponSoulStripper::ReadFromSnapshot
 rww - read applicable weapon values from snapshot
 =================
 */
-void hhWeaponSoulStripper::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhWeaponSoulStripper::ReadFromSnapshot( const idBitMsg &msg ) {
 	//target entity
 	bool hasEnt = !!msg.ReadBits(1);
 	if (hasEnt)	{

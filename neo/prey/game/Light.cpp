@@ -924,7 +924,7 @@ void idLight::ClientPredictionThink( void ) {
 idLight::WriteToSnapshot
 ================
 */
-void idLight::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void idLight::WriteToSnapshot( idBitMsg &msg ) const {
 
 	GetPhysics()->WriteToSnapshot( msg );
 	WriteBindToSnapshot( msg );
@@ -963,7 +963,7 @@ void idLight::WriteToSnapshot( idBitMsgDelta &msg ) const {
 idLight::ReadFromSnapshot
 ================
 */
-void idLight::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void idLight::ReadFromSnapshot( const idBitMsg &msg ) {
 	idVec4	shaderColor;
 	int		oldCurrentLevel = currentLevel;
 	idVec3	oldBaseColor = baseColor;

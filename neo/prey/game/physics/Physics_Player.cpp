@@ -2095,7 +2095,7 @@ const int	PLAYER_MOVEMENT_FLAGS_BITS		= 8;
 idPhysics_Player::WriteToSnapshot
 ================
 */
-void idPhysics_Player::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void idPhysics_Player::WriteToSnapshot( idBitMsg &msg ) const {
 	//HUMANHEAD rww
 	assert(current.velocity.Length() < PLAYER_VELOCITY_MAX);
 	assert(current.pushVelocity.Length() < PLAYER_VELOCITY_MAX);
@@ -2106,16 +2106,16 @@ void idPhysics_Player::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat( current.velocity[0], PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
 	msg.WriteFloat( current.velocity[1], PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
 	msg.WriteFloat( current.velocity[2], PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( current.origin[0], current.localOrigin[0] );
-	msg.WriteDeltaFloat( current.origin[1], current.localOrigin[1] );
-	msg.WriteDeltaFloat( current.origin[2], current.localOrigin[2] );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[0], PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[1], PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.pushVelocity[2], PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
-	msg.WriteDeltaFloat( 0.0f, current.stepUp );
+	msg.WriteFloat( current.localOrigin[0] );
+	msg.WriteFloat( current.localOrigin[1] );
+	msg.WriteFloat( current.localOrigin[2] );
+	msg.WriteFloat( current.pushVelocity[0], PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.pushVelocity[1], PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.pushVelocity[2], PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
+	msg.WriteFloat( current.stepUp );
 	msg.WriteBits( current.movementType, PLAYER_MOVEMENT_TYPE_BITS );
 	msg.WriteBits( current.movementFlags, PLAYER_MOVEMENT_FLAGS_BITS );
-	msg.WriteDeltaInt( 0, current.movementTime );
+	msg.WriteInt( current.movementTime );
 }
 
 /*
@@ -2123,7 +2123,7 @@ void idPhysics_Player::WriteToSnapshot( idBitMsgDelta &msg ) const {
 idPhysics_Player::ReadFromSnapshot
 ================
 */
-void idPhysics_Player::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void idPhysics_Player::ReadFromSnapshot( const idBitMsg &msg ) {
 	current.origin[0] = msg.ReadFloat();
 	current.origin[1] = msg.ReadFloat();
 	current.origin[2] = msg.ReadFloat();
@@ -2136,16 +2136,16 @@ void idPhysics_Player::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	assert(!FLOAT_IS_NAN(current.velocity[0])); //HUMANHEAD rww
 	assert(!FLOAT_IS_NAN(current.velocity[1])); //HUMANHEAD rww
 	assert(!FLOAT_IS_NAN(current.velocity[2])); //HUMANHEAD rww
-	current.localOrigin[0] = msg.ReadDeltaFloat( current.origin[0] );
-	current.localOrigin[1] = msg.ReadDeltaFloat( current.origin[1] );
-	current.localOrigin[2] = msg.ReadDeltaFloat( current.origin[2] );
-	current.pushVelocity[0] = msg.ReadDeltaFloat( 0.0f, PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
-	current.pushVelocity[1] = msg.ReadDeltaFloat( 0.0f, PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
-	current.pushVelocity[2] = msg.ReadDeltaFloat( 0.0f, PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
-	current.stepUp = msg.ReadDeltaFloat( 0.0f );
+	current.localOrigin[0] = msg.ReadFloat();
+	current.localOrigin[1] = msg.ReadFloat();
+	current.localOrigin[2] = msg.ReadFloat();
+	current.pushVelocity[0] = msg.ReadFloat( PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
+	current.pushVelocity[1] = msg.ReadFloat( PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
+	current.pushVelocity[2] = msg.ReadFloat( PLAYER_VELOCITY_EXPONENT_BITS, PLAYER_VELOCITY_MANTISSA_BITS );
+	current.stepUp = msg.ReadFloat();
 	current.movementType = msg.ReadBits( PLAYER_MOVEMENT_TYPE_BITS );
 	current.movementFlags = msg.ReadBits( PLAYER_MOVEMENT_FLAGS_BITS );
-	current.movementTime = msg.ReadDeltaInt( 0 );
+	current.movementTime = msg.ReadInt();
 
 	if ( clipModel ) {
 		clipModel->Link( gameLocal.clip, self, 0, current.origin, clipModel->GetAxis() );

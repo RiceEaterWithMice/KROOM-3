@@ -52,13 +52,13 @@ void hhEntityFx::Restore( idRestoreGame *savefile ) {
 // HUMANHEAD END
 }
 
-void hhEntityFx::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhEntityFx::WriteToSnapshot( idBitMsg &msg ) const {
 	idEntityFx::WriteToSnapshot(msg);
 
 	fxInfo.WriteToSnapshot(msg);
 }
 
-void hhEntityFx::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhEntityFx::ReadFromSnapshot( const idBitMsg &msg ) {
 	idEntityFx::ReadFromSnapshot(msg);
 
 	fxInfo.ReadFromSnapshot(msg);

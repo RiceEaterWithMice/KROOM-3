@@ -345,7 +345,7 @@ hhBeamSystem::WriteToSnapshot
 rww - write applicable beam values to snapshot
 =================
 */
-void hhBeamSystem::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhBeamSystem::WriteToSnapshot( idBitMsg &msg ) const {
 #if !GOLD
 	gameLocal.Warning("Beam %i being sync'd by server!\n", entityNumber);
 #endif
@@ -404,7 +404,7 @@ hhBeamSystem::ReadFromSnapshot
 rww - read applicable beam values from snapshot
 =================
 */
-void hhBeamSystem::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhBeamSystem::ReadFromSnapshot( const idBitMsg &msg ) {
 	GetPhysics()->ReadFromSnapshot( msg );
 
 	beamTime = msg.ReadFloat();

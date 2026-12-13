@@ -48,7 +48,7 @@ hhSoundLeadInController::WriteToSnapshot
 HUMANHEAD: rww
 ================
 */
-void hhSoundLeadInController::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhSoundLeadInController::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteBits(lastLeadChannel, 8);
 	msg.WriteBits(lastLoopChannel, 8);
 
@@ -67,7 +67,7 @@ within this class, and this logic may need to be adjusted on a per-case basis if
 more instances are to be sync'd over the net using this method.
 ================
 */
-void hhSoundLeadInController::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhSoundLeadInController::ReadFromSnapshot( const idBitMsg &msg ) {
 	lastLeadChannel = msg.ReadBits(8);
 	lastLoopChannel = msg.ReadBits(8);
 

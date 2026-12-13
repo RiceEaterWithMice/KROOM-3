@@ -138,7 +138,7 @@ void hhHand::Restore( idRestoreGame *savefile ) {
 }
 
 //rww - network code
-void hhHand::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhHand::WriteToSnapshot( idBitMsg &msg ) const {
 	//physicsObj.WriteToSnapshot(msg);
 	//rww - trying to keep this all local
 
@@ -188,7 +188,7 @@ void hhHand::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	idAnimatedEntity::WriteToSnapshot(msg);
 }
 
-void hhHand::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhHand::ReadFromSnapshot( const idBitMsg &msg ) {
 	//physicsObj.ReadFromSnapshot(msg);
 	//rww - trying to keep this all local
 

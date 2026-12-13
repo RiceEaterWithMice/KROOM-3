@@ -92,8 +92,8 @@ class hhProjectile : public idProjectile {
 		void					Save( idSaveGame *savefile ) const;
 		void					Restore( idRestoreGame *savefile );
 
-		virtual void			WriteToSnapshot( idBitMsgDelta &msg ) const;
-		virtual void			ReadFromSnapshot( const idBitMsgDelta &msg );
+		virtual void			WriteToSnapshot( idBitMsg &msg ) const;
+		virtual void			ReadFromSnapshot( const idBitMsg &msg );
 		virtual void			ClientHideProjectile(void);
 
 		virtual const int		GetWeaponNum( void ) const { return weaponNum; } // HUMANHEAD CJR:  weapon-specific index on each projectile

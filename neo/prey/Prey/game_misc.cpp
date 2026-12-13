@@ -87,12 +87,12 @@ void hhWallWalkable::Think() {
 	}
 }
 
-void hhWallWalkable::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhWallWalkable::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteBits(wallwalkOn, 1);
 	msg.WriteBits(IsActive(TH_THINK), 1);
 }
 
-void hhWallWalkable::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhWallWalkable::ReadFromSnapshot( const idBitMsg &msg ) {
 	bool enabled = !!msg.ReadBits(1);
 	if (wallwalkOn != enabled) {
 		SetWallWalkable(enabled);
@@ -184,12 +184,12 @@ void hhFuncEmitter::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( particleStartTime );
 }
 
-void hhFuncEmitter::WriteToSnapshot( idBitMsgDelta &msg ) const {
+void hhFuncEmitter::WriteToSnapshot( idBitMsg &msg ) const {
 	msg.WriteFloat( renderEntity.shaderParms[ SHADERPARM_PARTICLE_STOPTIME ] );
 	msg.WriteFloat( renderEntity.shaderParms[ SHADERPARM_TIMEOFFSET ] );
 }
 
-void hhFuncEmitter::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhFuncEmitter::ReadFromSnapshot( const idBitMsg &msg ) {
 	renderEntity.shaderParms[ SHADERPARM_PARTICLE_STOPTIME ] = msg.ReadFloat();
 	renderEntity.shaderParms[ SHADERPARM_TIMEOFFSET ] = msg.ReadFloat();
 	if ( msg.HasChanged() ) {

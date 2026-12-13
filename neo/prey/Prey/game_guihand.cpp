@@ -22,14 +22,14 @@ void hhGuiHand::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( actionAnimDoneTime );
 }
 
-void hhGuiHand::WriteToSnapshot( idBitMsgDelta &msg ) const
+void hhGuiHand::WriteToSnapshot( idBitMsg &msg ) const
 {
 	hhHand::WriteToSnapshot(msg);
 
 	msg.WriteBits(actionAnimDoneTime, 32);
 }
 
-void hhGuiHand::ReadFromSnapshot( const idBitMsgDelta &msg ) {
+void hhGuiHand::ReadFromSnapshot( const idBitMsg &msg ) {
 	hhHand::ReadFromSnapshot(msg);
 
 	actionAnimDoneTime = msg.ReadBits(32);
