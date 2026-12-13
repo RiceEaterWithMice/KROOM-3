@@ -853,7 +853,7 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, int id, const idB
 idGameLocal::ClientPrediction
 ================
 */
-gameReturn_t idGameLocal::ClientPrediction( int clientNum, const usercmd_t *clientCmds, bool lastPredictFrame ) {
+gameReturn_t idGameLocal::ClientPrediction( int clientNum, bool lastPredictFrame ) {
 	PROFILE_SCOPE("ClientPrediction", PROFMASK_NORMAL); //HUMANHEAD rww
 
 	idEntity *ent;
@@ -895,11 +895,6 @@ gameReturn_t idGameLocal::ClientPrediction( int clientNum, const usercmd_t *clie
 		isNewFrame = true;
 	} else {
 		isNewFrame = false;
-	}
-
-	// set the user commands for this frame
-	if ( clientCmds != usercmds ) {
-		NET_MEMCPY( usercmds, clientCmds, numClients * sizeof( usercmds[ 0 ] ) ); //HUMANHEAD rww - testing out performance for simd memcpy
 	}
 
 	//HUMANHEAD rww - do this for portals
@@ -1549,7 +1544,7 @@ void idGameLocal::ClientRunFrame( idUserCmdMgr &cmdMgr, int activeEditors, bool 
 		}
 	}
 
-	ret = ClientPrediction( localNum, usercmds, lastPredictFrame );
+	ret = ClientPrediction( localNum, lastPredictFrame );
 
 	DemoWriteGameInfo();
 

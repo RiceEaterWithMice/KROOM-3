@@ -478,8 +478,7 @@ public:
 	void					ServerClientConnect( int clientNum );
 	void					ServerProcessReliableMessage( int clientNum, int type, const idBitMsg &msg );
 	void					ClientProcessReliableMessage( int clientNum, int type, const idBitMsg &msg );
-	virtual gameReturn_t	RunFramePrey( const usercmd_t *clientCmds, int activeEditors ) = 0;
-	gameReturn_t			ClientPrediction( int clientNum, const usercmd_t *clientCmds, bool lastPredictFrame );
+	gameReturn_t			ClientPrediction( int clientNum, bool lastPredictFrame );
 	// BFG glue
 	bool					PrepareUserCmd( idUserCmdMgr &cmdMgr, int playerNum );
 	void					ServerWriteInitialMessages( int clientNum );

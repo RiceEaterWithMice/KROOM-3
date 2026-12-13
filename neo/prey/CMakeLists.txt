@@ -28,6 +28,10 @@ set(src_prey_game
 	game/Projectile.cpp
 	game/Pvs.cpp
 	game/Game_bfg.cpp
+	game/Game_captions.cpp
+	game/Game_demo.cpp
+	game/Game_frame.cpp
+	game/Game_lobby.cpp
 	game/SecurityCamera.cpp
 	game/SmokeParticles.cpp
 	game/Sound.cpp

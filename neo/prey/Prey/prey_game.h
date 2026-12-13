@@ -24,7 +24,6 @@ public:
 	virtual void			InitFromNewMap( const char *mapName, idRenderWorld *renderWorld, idSoundWorld *soundWorld, int gameMode, int randseed, int activeEditors  );
 	virtual void			RadiusDamage( const idVec3 &origin, idEntity *inflictor, idEntity *attacker, idEntity *ignoreDamage, idEntity *ignorePush, const char *damageDefName, float dmgPower = 1.0f );// jrm
 	virtual void			RadiusPush( const idVec3 &origin, const float radius, const float push, const idEntity *inflictor, const idEntity *ignore, float inflictorScale, const bool quake );
-	virtual gameReturn_t	RunFramePrey( const usercmd_t *clientCmds, int activeEditors );
 	virtual void			CacheDictionaryMedia( const idDict *dict );
 
 	// added functionality functions
