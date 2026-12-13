@@ -855,11 +855,9 @@ void idGameLocal::SetLocalClient( int clientNum ) {
 idGameLocal::SetUserInfo
 ============
 */
-const idDict* idGameLocal::SetUserInfo( int clientNum, const idDict &userInfo, bool isClient, bool canModify ) {
+const idDict* idGameLocal::SetUserInfo( int clientNum, const idDict &userInfo, bool canModify ) {
 	int i;
 	bool modifiedInfo = false;
-
-	this->isClient = isClient;
 
 	if ( clientNum >= 0 && clientNum < MAX_CLIENTS ) {
 		idGameLocal::userInfo[ clientNum ] = userInfo;
@@ -2998,7 +2996,7 @@ void idGameLocal::SpawnArtificialPlayer(void) {
 	}
 
 	GetAPUserInfo(apUI, clientNum);
-	SetUserInfo(clientNum, apUI, false, false);
+	SetUserInfo(clientNum, apUI, false);
 	mpGame.SpawnPlayer( clientNum );
 }
 //HUMANHEAD END

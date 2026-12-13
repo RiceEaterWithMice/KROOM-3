@@ -474,7 +474,7 @@ public:
 	void					SetLocalClient( int clientNum );
 	void					SpawnPlayer( int clientNum );
 	const idDict *			GetUserInfo( int clientNum );
-	const idDict *			SetUserInfo( int clientNum, const idDict &userInfo, bool isClient, bool canModify );
+	const idDict *			SetUserInfo( int clientNum, const idDict &userInfo, bool canModify );
 	void					ServerClientConnect( int clientNum );
 	void					ServerProcessReliableMessage( int clientNum, int type, const idBitMsg &msg );
 	void					ClientProcessReliableMessage( int clientNum, int type, const idBitMsg &msg );

@@ -362,9 +362,7 @@ void idGameLocal::SyncPlayersWithLobbyUsers( bool initial ) {
 			if ( freePlayerDataIndex == GetLocalClientNum() ) {
 				FillLocalUserInfo( info );
 			}
-			const bool savedIsClient = isClient;
 			ApplyUserInfo( freePlayerDataIndex, info, true );
-			isClient = savedIsClient;
 		}
 
 		if ( freePlayerDataIndex == GetLocalClientNum() ) {

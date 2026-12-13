@@ -123,8 +123,6 @@ idGameLocal::InitLocalClient
 ================
 */
 void idGameLocal::InitLocalClient( int clientNum ) {
-	isServer = false;
-	isClient = true;
 	localClientNum = clientNum;
 	clientSmoothing = net_clientSmoothing.GetFloat();
 }
@@ -1287,9 +1285,6 @@ void idGameLocal::ClientReadSnapshot( const idSnapShot &ss ) {
 		return;
 	}
 
-	isServer = false;
-	isClient = true;
-
 	gameRenderWorld->DebugClearLines( time );
 	gameRenderWorld->DebugClearPolygons( time );
 
@@ -1622,8 +1617,7 @@ void idGameLocal::FillLocalUserInfo( idDict &info ) const {
 ================
 idGameLocal::ApplyUserInfo
 
-Server side: store the user info of a player. SetUserInfo() also flips isClient
-for the dhewm3 netcode, keep the BFG state intact.
+Server side: store the user info of a player.
 ================
 */
 void idGameLocal::ApplyUserInfo( int clientNum, const idDict &info, bool canModify ) {
@@ -1637,9 +1631,7 @@ void idGameLocal::ApplyUserInfo( int clientNum, const idDict &info, bool canModi
 			d.Set( "ui_name", name );
 		}
 	}
-	const bool savedIsClient = isClient;
-	SetUserInfo( clientNum, d, false, canModify );
-	isClient = savedIsClient;
+	SetUserInfo( clientNum, d, canModify );
 }
 
 /*

@@ -7490,7 +7490,7 @@ hhArtificialPlayer::hhArtificialPlayer(void) {
 void hhArtificialPlayer::Spawn( void ) {
 	idDict apUI;
 	gameLocal.GetAPUserInfo(apUI, entityNumber);
-	gameLocal.SetUserInfo(entityNumber, apUI, gameLocal.isClient, false);
+	gameLocal.SetUserInfo(entityNumber, apUI, false);
 
 	SetPlayerModel(false); //force an update on the player model
 }
