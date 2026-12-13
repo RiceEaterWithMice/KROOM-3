@@ -180,6 +180,19 @@ public:
 	int						snapshotSequence;		// last snapshot this entity was in
 	int						snapshotBits;			// number of bits this entity occupied in the last snapshot
 
+	// client side render interpolation between two snapshots (movers, rigid bodies and the like)
+	struct netInterp_t {
+		bool				active;
+		int					lastSnapWall;			// wall clock time the last snapshot of this entity arrived
+		int					startWall;
+		int					durationWall;
+		idVec3				fromOrigin, toOrigin;
+		idQuat				fromQuat, toQuat;
+	}						netInterp;
+	bool					NetInterpEligible( void ) const;
+	void					NetInterpBegin( const idVec3 &fromOrigin, const idMat3 &fromAxis );
+	bool					NetInterpApply( void );	// per frame, true while interpolating
+
 	idStr					name;					// name of entity
 	idDict					spawnArgs;				// key/value pairs used to spawn and initialize entity
 	idScriptObject			scriptObject;			// contains all script defined data for this entity

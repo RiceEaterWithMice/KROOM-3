@@ -2176,6 +2176,8 @@ static const int SNAP_LAST_CLIENT_FRAME_END = SNAP_LAST_CLIENT_FRAME + MAX_PLAYE
 
 #define SNAP_BUFFER_SIZE 4096
 
+idCVar net_pvsCull( "net_pvsCull", "0", CVAR_GAME | CVAR_BOOL, "only send entities that are in the PVS of a peer (uses the engine snapshot visMask, experimental)" );
+idCVar net_clientInterpolate( "net_clientInterpolate", "1", CVAR_GAME | CVAR_BOOL, "interpolate movers and rigid bodies between snapshots (renders one snapshot interval in the past)" );
 idCVar net_clientReplay( "net_clientReplay", "1", CVAR_GAME | CVAR_BOOL, "replay unacknowledged usercmds of the local player after each snapshot" );
 
 /*
@@ -2231,6 +2233,46 @@ void idGameLocal::ServerWriteSnapshot( idSnapShot &ss ) {
 		ss.S_AddObject( SNAP_LAST_CLIENT_FRAME + i, ~0U, msg, "Last client frame" );
 	}
 
+	// per peer visibility. The engine sends an object to a peer only while its bit (peer + 1) is set
+	// in the object's visMask; objects that are not visible go stale on that peer (BFG snapshot
+	// feature, d3xp never used it). Off by default: net_pvsCull 1
+	static uint32 entVisMask[ MAX_GENTITIES ];
+	const bool pvsCull = net_pvsCull.GetBool() && isMultiplayer;
+	if ( pvsCull ) {
+		for ( int i = 0; i < MAX_GENTITIES; i++ ) {
+			entVisMask[ i ] = 1;	// bit 0 is the receiving side's own index
+		}
+		idLobbyBase &lobby = session->GetActingGameStateLobbyBase();
+		for ( int i = 0; i < MAX_CLIENTS && i < lobbyUserIDs.Num(); i++ ) {
+			idPlayer *viewer = static_cast<idPlayer *>( entities[ i ] );
+			if ( viewer == NULL || !viewer->IsType( idPlayer::Type ) ) {
+				continue;
+			}
+			const int peer = lobby.PeerIndexFromLobbyUser( lobbyUserIDs[ i ] );
+			if ( peer < 0 || peer + 1 >= 32 ) {
+				continue;
+			}
+			const uint32 bit = 1U << ( peer + 1 );
+			// the player we spectate decides what is relevant
+			idPlayer *spectated = viewer->spectating && viewer->spectator != viewer->entityNumber && entities[ viewer->spectator ] ?
+				static_cast<idPlayer *>( entities[ viewer->spectator ] ) : viewer;
+			int sourceAreas[ idEntity::MAX_PVS_AREAS ];
+			// don't use the PVS areas of the entity for this, they depend on animations
+			const int numSourceAreas = gameRenderWorld->BoundsInAreas( spectated->GetPlayerPhysics()->GetAbsBounds(), sourceAreas, idEntity::MAX_PVS_AREAS );
+			pvsHandle_t handle = pvs.SetupCurrentPVS( sourceAreas, numSourceAreas, PVS_NORMAL );
+			for ( idEntity *ent = spawnedEntities.Next(); ent != NULL; ent = ent->spawnNode.Next() ) {
+				if ( ent->entityNumber >= MAX_GENTITIES ) {
+					continue;
+				}
+				// players, entities that have no area (so no way to tell) and everything in view
+				if ( ent->entityNumber < MAX_CLIENTS || ent->GetNumPVSAreas() <= 0 || ent->PhysicsTeamInPVS( handle ) ) {
+					entVisMask[ ent->entityNumber ] |= bit;
+				}
+			}
+			pvs.FreeCurrentPVS( handle );
+		}
+	}
+
 	// entities
 	for ( idEntity *ent = spawnedEntities.Next(); ent != NULL; ent = ent->spawnNode.Next() ) {
 		if ( !ent->fl.networkSync || ent->fl.clientEntity || ent->entityNumber >= MAX_GENTITIES ) {
@@ -2243,7 +2285,7 @@ void idGameLocal::ServerWriteSnapshot( idSnapShot &ss ) {
 		delta.WriteBits( ent->GetType()->typeNum, idClass::GetTypeNumBits() );
 		delta.WriteBits( ServerRemapDecl( -1, DECL_ENTITYDEF, ent->entityDefNumber ), entityDefBits );
 		ent->WriteToSnapshot( delta );
-		ss.S_AddObject( SNAP_ENTITIES + ent->entityNumber, ~0U, msg, ent->GetName() );
+		ss.S_AddObject( SNAP_ENTITIES + ent->entityNumber, pvsCull ? entVisMask[ ent->entityNumber ] : ~0U, msg, ent->GetName() );
 	}
 }
 
@@ -2404,8 +2446,19 @@ void idGameLocal::ClientReadSnapshot( const idSnapShot &ss ) {
 			ent->NetResurrect();
 		}
 
+		// where the entity is shown right now, for render interpolation
+		const idVec3 shownOrigin = ent->GetRenderEntity()->origin;
+		const idMat3 shownAxis = ent->GetRenderEntity()->axis;
+		const bool wasKnown = ent->netInterp.lastSnapWall != 0;
 		ent->ReadFromSnapshot( delta );
 		ent->snapshotBits = msg.GetSize() * 8;
+		if ( net_clientInterpolate.GetBool() ) {
+			if ( wasKnown ) {
+				ent->NetInterpBegin( shownOrigin, shownAxis );
+			} else {
+				ent->netInterp.lastSnapWall = Sys_Milliseconds();
+			}
+		}
 	}
 
 	// player state of the local player (or of the player it spectates)
@@ -2528,6 +2581,17 @@ void idGameLocal::ClientRunFrame( idUserCmdMgr &cmdMgr, int activeEditors, bool 
 	}
 
 	ret = ClientPrediction( localNum, usercmds, lastPredictFrame );
+
+	DemoWriteGameInfo();
+
+	// render interpolation of snapshot driven entities
+	if ( net_clientInterpolate.GetBool() ) {
+		for ( idEntity *ent = snapshotEntities.Next(); ent != NULL; ent = ent->snapshotNode.Next() ) {
+			if ( ent->netInterp.active ) {
+				ent->NetInterpApply();
+			}
+		}
+	}
 
 	// BFG client authoritative movement: report where we ended up, the server takes it if plausible
 	if ( fetchedCmd[ localNum ] != NULL ) {

@@ -473,6 +473,8 @@ public:
 	virtual bool			CheckInCinematic();
 	virtual void			StartDemoPlayback( idRenderWorld *renderworld );
 	virtual bool			ProcessDemoCommand( idDemoFile *readDemo );
+	void					DemoWriteGameInfo();
+	enum { GCMD_UNKNOWN, GCMD_GAMETIME };
 	virtual void			ClearCaptions( idStr shaderName );
 	virtual void			SetCaption( idStr caption, idVec4 color, int priority, idStr shaderName );
 

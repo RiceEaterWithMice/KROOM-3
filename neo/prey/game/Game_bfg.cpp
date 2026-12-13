@@ -140,6 +140,7 @@ void idGameLocal::RunFrame( idUserCmdMgr &cmdMgr, int activeEditors, gameReturn_
 	numClients = Max( numClients, 0 );
 
 	gameReturn_t preyRet = RunFramePrey( usercmds, activeEditors );
+	DemoWriteGameInfo();
 	ret = preyRet;
 }
 
@@ -439,9 +440,44 @@ void idGameLocal::StartDemoPlayback( idRenderWorld *renderworld ) {
 	smokeParticles->Init();
 }
 
+/*
+================
+idGameLocal::DemoWriteGameInfo
+
+BFG demos record the render world (entity defs, lights, sound world commands); the game only has to
+record its time so playback runs on the recorded clock.
+================
+*/
+void idGameLocal::DemoWriteGameInfo() {
+	if ( common->WriteDemo() != NULL ) {
+		common->WriteDemoInt( DS_GAME );
+		common->WriteDemoInt( GCMD_GAMETIME );
+		common->WriteDemoInt( previousTime );
+		common->WriteDemoInt( time );
+		common->WriteDemoInt( framenum );
+		common->WriteDemoInt( realClientTime );
+	}
+}
+
 bool idGameLocal::ProcessDemoCommand( idDemoFile *readDemo ) {
-	// Prey does not record game state into demos
-	return false;
+	int cmd = GCMD_UNKNOWN;
+
+	if ( !common->ReadDemoInt( cmd ) ) {
+		return false;
+	}
+
+	switch ( cmd ) {
+		case GCMD_GAMETIME:
+			common->ReadDemoInt( previousTime );
+			common->ReadDemoInt( time );
+			common->ReadDemoInt( framenum );
+			common->ReadDemoInt( realClientTime );
+			break;
+		default:
+			common->Error( "Bad demo game command '%d' in demo stream", cmd );
+			break;
+	}
+	return true;
 }
 
 /*

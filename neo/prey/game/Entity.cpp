@@ -299,6 +299,7 @@ idEntity::idEntity() : reactions(1) { // HUMANHEAD JRM
 
 	entityNumber	= ENTITYNUM_NONE;
 	entityDefNumber = -1;
+	memset( &netInterp, 0, sizeof( netInterp ) );
 
 	spawnNode.SetOwner( this );
 	activeNode.SetOwner( this );
@@ -1306,7 +1307,91 @@ void idEntity::UpdateModelTransform( void ) {
 	} else {
 		renderEntity.axis = GetPhysics()->GetAxis();
 		renderEntity.origin = GetPhysics()->GetOrigin();
+		if ( netInterp.active ) {
+			// keep the interpolated position instead of popping to the snapshot position
+			NetInterpApply();
+		}
 	}
+}
+
+/*
+================
+idEntity::NetInterpEligible
+
+Only entities that are moved by nothing but snapshots: movers and rigid bodies that are not part of a
+team, not bound, not actors/ragdolls/projectiles.
+================
+*/
+bool idEntity::NetInterpEligible( void ) const {
+	if ( !gameLocal.isClient || entityNumber < MAX_CLIENTS || entityNumber >= MAX_GENTITIES ) {
+		return false;
+	}
+	if ( IsType( idActor::Type ) || IsType( idAFEntity_Base::Type ) || IsType( idProjectile::Type ) || IsType( idPlayer::Type ) ) {
+		return false;
+	}
+	if ( bindMaster || ( teamMaster && teamMaster != this ) || teamChain || IsHidden() ) {
+		return false;
+	}
+	const idPhysics *phys = const_cast<idEntity *>( this )->GetPhysics();
+	if ( phys == NULL ) {
+		return false;
+	}
+	return phys->IsType( idPhysics_Parametric::Type ) || phys->IsType( idPhysics_RigidBody::Type );
+}
+
+/*
+================
+idEntity::NetInterpBegin
+
+Called right after a snapshot was read, fromOrigin/fromAxis is where the entity was rendered before.
+================
+*/
+void idEntity::NetInterpBegin( const idVec3 &fromOrigin, const idMat3 &fromAxis ) {
+	const int now = Sys_Milliseconds();
+	const int sinceLast = netInterp.lastSnapWall ? now - netInterp.lastSnapWall : 0;
+	netInterp.lastSnapWall = now;
+
+	if ( !NetInterpEligible() || sinceLast <= 0 ) {
+		netInterp.active = false;
+		return;
+	}
+
+	const idVec3 to = GetPhysics()->GetOrigin();
+	if ( ( to - fromOrigin ).LengthSqr() > Square( 128.0f ) || ( ( to - fromOrigin ).LengthSqr() < 0.01f && GetPhysics()->GetAxis() == fromAxis ) ) {
+		// teleported or did not move
+		netInterp.active = false;
+		return;
+	}
+
+	netInterp.fromOrigin = fromOrigin;
+	netInterp.toOrigin = to;
+	netInterp.fromQuat = fromAxis.ToQuat();
+	netInterp.toQuat = GetPhysics()->GetAxis().ToQuat();
+	netInterp.startWall = now;
+	netInterp.durationWall = idMath::ClampInt( 16, 250, sinceLast );
+	netInterp.active = true;
+}
+
+/*
+================
+idEntity::NetInterpApply
+================
+*/
+bool idEntity::NetInterpApply( void ) {
+	if ( !netInterp.active ) {
+		return false;
+	}
+	float t = ( Sys_Milliseconds() - netInterp.startWall ) / (float)netInterp.durationWall;
+	if ( t >= 1.0f ) {
+		netInterp.active = false;
+		t = 1.0f;
+	}
+	renderEntity.origin = netInterp.fromOrigin + ( netInterp.toOrigin - netInterp.fromOrigin ) * t;
+	renderEntity.axis = idQuat().Slerp( netInterp.fromQuat, netInterp.toQuat, t ).ToMat3();
+	if ( modelDefHandle != -1 && gameRenderWorld ) {
+		gameRenderWorld->UpdateEntityDef( modelDefHandle, &renderEntity );
+	}
+	return netInterp.active;
 }
 
 /*
