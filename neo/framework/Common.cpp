@@ -1484,10 +1484,15 @@ void idCommonLocal::Init( int argc, const char* const* argv, const char* cmdline
 
 			// register the japanese font so it gets included
 			renderSystem->RegisterFont( "DFPHeiseiGothicW7" );
-			// Make sure all videos get touched because you can bring videos from one map to another, they need to be included in all maps
-			for( int i = 0; i < declManager->GetNumDecls( DECL_VIDEO ); i++ )
+			// Make sure all registered videos get touched because you can bring videos from one map to another.
+			// Some game modules do not provide video declarations, so only enumerate the type when it exists.
+			const declType_t videoDeclType = declManager->GetDeclTypeFromName( "video" );
+			if( videoDeclType != DECL_MAX_TYPES )
 			{
-				declManager->DeclByIndex( DECL_VIDEO, i );
+				for( int i = 0; i < declManager->GetNumDecls( videoDeclType ); i++ )
+				{
+					declManager->DeclByIndex( videoDeclType, i );
+				}
 			}
 		}
 
