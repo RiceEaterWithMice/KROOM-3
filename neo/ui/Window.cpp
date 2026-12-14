@@ -41,6 +41,10 @@ If you have questions concerning this license or the applicable additional terms
 #include "RenderWindow.h"
 #include "FieldWindow.h"
 #include "ButtonWindow.h"
+#include "KeyWindow.h"
+#include "KeyBindWindow.h"
+#include "SplineWindow.h"
+#include "CreditWindow.h"
 #include "SuperWindow.h"
 #include "TabWindow.h"
 #include "TabContainerWindow.h"
@@ -3238,6 +3242,54 @@ bool idWindow::Parse( idTokenParser* src, bool rebuild )
 			dwt.win = win;
 			drawWindows.Append( dwt );
 		}
+		else if( token == "keyDef" )
+		{
+			hhKeyWindow* win = new( TAG_OLD_UI ) hhKeyWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "bindKeyDef" )
+		{
+			hhKeyBindWindow* win = new( TAG_OLD_UI ) hhKeyBindWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "splineDef" )
+		{
+			hhSplineWindow* win = new( TAG_OLD_UI ) hhSplineWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "creditDef" )
+		{
+			hhCreditWindow* win = new( TAG_OLD_UI ) hhCreditWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
 		else if( token == "superWindowDef" )
 		{
 			hhSuperWindow* win = new( TAG_OLD_UI ) hhSuperWindow( gui );
@@ -3623,6 +3675,54 @@ bool idWindow::Parse( idParser* src, bool rebuild )
 		else if( token == "buttonDef" )
 		{
 			hhButtonWindow* win = new( TAG_OLD_UI ) hhButtonWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "keyDef" )
+		{
+			hhKeyWindow* win = new( TAG_OLD_UI ) hhKeyWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "bindKeyDef" )
+		{
+			hhKeyBindWindow* win = new( TAG_OLD_UI ) hhKeyBindWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "splineDef" )
+		{
+			hhSplineWindow* win = new( TAG_OLD_UI ) hhSplineWindow( gui );
+			SaveExpressionParseState();
+			win->Parse( src, rebuild );
+			RestoreExpressionParseState();
+			AddChild( win );
+			win->SetParent( this );
+			dwt.simp = NULL;
+			dwt.win = win;
+			drawWindows.Append( dwt );
+		}
+		else if( token == "creditDef" )
+		{
+			hhCreditWindow* win = new( TAG_OLD_UI ) hhCreditWindow( gui );
 			SaveExpressionParseState();
 			win->Parse( src, rebuild );
 			RestoreExpressionParseState();
