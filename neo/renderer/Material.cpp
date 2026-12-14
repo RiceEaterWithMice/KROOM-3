@@ -1166,10 +1166,13 @@ void idMaterial::ParseBlend( idLexer& src, shaderStage_t* stage )
 		stage->lighting = SL_SPECULAR;
 		return;
 	}
-	// HUMANHEAD CJR: "blend shader" is additive, no destination blend follows
+	// HUMANHEAD CJR: "blend shader" marks a Prey custom light interaction stage, no destination blend follows.
+	// ParseStage disables these stages: the backend has no per-light custom interaction path,
+	// the standard interaction is rendered instead. The stage keeps opaque state bits so it
+	// does not change the material coverage.
 	if( !token.Icmp( "shader" ) )
 	{
-		stage->drawStateBits = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE;
+		stage->drawStateBits = 0;
 		return;
 	}
 
@@ -1543,6 +1546,7 @@ void idMaterial::ParseStage( idLexer& src, const textureRepeat_t trpDefault )
 
 	memset( &newStage, 0, sizeof( newStage ) );
 	newStage.glslProgram = -1;
+	bool customInteraction = false;
 
 	ss = &pd->parseStages[numStages];
 	ts = &ss->texture;
@@ -1577,6 +1581,15 @@ void idMaterial::ParseStage( idLexer& src, const textureRepeat_t trpDefault )
 		// image options
 		if( !token.Icmp( "blend" ) )
 		{
+			idToken blendToken;
+			if( src.ReadToken( &blendToken ) )
+			{
+				if( !blendToken.Icmp( "shader" ) )
+				{
+					customInteraction = true;
+				}
+				src.UnreadToken( &blendToken );
+			}
 			ParseBlend( src, ss );
 			continue;
 		}
@@ -2134,6 +2147,12 @@ void idMaterial::ParseStage( idLexer& src, const textureRepeat_t trpDefault )
 		return;
 	}
 
+
+	// Prey custom light interaction stages (skin, cloth, hair, parallax, ...) are never drawn
+	if( customInteraction )
+	{
+		ss->conditionRegister = GetExpressionConstant( 0 );
+	}
 
 	// if we are using newStage, allocate a copy of it
 	if( newStage.fragmentProgram || newStage.vertexProgram )
