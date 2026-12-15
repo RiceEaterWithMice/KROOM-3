@@ -304,11 +304,103 @@ void idDeviceContext::DrawWinding( idWinding& w, const idMaterial* mat )
 	}
 }
 
+/*
+================
+idDeviceContext::GetSplineOffset
+
+HUMANHEAD: offset applied to a quad while splineT is non-zero (hhSplineWindow text trails).
+
+Retail builds splinePoints control points per quad: point i is a random 2D direction scaled by
+random * i * 400 / splinePoints (the last point uses 2000 instead of 400), so point 0 is the
+origin. The random sequence is the 69069 * s + 1 generator, seeded from the quad itself
+((int)( x * s1 * t1 * 666666 )), which keeps the path stable from frame to frame for a given
+glyph. The offset is the cubic Hermite (Catmull-Rom tangents) position on that path at
+parameter splineT in [0,1]. The offset is added to every corner of the quad.
+================
+*/
+bool idDeviceContext::GetSplineOffset( float x, float s1, float t1, float& offsetX, float& offsetY ) const
+{
+	const int MAX_SPLINE_POINTS = 128;
+
+	if( splineT == 0.0f || splinePoints <= 0 )
+	{
+		return false;
+	}
+
+	const int count = idMath::ClampInt( 1, MAX_SPLINE_POINTS, splinePoints );
+	float px[MAX_SPLINE_POINTS];
+	float py[MAX_SPLINE_POINTS];
+
+	const float seedF = x * ( s1 * t1 ) * 666666.0f;
+	unsigned int seed = ( seedF >= -2147483648.0f && seedF < 2147483648.0f ) ? ( unsigned int )( int )seedF : 0x80000000u;
+
+	for( int i = 0; i < count; i++ )
+	{
+		seed = seed * 69069u + 1u;
+		float rx = ( ( float )( seed & 0x7fff ) * ( 1.0f / 32768.0f ) - 0.5f ) * 2.0f;
+		seed = seed * 69069u + 1u;
+		float ry = ( ( float )( seed & 0x7fff ) * ( 1.0f / 32768.0f ) - 0.5f ) * 2.0f;
+
+		const float d = rx * rx + ry * ry;
+		if( d != 0.0f )
+		{
+			// fast inverse square root, as in retail
+			int bits;
+			memcpy( &bits, &d, sizeof( bits ) );
+			bits = 0x5f3759df - ( bits >> 1 );
+			float y;
+			memcpy( &y, &bits, sizeof( y ) );
+			const float inv = ( 1.5f - 0.5f * d * y * y ) * y;
+			rx *= inv;
+			ry *= inv;
+		}
+
+		seed = seed * 69069u + 1u;
+		const float scale = ( i == splinePoints - 1 ) ? 2000.0f : 400.0f;
+		const float mag = ( float )( seed & 0x7fff ) * ( 1.0f / 32768.0f ) * ( float )i * scale / ( float )splinePoints;
+		px[i] = rx * mag;
+		py[i] = ry * mag;
+	}
+
+	const int n = count - 1;
+	const float t = ( splineT < 0.0f ) ? 0.0f : idMath::Fmin( splineT, 1.0f );
+	const float pos = ( float )n * t;
+	const int idx = ( int )pos;
+	const float f = pos - ( float )idx;
+
+#define SPLINE_IDX( i ) ( ( i ) < 0 ? 0 : ( ( i ) > n ? n : ( i ) ) )
+	const int i0 = SPLINE_IDX( idx - 1 );
+	const int i1 = SPLINE_IDX( idx );
+	const int i2 = SPLINE_IDX( idx + 1 );
+	const int i3 = SPLINE_IDX( idx + 2 );
+#undef SPLINE_IDX
+
+	const float f2 = f * f;
+	const float f3 = f * f2;
+	const float h00 = 2.0f * f3 - 3.0f * f2 + 1.0f;
+	const float h10 = f3 - 2.0f * f2 + f;
+	const float h01 = -2.0f * f3 + 3.0f * f2;
+	const float h11 = f3 - f2;
+
+	const float m1x = 0.5f * ( px[i2] - px[i0] );
+	const float m1y = 0.5f * ( py[i2] - py[i0] );
+	const float m2x = 0.5f * ( px[i3] - px[i1] );
+	const float m2y = 0.5f * ( py[i3] - py[i1] );
+
+	offsetX = h00 * px[i1] + h10 * m1x + h01 * px[i2] + h11 * m2x;
+	offsetY = h00 * py[i1] + h10 * m1y + h01 * py[i2] + h11 * m2y;
+	return true;
+}
+
 void idDeviceContext::DrawStretchPic( float x, float y, float w, float h, float s1, float t1, float s2, float t2, const idMaterial* shader )
 {
+	// HUMANHEAD: spline offset (zero unless hhSplineWindow set it); added after the transform
+	float splineX = 0.0f, splineY = 0.0f;
+	const bool spline = GetSplineOffset( x, s1, t1, splineX, splineY );
+
 	if( matIsIdentity )
 	{
-		renderSystem->DrawStretchPic( xOffset + x * xScale, yOffset + y * yScale, w * xScale, h * yScale, s1, t1, s2, t2, shader );
+		renderSystem->DrawStretchPic( xOffset + ( x + splineX ) * xScale, yOffset + ( y + splineY ) * yScale, w * xScale, h * yScale, s1, t1, s2, t2, shader );
 		return;
 	}
 
@@ -323,6 +415,11 @@ void idDeviceContext::DrawStretchPic( float x, float y, float w, float h, float 
 		winding[i].ToVec3() -= origin;
 		winding[i].ToVec3() *= mat;
 		winding[i].ToVec3() += origin;
+		if( spline )
+		{
+			winding[i].x += splineX;
+			winding[i].y += splineY;
+		}
 	}
 
 	DrawWinding( winding, shader );
