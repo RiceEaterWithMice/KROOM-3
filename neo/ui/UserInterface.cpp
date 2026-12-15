@@ -33,6 +33,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "DeviceContext.h"
 #include "Window.h"
 #include "UserInterfaceLocal.h"
+#include "KeyWindow.h"
 
 
 idUserInterfaceManagerLocal	uiManagerLocal;
@@ -947,6 +948,100 @@ void idUserInterfaceLocal::SetKeyBindingNames()
 	}
 	// walk the windows
 	RecurseSetKeyBindingNames( desktop );
+
+	// HUMANHEAD: key caps show the colour and the bind / title windows of the binding they are for
+	RecurseClearBindWindows( desktop );
+	RecurseSetKeyColors( desktop );
+}
+
+/*
+==============
+idUserInterfaceLocal::RecurseClearBindWindows
+
+HUMANHEAD: reset the bind and title window of every hhKeyWindow
+==============
+*/
+void idUserInterfaceLocal::RecurseClearBindWindows( idWindow* window )
+{
+	if( window == NULL )
+	{
+		return;
+	}
+
+	hhKeyWindow* keyWindow = dynamic_cast<hhKeyWindow*>( window );
+	if( keyWindow != NULL )
+	{
+		keyWindow->SetBindWindow( NULL );
+		keyWindow->SetTitleWindow( NULL );
+	}
+
+	for( int i = 0; i < window->GetChildCount(); i++ )
+	{
+		RecurseClearBindWindows( window->GetChild( i ) );
+	}
+}
+
+/*
+==============
+idUserInterfaceLocal::RecurseSetKeyColors
+
+HUMANHEAD: for every window with a "key" var, find the window bound to that key and take its
+groupColor, bind and title window ("Title_<name>", name without its "Binding_" prefix/suffix).
+Note: retail casts any window that has a "key" var to hhKeyWindow without checking.
+==============
+*/
+void idUserInterfaceLocal::RecurseSetKeyColors( idWindow* window )
+{
+	idWinStr* keyVar = dynamic_cast<idWinStr*>( window->GetWinVarByName( "key" ) );
+	hhKeyWindow* keyWindow = dynamic_cast<hhKeyWindow*>( window );
+
+	if( keyVar != NULL && keyWindow != NULL )
+	{
+		keyWindow->SetMatColor( idVec4( 0.8f, 0.8f, 0.8f, 1.0f ) );
+
+		int keyNum = idKeyInput::StringToKeyNum( keyVar->c_str() );
+		if( keyNum < 0 )
+		{
+			keyWindow->SetMatColor( colorWhite );
+		}
+		else if( desktop != NULL )
+		{
+			idWindow* bindWindow = desktop->RecurseForWindowWithBinding( idKeyInput::GetBinding( keyNum ) );
+			if( bindWindow != NULL )
+			{
+				idWinVec4* groupColor = dynamic_cast<idWinVec4*>( bindWindow->GetWinVarByName( "groupColor" ) );
+				if( groupColor != NULL )
+				{
+					keyWindow->SetMatColor( *groupColor );
+				}
+
+				idWinStr* bindVar = dynamic_cast<idWinStr*>( bindWindow->GetWinVarByName( "bind" ) );
+				if( bindVar != NULL )
+				{
+					keyWindow->SetBinding( bindVar->c_str() );
+				}
+				keyWindow->SetBindWindow( bindWindow );
+
+				idStr titleName = bindWindow->GetName();
+				titleName.StripLeading( "Binding_" );
+				titleName.StripTrailing( "Binding_" );
+				drawWin_t* title = desktop->FindChildByName( va( "Title_%s", titleName.c_str() ) );
+				if( title != NULL && title->win != NULL )
+				{
+					keyWindow->SetTitleWindow( title->win );
+				}
+			}
+		}
+	}
+
+	for( int i = 0; i < window->GetChildCount(); i++ )
+	{
+		idWindow* child = window->GetChild( i );
+		if( child != NULL )
+		{
+			RecurseSetKeyColors( child );
+		}
+	}
 }
 
 /*

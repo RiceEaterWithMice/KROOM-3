@@ -194,6 +194,51 @@ void idWindow::CommonInit()
 
 /*
 ================
+idWindow::IsReallyVisible
+
+HUMANHEAD: retail idWindow method, true when this window and all of its parents are visible
+================
+*/
+bool idWindow::IsReallyVisible() const
+{
+	for( const idWindow* w = this; w != NULL; w = w->parent )
+	{
+		if( !w->visible )
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/*
+================
+idWindow::RecurseForWindowWithBinding
+
+HUMANHEAD: retail idWindow method. Depth first, this window before its children.
+================
+*/
+idWindow* idWindow::RecurseForWindowWithBinding( const char* binding )
+{
+	idWinStr* bind = dynamic_cast<idWinStr*>( GetWinVarByName( "bind" ) );
+	if( bind != NULL && idStr::Icmp( binding, bind->c_str() ) == 0 )
+	{
+		return this;
+	}
+
+	for( int i = 0; i < children.Num(); i++ )
+	{
+		idWindow* found = children[i]->RecurseForWindowWithBinding( binding );
+		if( found != NULL )
+		{
+			return found;
+		}
+	}
+	return NULL;
+}
+
+/*
+================
 idWindow::Size
 ================
 */

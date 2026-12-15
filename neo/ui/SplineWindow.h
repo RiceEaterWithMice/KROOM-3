@@ -27,34 +27,39 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 /*
- * Prey (2006) retail GUI window reconstruction.
- * Names, base classes and variable names come from the symbol table and strings of the retail
- * Mac PREY binary (no disassembly). Behaviour is inferred, not copied: no retail .gui files were
- * available to verify it. Parts marked GUESS need checking against a retail .gui.
+ * Prey (2006) retail GUI window, reconstructed from the retail Mac PREY i386 slice
+ * (hhSplineWindow, base idWindow). Layout, defaults and logic follow that code; the source is
+ * written from scratch. Member names are mine.
  */
 
 #ifndef __SPLINEWINDOW_H__
 #define __SPLINEWINDOW_H__
 
 /*
- * splineDef (retail: hhSplineWindow : idWindow)
- *  Animated trail drawn with the window background material.
- *  Vars (strings present in retail): splinePoints, trails, trailOffset
- *  Scripts (retail): onStart onCallReset onCallEnable onCallDisable
- *  Named events (retail): splineIn Reset Enable Disable
- *  GUESS: path shape (quadratic curve across the window), duration and fade.
+ * splineDef
+ *  Text that streams in along a spline with a fading trail.
+ *  Signal vars (bool, set from scripts, consumed in Redraw):
+ *    onStart         start the spline-in (if splineIn is set)
+ *    onCallReset     run named event "Reset" on the desktop
+ *    onCallEnable    run named event "Enable" on the desktop
+ *    onCallDisable   run named event "Disable" on the desktop
+ *  Parsed vars: duration (ms, default 1000), trailOffset (default 0.01), trails (1..1000,
+ *  default 10), splinePoints (3..100, default 5). splineIn is the base idWindow var.
+ *  Only the window side is implemented: the text is drawn once per trail with the spline
+ *  parameter set on the device context (see idDeviceContext::SetSpline).
  */
 class hhSplineWindow : public idWindow {
 public:
 	hhSplineWindow( idUserInterfaceLocal* gui );
 	virtual ~hhSplineWindow();
 
+	virtual void		Redraw( float x, float y, bool hud );
 	virtual void		Draw( int time, float x, float y );
-	virtual void		DrawBackground( const idRectangle& drawRect );
-	virtual void		RunNamedEvent( const char* eventName );
+	virtual idWinVar*	GetWinVarByName( const char* _name, bool winLookup = false, drawWin_t** owner = NULL );
 	virtual void		WriteToSaveGame( idFile* savefile );
 	virtual void		ReadFromSaveGame( idFile* savefile );
 
+	void				SetDefaults();
 	void				StartSplineIn();
 	void				StopSpline();
 	virtual void		ResetSpline();
@@ -63,22 +68,18 @@ protected:
 	virtual bool		ParseInternalVar( const char* name, idParser* src );
 	void				CommonInit();
 	void				UpdateCalls();
-	void				RunCall( idGuiScriptList* list );
 
-	enum { SPLINE_DURATION = 1500 };
+	idWinBool			onStart;
+	idWinBool			onCallReset;
+	idWinBool			onCallEnable;
+	idWinBool			onCallDisable;
 
-	int					numPoints;			// splinePoints
-	int					numTrails;			// trails
-	float				trailOffset;		// trailOffset, time lag between trails in seconds
-	bool				enabled;
+	float				startTime;
+	float				duration;
+	int					trails;
+	int					splinePoints;
 	bool				running;
-	int					startTime;
-	int					lastTime;
-
-	idGuiScriptList*	onStart;
-	idGuiScriptList*	onCallReset;
-	idGuiScriptList*	onCallEnable;
-	idGuiScriptList*	onCallDisable;
+	bool				stopped;
 };
 
 #endif // __SPLINEWINDOW_H__

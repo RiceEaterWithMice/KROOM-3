@@ -79,6 +79,13 @@ public:
 	void				DrawMaterial( float x, float y, float w, float h, const idMaterial* mat, const idVec4& color, float scalex = 1.0, float scaley = 1.0 );
 	void				DrawRect( float x, float y, float width, float height, float size, const idVec4& color );
 	void				DrawFilledRect( float x, float y, float width, float height, const idVec4& color );
+	// Prey: spline parameter (0 = off) and control point count used by hhSplineWindow text trails
+	void				SetSpline( float t, int numPoints )
+	{
+		splineT = t;
+		splinePoints = numPoints;
+	}
+
 	int					DrawText( const char* text, float textScale, int textAlign, idVec4 color, idRectangle rectDraw, bool wrap, int cursor = -1, bool calcOnly = false, idList<int>* breaks = NULL, int limit = 0 );
 	void				DrawMaterialRect( float x, float y, float w, float h, float size, const idMaterial* mat, const idVec4& color );
 	void				DrawStretchPic( float x, float y, float w, float h, float s0, float t0, float s1, float t1, const idMaterial* mat );
@@ -192,6 +199,9 @@ protected:
 	bool				enableClipping;
 
 	bool				overStrikeMode;
+
+	float				splineT;
+	int					splinePoints;
 
 	idMat3				mat;
 	bool				matIsIdentity;

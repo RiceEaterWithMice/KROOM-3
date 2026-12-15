@@ -27,10 +27,9 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 /*
- * Prey (2006) retail GUI window reconstruction.
- * Names, base classes and variable names come from the symbol table and strings of the retail
- * Mac PREY binary (no disassembly). Behaviour is inferred, not copied: no retail .gui files were
- * available to verify it. Parts marked GUESS need checking against a retail .gui.
+ * Prey (2006) retail GUI window, reconstructed from the retail Mac PREY i386 slice
+ * (hhKeyBindWindow, base idBindWindow). Layout and logic follow that code; the source is
+ * written from scratch.
  */
 
 #ifndef __KEYBINDWINDOW_H__
@@ -39,10 +38,9 @@ If you have questions concerning this license or the applicable additional terms
 #include "BindWindow.h"
 
 /*
- * bindKeyDef (retail: hhKeyBindWindow : idBindWindow)
- *  Retail adds its own ParseInternalVar and GetWinVarByName; the extra variables are unknown.
- *  GUESS: behaves as idBindWindow and additionally accepts keyCode, so a bindKeyDef can be
- *  declared for a fixed key and mirror its binding.
+ * bindKeyDef
+ *  idBindWindow with a groupColor var (default white). idUserInterfaceLocal::RecurseSetKeyColors
+ *  gives the matColor of every key cap (keyDef) the groupColor of the window bound to its key.
  */
 class hhKeyBindWindow : public idBindWindow {
 public:
@@ -54,7 +52,7 @@ private:
 	virtual bool		ParseInternalVar( const char* name, idParser* src );
 	void				CommonInit();
 
-	idStr				keyName;
+	idWinVec4			groupColor;
 };
 
 #endif // __KEYBINDWINDOW_H__

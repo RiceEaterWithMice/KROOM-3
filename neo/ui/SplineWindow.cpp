@@ -27,10 +27,9 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 /*
- * Prey (2006) retail GUI window reconstruction.
- * Names, base classes and variable names come from the symbol table and strings of the retail
- * Mac PREY binary (no disassembly). Behaviour is inferred, not copied: no retail .gui files were
- * available to verify it. Parts marked GUESS need checking against a retail .gui.
+ * Prey (2006) retail GUI window, reconstructed from the retail Mac PREY i386 slice
+ * (hhSplineWindow, base idWindow). Layout, defaults and logic follow that code; the source is
+ * written from scratch. Member names are mine.
  */
 
 #include "precompiled.h"
@@ -43,42 +42,87 @@ If you have questions concerning this license or the applicable additional terms
 
 void hhSplineWindow::CommonInit()
 {
-	idWindow::CommonInit();
-
-	numPoints = 16;
-	numTrails = 1;
-	trailOffset = 0.1f;
-	enabled = true;
 	running = false;
-	startTime = 0;
-	lastTime = 0;
-	onStart = onCallReset = onCallEnable = onCallDisable = NULL;
+	stopped = false;
+	onStart = false;
+	onCallReset = false;
+	onCallEnable = false;
+	onCallDisable = false;
+	splineIn = 1;
+	startTime = 0.0f;
+	duration = 1000.0f;
+	trailOffset = 0.01f;
+	trails = 10;
+	splinePoints = 5;
 }
 
 hhSplineWindow::hhSplineWindow( idUserInterfaceLocal* g ) : idWindow( g )
 {
 	gui = g;
 	CommonInit();
+	SetDefaults();
 }
 
 hhSplineWindow::~hhSplineWindow()
 {
-	delete onStart;
-	delete onCallReset;
-	delete onCallEnable;
-	delete onCallDisable;
+}
+
+void hhSplineWindow::SetDefaults()
+{
+	SetFlag( WIN_NOCLIP );
+}
+
+idWinVar* hhSplineWindow::GetWinVarByName( const char* _name, bool fixup, drawWin_t** owner )
+{
+	if( idStr::Icmp( _name, "onStart" ) == 0 )
+	{
+		return &onStart;
+	}
+	if( idStr::Icmp( _name, "onCallReset" ) == 0 )
+	{
+		return &onCallReset;
+	}
+	if( idStr::Icmp( _name, "onCallEnable" ) == 0 )
+	{
+		return &onCallEnable;
+	}
+	if( idStr::Icmp( _name, "onCallDisable" ) == 0 )
+	{
+		return &onCallDisable;
+	}
+	return idWindow::GetWinVarByName( _name, fixup, owner );
 }
 
 bool hhSplineWindow::ParseInternalVar( const char* _name, idParser* src )
 {
-	if( idStr::Icmp( _name, "splinePoints" ) == 0 )
+	if( idStr::Icmp( _name, "onStart" ) == 0 )
 	{
-		numPoints = idMath::ClampInt( 2, 256, src->ParseInt() );
+		onStart = src->ParseBool();
 		return true;
 	}
-	if( idStr::Icmp( _name, "trails" ) == 0 )
+	if( idStr::Icmp( _name, "onCallReset" ) == 0 )
 	{
-		numTrails = idMath::ClampInt( 1, 32, src->ParseInt() );
+		onCallReset = src->ParseBool();
+		return true;
+	}
+	if( idStr::Icmp( _name, "onCallEnable" ) == 0 )
+	{
+		onCallEnable = src->ParseBool();
+		return true;
+	}
+	if( idStr::Icmp( _name, "onCallDisable" ) == 0 )
+	{
+		onCallDisable = src->ParseBool();
+		return true;
+	}
+	if( idStr::Icmp( _name, "splineIn" ) == 0 )
+	{
+		splineIn = src->ParseBool() ? 1 : 0;
+		return true;
+	}
+	if( idStr::Icmp( _name, "duration" ) == 0 )
+	{
+		duration = src->ParseFloat();
 		return true;
 	}
 	if( idStr::Icmp( _name, "trailOffset" ) == 0 )
@@ -86,139 +130,170 @@ bool hhSplineWindow::ParseInternalVar( const char* _name, idParser* src )
 		trailOffset = src->ParseFloat();
 		return true;
 	}
-
-	idGuiScriptList** list = NULL;
-	if( idStr::Icmp( _name, "onStart" ) == 0 )
+	if( idStr::Icmp( _name, "splinePoints" ) == 0 )
 	{
-		list = &onStart;
+		splinePoints = idMath::ClampInt( 3, 100, src->ParseInt() );
+		return true;
 	}
-	else if( idStr::Icmp( _name, "onCallReset" ) == 0 )
+	if( idStr::Icmp( _name, "trails" ) == 0 )
 	{
-		list = &onCallReset;
+		trails = idMath::ClampInt( 1, 1000, src->ParseInt() );
+		return true;
 	}
-	else if( idStr::Icmp( _name, "onCallEnable" ) == 0 )
-	{
-		list = &onCallEnable;
-	}
-	else if( idStr::Icmp( _name, "onCallDisable" ) == 0 )
-	{
-		list = &onCallDisable;
-	}
-	if( list )
-	{
-		delete *list;
-		*list = new( TAG_OLD_UI ) idGuiScriptList;
-		return ParseScript( src, **list );
-	}
-
 	return idWindow::ParseInternalVar( _name, src );
-}
-
-void hhSplineWindow::RunCall( idGuiScriptList* list )
-{
-	if( list )
-	{
-		RunScriptList( list );
-	}
-}
-
-void hhSplineWindow::StartSplineIn()
-{
-	running = true;
-	startTime = lastTime;
-	RunCall( onStart );
-}
-
-void hhSplineWindow::StopSpline()
-{
-	running = false;
 }
 
 void hhSplineWindow::ResetSpline()
 {
 	running = false;
-	startTime = lastTime;
-	RunCall( onCallReset );
+	stopped = false;
+	startTime = 0.0f;
 }
 
+void hhSplineWindow::StopSpline()
+{
+	running = false;
+	stopped = true;
+}
+
+void hhSplineWindow::StartSplineIn()
+{
+	if( ( int )splineIn != 0 )
+	{
+		running = true;
+		stopped = false;
+		startTime = ( float )gui->GetTime();
+	}
+}
+
+/*
+================
+hhSplineWindow::UpdateCalls
+
+The signal vars are one-shot: each is cleared when consumed.
+================
+*/
 void hhSplineWindow::UpdateCalls()
 {
-	// calls are fired from RunNamedEvent; nothing is polled per frame
-}
-
-void hhSplineWindow::RunNamedEvent( const char* eventName )
-{
-	if( idStr::Icmp( eventName, "splineIn" ) == 0 )
+	if( onCallReset )
 	{
+		onCallReset = false;
+		gui->GetDesktop()->RunNamedEvent( "Reset" );
+	}
+	if( onCallEnable )
+	{
+		onCallEnable = false;
+		gui->GetDesktop()->RunNamedEvent( "Enable" );
+	}
+	if( onCallDisable )
+	{
+		onCallDisable = false;
+		gui->GetDesktop()->RunNamedEvent( "Disable" );
+	}
+	if( onStart )
+	{
+		onStart = false;
 		StartSplineIn();
 	}
-	else if( idStr::Icmp( eventName, "Reset" ) == 0 )
-	{
-		ResetSpline();
-	}
-	else if( idStr::Icmp( eventName, "Enable" ) == 0 )
-	{
-		enabled = true;
-		RunCall( onCallEnable );
-	}
-	else if( idStr::Icmp( eventName, "Disable" ) == 0 )
-	{
-		enabled = false;
-		StopSpline();
-		RunCall( onCallDisable );
-	}
-	idWindow::RunNamedEvent( eventName );
 }
 
-void hhSplineWindow::DrawBackground( const idRectangle& )
+void hhSplineWindow::Redraw( float x, float y, bool hud )
 {
-	// the background material is the trail sprite, drawn in Draw
+	UpdateCalls();
+	idWindow::Redraw( x, y, hud );
 }
 
+/*
+================
+hhSplineWindow::Draw
+
+Text only, no shadow and no idWindow::Draw. While running, the text is drawn once per trail
+(oldest first) with the device context spline parameter set per trail and an alpha that fades
+along the trail. Otherwise it is drawn once with foreColor.
+================
+*/
 void hhSplineWindow::Draw( int time, float x, float y )
 {
-	lastTime = time;
-
-	if( enabled && running && background )
+	text.Update();
+	if( text.Length() == 0 )
 	{
-		idRectangle r = rect;
-		r.Offset( x, y );
+		return;
+	}
 
-		const float t = idMath::ClampFloat( 0.0f, 1.0f, ( time - startTime ) / ( float )SPLINE_DURATION );
-		const float size = idMath::Fmax( 1.0f, r.w / ( float )numPoints );
+	const float elapsed = ( float )gui->GetTime() - startTime;
+	idVec4 color = foreColor;
+	const bool wrap = !( flags & WIN_NOWRAP );
+	const float trailStep = trailOffset;
 
-		for( int i = 0; i < numTrails; i++ )
+	if( running )
+	{
+		const float limit = duration + duration * trailStep * ( float )trails;
+		if( elapsed > limit )
 		{
-			const float ti = t - i * trailOffset;
-			if( ti < 0.0f )
-			{
-				continue;
-			}
-			// GUESS: quadratic curve from bottom-left through top-centre to bottom-right
-			const float u = 1.0f - ti;
-			const float px = u * u * r.x + 2.0f * u * ti * ( r.x + r.w * 0.5f ) + ti * ti * ( r.x + r.w );
-			const float py = u * u * ( r.y + r.h ) + 2.0f * u * ti * r.y + ti * ti * ( r.y + r.h );
-			idVec4 color = matColor;
-			color.w *= 1.0f - ( float )i / ( float )numTrails;
-			dc->DrawMaterial( px - size * 0.5f, py - size * 0.5f, size, size, background, color, matScalex, matScaley );
+			running = false;
+			stopped = true;
 		}
 	}
 
-	idWindow::Draw( time, x, y );
+	if( !running || duration == 0.0f )
+	{
+		dc->DrawText( text, textScale, textAlign, color, textRect, wrap, -1, false, NULL, 0 );
+		return;
+	}
+
+	float f = idMath::ClampFloat( 0.0f, 1.0f, elapsed / duration );
+	const float base = 1.0f - f;
+	const int N = trails;
+	float T = trailStep;
+	int last = N - 1;
+
+	if( elapsed > duration )
+	{
+		const float tail = ( elapsed - duration ) / ( duration * T * ( float )N );
+		const int n = ( int )( ( float )N - ( elapsed - duration ) / ( duration * T ) );
+		last = idMath::ClampInt( 0, 999, n - 1 );
+		T *= ( 1.0f - tail );
+	}
+
+	const float a0 = 1.0f - base;
+	const float step = a0 / ( float )N;
+
+	dc->SetSpline( 0.0f, splinePoints );
+	for( int i = last; i >= 0; i-- )
+	{
+		const float alpha = idMath::ClampFloat( 0.0f, 1.0f, a0 - step * ( float )i );
+		dc->SetSpline( base + ( float )i * T, splinePoints );
+		dc->DrawText( text, textScale, textAlign, idVec4( color.x, color.y, color.z, alpha ), textRect, wrap, -1, false, NULL, 0 );
+	}
+	dc->SetSpline( 0.0f, splinePoints );
 }
 
 void hhSplineWindow::WriteToSaveGame( idFile* savefile )
 {
 	idWindow::WriteToSaveGame( savefile );
-	savefile->WriteBool( enabled );
+	onStart.WriteToSaveGame( savefile );
+	onCallReset.WriteToSaveGame( savefile );
+	onCallEnable.WriteToSaveGame( savefile );
+	onCallDisable.WriteToSaveGame( savefile );
+	savefile->WriteFloat( startTime );
+	savefile->WriteFloat( duration );
+	savefile->WriteInt( trails );
+	savefile->WriteInt( splinePoints );
 	savefile->WriteBool( running );
-	savefile->WriteInt( startTime );
+	savefile->WriteBool( stopped );
 }
 
 void hhSplineWindow::ReadFromSaveGame( idFile* savefile )
 {
 	idWindow::ReadFromSaveGame( savefile );
-	savefile->ReadBool( enabled );
+	onStart.ReadFromSaveGame( savefile );
+	onCallReset.ReadFromSaveGame( savefile );
+	onCallEnable.ReadFromSaveGame( savefile );
+	onCallDisable.ReadFromSaveGame( savefile );
+	savefile->ReadFloat( startTime );
+	savefile->ReadFloat( duration );
+	savefile->ReadInt( trails );
+	savefile->ReadInt( splinePoints );
 	savefile->ReadBool( running );
-	savefile->ReadInt( startTime );
+	savefile->ReadBool( stopped );
 }

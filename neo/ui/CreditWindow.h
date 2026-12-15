@@ -27,10 +27,9 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 /*
- * Prey (2006) retail GUI window reconstruction.
- * Names, base classes and variable names come from the symbol table and strings of the retail
- * Mac PREY binary (no disassembly). Behaviour is inferred, not copied: no retail .gui files were
- * available to verify it. Parts marked GUESS need checking against a retail .gui.
+ * Prey (2006) retail GUI window, reconstructed from the retail Mac PREY i386 slice
+ * (hhCreditWindow : hhSplineWindow). Layout, defaults and logic follow that code; the source is
+ * written from scratch. Member names are mine.
  */
 
 #ifndef __CREDITWINDOW_H__
@@ -39,24 +38,23 @@ If you have questions concerning this license or the applicable additional terms
 #include "SplineWindow.h"
 
 /*
- * creditDef (retail: hhCreditWindow : hhSplineWindow)
- *  Retail overrides ResetSpline, RunNamedEvent and the save game functions.
- *  GUESS: the credit window keeps its own run state across save games and forwards the
- *  named events "creditsStart" / "creditsStop" to the spline start / stop.
+ * creditDef
+ *  A spline text window that tracks the "Enable" / "Disable" named events and restarts its
+ *  time line while it is on screen above y = 350.
  */
 class hhCreditWindow : public hhSplineWindow {
 public:
 	hhCreditWindow( idUserInterfaceLocal* gui );
 
+	virtual void		Redraw( float x, float y, bool hud );
 	virtual void		RunNamedEvent( const char* eventName );
-	virtual void		ResetSpline();
 	virtual void		WriteToSaveGame( idFile* savefile );
 	virtual void		ReadFromSaveGame( idFile* savefile );
 
 private:
 	void				CommonInit();
 
-	int					resetCount;
+	bool				creditActive;
 };
 
 #endif // __CREDITWINDOW_H__

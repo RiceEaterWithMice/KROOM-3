@@ -137,6 +137,8 @@ public:
 	}
 
 	void						RecurseSetKeyBindingNames( idWindow* window );
+	void						RecurseClearBindWindows( idWindow* window );	// HUMANHEAD
+	void						RecurseSetKeyColors( idWindow* window );		// HUMANHEAD
 	idStr&						GetPendingCmd()
 	{
 		return pendingCmd;

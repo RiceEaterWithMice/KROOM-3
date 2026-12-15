@@ -27,10 +27,9 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 /*
- * Prey (2006) retail GUI window reconstruction.
- * Names, base classes and variable names come from the symbol table and strings of the retail
- * Mac PREY binary (no disassembly). Behaviour is inferred, not copied: no retail .gui files were
- * available to verify it. Parts marked GUESS need checking against a retail .gui.
+ * Prey (2006) retail GUI window, reconstructed from the retail Mac PREY i386 slice
+ * (hhCreditWindow : hhSplineWindow). Layout, defaults and logic follow that code; the source is
+ * written from scratch. Member names are mine.
  */
 
 #include "precompiled.h"
@@ -43,7 +42,7 @@ If you have questions concerning this license or the applicable additional terms
 
 void hhCreditWindow::CommonInit()
 {
-	resetCount = 0;
+	creditActive = false;
 }
 
 hhCreditWindow::hhCreditWindow( idUserInterfaceLocal* g ) : hhSplineWindow( g )
@@ -51,33 +50,49 @@ hhCreditWindow::hhCreditWindow( idUserInterfaceLocal* g ) : hhSplineWindow( g )
 	CommonInit();
 }
 
-void hhCreditWindow::ResetSpline()
+void hhCreditWindow::Redraw( float x, float y, bool hud )
 {
-	resetCount++;
-	hhSplineWindow::ResetSpline();
+	hhSplineWindow::Redraw( x, y, hud );
+
+	if( creditActive && ( bool )visible && actualY < 350.0f )
+	{
+		ResetTime( 0 );
+	}
 }
 
+/*
+================
+hhCreditWindow::RunNamedEvent
+
+Retail runs idWindow::RunNamedEvent (not a spline version) before handling the three events.
+================
+*/
 void hhCreditWindow::RunNamedEvent( const char* eventName )
 {
-	if( idStr::Icmp( eventName, "creditsStart" ) == 0 )
+	idWindow::RunNamedEvent( eventName );
+
+	if( idStr::Icmp( eventName, "Reset" ) == 0 )
 	{
-		StartSplineIn();
+		ResetSpline();
 	}
-	else if( idStr::Icmp( eventName, "creditsStop" ) == 0 )
+	else if( idStr::Icmp( eventName, "Enable" ) == 0 )
 	{
-		StopSpline();
+		creditActive = true;
 	}
-	hhSplineWindow::RunNamedEvent( eventName );
+	else if( idStr::Icmp( eventName, "Disable" ) == 0 )
+	{
+		creditActive = false;
+	}
 }
 
 void hhCreditWindow::WriteToSaveGame( idFile* savefile )
 {
 	hhSplineWindow::WriteToSaveGame( savefile );
-	savefile->WriteInt( resetCount );
+	savefile->WriteBool( creditActive );
 }
 
 void hhCreditWindow::ReadFromSaveGame( idFile* savefile )
 {
 	hhSplineWindow::ReadFromSaveGame( savefile );
-	savefile->ReadInt( resetCount );
+	savefile->ReadBool( creditActive );
 }

@@ -27,52 +27,54 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 /*
- * Prey (2006) retail GUI window reconstruction.
- * Names, base classes and variable names come from the symbol table and strings of the retail
- * Mac PREY binary (no disassembly). Behaviour is inferred, not copied: no retail .gui files were
- * available to verify it. Parts marked GUESS need checking against a retail .gui.
+ * Prey (2006) retail GUI window, reconstructed from the retail Mac PREY i386 slice
+ * (hhKeyWindow, base idWindow). Layout, defaults and logic follow that code; the source is
+ * written from scratch. Member names are mine.
  */
 
 #ifndef __KEYWINDOW_H__
 #define __KEYWINDOW_H__
 
 /*
- * keyDef (retail: hhKeyWindow : idWindow)
- *  A key cap on the controls help / keybinding screen.
- *  keyCode        key name as used by "bind" (e.g. "w", "space")
- *  pressedImage   material drawn while the mouse button is held on the key
- *  highlightImage material drawn while the key is hovered or has a binding set
- *  matColor / hoverMatColor are the inherited window vars.
- *  The binding text is published in the gui state as "Binding_<keyCode>" (string present in retail).
+ * keyDef
+ *  A key cap on the controls help screen.
+ *  key            idWinVar (string): key name as used by "bind", e.g. "w" or "space"
+ *  pressedImage   material drawn while the key is down
+ *  highlightImage material drawn while the cursor is over the bind or title window
+ *  Defaults (SetDefaults): background guis/assets/help/key.tga, both images
+ *  guis/assets/help/keyhighlighted.tga, matColor 0.8 0.8 0.8 1, text centred, shadowed, scale 0.2
  */
 class hhKeyWindow : public idWindow {
 public:
 	hhKeyWindow( idUserInterfaceLocal* gui );
 
-	virtual const char*	HandleEvent( const sysEvent_t* event, bool* updateVisuals );
 	virtual void		PostParse();
-	virtual void		Draw( int time, float x, float y );
 	virtual void		DrawBackground( const idRectangle& drawRect );
+	virtual void		DrawBorderAndCaption( const idRectangle& drawRect );
 	virtual idWinVar*	GetWinVarByName( const char* _name, bool winLookup = false, drawWin_t** owner = NULL );
 
+	void				SetDefaults();
 	void				SetBinding( const char* binding );
 	void				SetMatColor( const idVec4& color );
-	void				SetBindWindow( idWindow* win ) { bindWindow = win; }
-	void				SetTitleWindow( idWindow* win ) { titleWindow = win; }
+	void				SetBindWindow( idWindow* win )
+	{
+		bindWindow = win;
+	}
+	void				SetTitleWindow( idWindow* win )
+	{
+		titleWindow = win;
+	}
 
 private:
 	virtual bool		ParseInternalVar( const char* name, idParser* src );
 	void				CommonInit();
+	bool				IsKeyDown();
 
-	idStr				keyName;			// keyCode
-	idStr				binding;
-	idWinBackground		pressedName;		// pressedImage
-	idWinBackground		highlightName;		// highlightImage
-	const idMaterial*	pressedMat;
-	const idMaterial*	highlightMat;
-	idWindow*			bindWindow;			// GUESS: window told about the selected key
-	idWindow*			titleWindow;		// GUESS: window that shows the binding text
-	bool				pressed;
+	const idMaterial*	pressedMat;			// pressedImage
+	const idMaterial*	highlightMat;		// highlightImage
+	idWinStr			key;				// "key"
+	idWindow*			bindWindow;
+	idWindow*			titleWindow;
 };
 
 #endif // __KEYWINDOW_H__

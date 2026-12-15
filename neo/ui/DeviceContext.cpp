@@ -51,6 +51,8 @@ idVec4 idDeviceContext::colorNone;
 
 void idDeviceContext::Init()
 {
+	splineT = 0.0f;
+	splinePoints = 0;
 	xScale = 1.0f;
 	yScale = 1.0f;
 	xOffset = 0.0f;

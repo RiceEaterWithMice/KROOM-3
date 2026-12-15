@@ -27,10 +27,9 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 /*
- * Prey (2006) retail GUI window reconstruction.
- * Names, base classes and variable names come from the symbol table and strings of the retail
- * Mac PREY binary (no disassembly). Behaviour is inferred, not copied: no retail .gui files were
- * available to verify it. Parts marked GUESS need checking against a retail .gui.
+ * Prey (2006) retail GUI window, reconstructed from the retail Mac PREY i386 slice
+ * (hhKeyBindWindow, base idBindWindow). Layout and logic follow that code; the source is
+ * written from scratch.
  */
 
 #include "precompiled.h"
@@ -43,7 +42,7 @@ If you have questions concerning this license or the applicable additional terms
 
 void hhKeyBindWindow::CommonInit()
 {
-	keyName.Clear();
+	groupColor = colorWhite;
 }
 
 hhKeyBindWindow::hhKeyBindWindow( idUserInterfaceLocal* g ) : idBindWindow( g )
@@ -53,9 +52,11 @@ hhKeyBindWindow::hhKeyBindWindow( idUserInterfaceLocal* g ) : idBindWindow( g )
 
 bool hhKeyBindWindow::ParseInternalVar( const char* _name, idParser* src )
 {
-	if( idStr::Icmp( _name, "keyCode" ) == 0 )
+	if( idStr::Icmp( _name, "groupColor" ) == 0 )
 	{
-		ParseString( src, keyName );
+		idVec4 color;
+		ParseVec4( src, color );
+		groupColor = color;
 		return true;
 	}
 	return idWindow::ParseInternalVar( _name, src );
@@ -63,5 +64,9 @@ bool hhKeyBindWindow::ParseInternalVar( const char* _name, idParser* src )
 
 idWinVar* hhKeyBindWindow::GetWinVarByName( const char* _name, bool fixup, drawWin_t** owner )
 {
+	if( idStr::Icmp( _name, "groupColor" ) == 0 )
+	{
+		return &groupColor;
+	}
 	return idBindWindow::GetWinVarByName( _name, fixup, owner );
 }

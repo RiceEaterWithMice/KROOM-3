@@ -245,6 +245,8 @@ public:
 		return gui;
 	};
 	bool Contains( float x, float y );
+	bool IsReallyVisible() const;	// HUMANHEAD: this window and every parent is visible
+	idWindow* RecurseForWindowWithBinding( const char* binding );	// HUMANHEAD: first window in this subtree whose "bind" var equals binding
 	size_t Size();
 	virtual size_t Allocated();
 	idStr* GetStrPtrByName( const char* _name );
@@ -262,7 +264,7 @@ public:
 	void CalcClientRect( float xofs, float yofs );
 	void CommonInit();
 	void CleanUp();
-	void DrawBorderAndCaption( const idRectangle& drawRect );
+	virtual void DrawBorderAndCaption( const idRectangle& drawRect );
 	virtual void SetVisible( bool on );		// HUMANHEAD: this window and all its children
 	void Translate( class idFont* tFont = NULL );	// HUMANHEAD: applies to this window and all its children
 	void DrawCaption( int time, float x, float y );

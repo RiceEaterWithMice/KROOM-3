@@ -27,10 +27,9 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 /*
- * Prey (2006) retail GUI window reconstruction.
- * Names, base classes and variable names come from the symbol table and strings of the retail
- * Mac PREY binary (no disassembly). Behaviour is inferred, not copied: no retail .gui files were
- * available to verify it. Parts marked GUESS need checking against a retail .gui.
+ * Prey (2006) retail GUI window, reconstructed from the retail Mac PREY i386 slice
+ * (hhKeyWindow, base idWindow). Layout, defaults and logic follow that code; the source is
+ * written from scratch. Member names are mine.
  */
 
 #include "precompiled.h"
@@ -43,30 +42,66 @@ If you have questions concerning this license or the applicable additional terms
 
 void hhKeyWindow::CommonInit()
 {
-	idWindow::CommonInit();
-
-	keyName.Clear();
-	binding.Clear();
-	pressedName = "";
-	highlightName = "guis/assets/help/keyhighlighted.tga";
 	pressedMat = NULL;
 	highlightMat = NULL;
+	key = "";
 	bindWindow = NULL;
 	titleWindow = NULL;
-	pressed = false;
 }
 
 hhKeyWindow::hhKeyWindow( idUserInterfaceLocal* g ) : idWindow( g )
 {
 	gui = g;
 	CommonInit();
+	SetDefaults();
+}
+
+/*
+================
+hhKeyWindow::SetDefaults
+
+Retail calls idWindow::SetDefaults first, which only re-applies the idWindow::CommonInit
+values. That is a no-op on a fresh window, so only the key specific values are set here.
+================
+*/
+void hhKeyWindow::SetDefaults()
+{
+	matColor = idVec4( 0.8f, 0.8f, 0.8f, 1.0f );
+	foreColor = colorWhite;
+	textScale = 0.2f;
+	textAlign = idDeviceContext::ALIGN_CENTER;
+	textAligny = 2.0f;
+	textShadow = 1;
+
+	backGroundName = "guis/assets/help/key.tga";
+	SetupBackground();
+
+	pressedMat = declManager->FindMaterial( "guis/assets/help/keyhighlighted.tga", true );
+	pressedMat->SetSort( SS_GUI );
+	highlightMat = declManager->FindMaterial( "guis/assets/help/keyhighlighted.tga", true );
+	highlightMat->SetSort( SS_GUI );
+
+	borderColor = colorWhite;
+	borderSize = 0.0f;
+	ClearFlag( WIN_BORDER );
 }
 
 bool hhKeyWindow::ParseInternalVar( const char* _name, idParser* src )
 {
-	if( idStr::Icmp( _name, "keyCode" ) == 0 )
+	if( idStr::Icmp( _name, "pressedImage" ) == 0 )
 	{
-		ParseString( src, keyName );
+		idStr name;
+		ParseString( src, name );
+		pressedMat = declManager->FindMaterial( name.c_str(), true );
+		pressedMat->SetSort( SS_GUI );
+		return true;
+	}
+	if( idStr::Icmp( _name, "highlightImage" ) == 0 )
+	{
+		idStr name;
+		ParseString( src, name );
+		highlightMat = declManager->FindMaterial( name.c_str(), true );
+		highlightMat->SetSort( SS_GUI );
 		return true;
 	}
 	return idWindow::ParseInternalVar( _name, src );
@@ -74,13 +109,9 @@ bool hhKeyWindow::ParseInternalVar( const char* _name, idParser* src )
 
 idWinVar* hhKeyWindow::GetWinVarByName( const char* _name, bool fixup, drawWin_t** owner )
 {
-	if( idStr::Icmp( _name, "pressedImage" ) == 0 )
+	if( idStr::Icmp( _name, "key" ) == 0 )
 	{
-		return &pressedName;
-	}
-	if( idStr::Icmp( _name, "highlightImage" ) == 0 )
-	{
-		return &highlightName;
+		return &key;
 	}
 	return idWindow::GetWinVarByName( _name, fixup, owner );
 }
@@ -88,21 +119,21 @@ idWinVar* hhKeyWindow::GetWinVarByName( const char* _name, bool fixup, drawWin_t
 void hhKeyWindow::PostParse()
 {
 	idWindow::PostParse();
-
-	pressedName.SetMaterialPtr( &pressedMat );
-	highlightName.SetMaterialPtr( &highlightMat );
-	pressedName.Update();
-	highlightName.Update();
-	flags |= WIN_CANFOCUS;
+	key.SetGuiInfo( gui->GetStateDict(), key );
+	key.Update();
 }
 
-void hhKeyWindow::SetBinding( const char* b )
+/*
+================
+hhKeyWindow::SetBinding
+
+Retail does not use the argument: the body only clears the bind and title window pointers.
+================
+*/
+void hhKeyWindow::SetBinding( const char* )
 {
-	binding = b;
-	if( keyName.Length() )
-	{
-		gui->SetStateString( va( "Binding_%s", keyName.c_str() ), binding.c_str() );
-	}
+	bindWindow = NULL;
+	titleWindow = NULL;
 }
 
 void hhKeyWindow::SetMatColor( const idVec4& color )
@@ -110,51 +141,54 @@ void hhKeyWindow::SetMatColor( const idVec4& color )
 	matColor = color;
 }
 
-const char* hhKeyWindow::HandleEvent( const sysEvent_t* event, bool* updateVisuals )
+bool hhKeyWindow::IsKeyDown()
 {
-	if( event->evType == SE_KEY && event->evValue == K_MOUSE1 )
-	{
-		pressed = ( event->evValue2 != 0 ) && Contains( gui->CursorX(), gui->CursorY() );
-	}
-	return idWindow::HandleEvent( event, updateVisuals );
+	return idKeyInput::IsDown( idKeyInput::StringToKeyNum( key.c_str() ) );
 }
 
+/*
+================
+hhKeyWindow::DrawBackground
+
+The key cap shows the pressed image while the key is held, and the highlight image while the
+cursor is over the (visible) bind or title window.
+================
+*/
 void hhKeyWindow::DrawBackground( const idRectangle& drawRect )
 {
-	// the key cap art is drawn in Draw so the state material can replace it
-	if( !pressed && !hover && !binding.Length() )
-	{
-		idWindow::DrawBackground( drawRect );
-	}
-}
+	const idMaterial* saved = background;
 
-void hhKeyWindow::Draw( int time, float x, float y )
-{
-	idRectangle r = rect;
-	r.Offset( x, y );
-
-	const idMaterial* mat = NULL;
-	if( pressed && pressedMat )
+	if( IsKeyDown() && pressedMat )
 	{
-		mat = pressedMat;
-	}
-	else if( ( hover || binding.Length() ) && highlightMat )
-	{
-		mat = highlightMat;
+		background = pressedMat;
 	}
 
-	if( mat )
+	if( highlightMat )
 	{
-		dc->DrawMaterial( r.x, r.y, r.w, r.h, mat, hover ? hoverMatColor : matColor, matScalex, matScaley );
-	}
-	else if( hover )
-	{
-		// no highlight art: tint the background instead
-		if( background )
+		if( bindWindow && bindWindow->IsReallyVisible() && bindWindow->Contains( gui->CursorX(), gui->CursorY() ) )
 		{
-			dc->DrawMaterial( r.x, r.y, r.w, r.h, background, hoverMatColor, matScalex, matScaley );
+			background = highlightMat;
+		}
+		if( titleWindow && titleWindow->IsReallyVisible() && titleWindow->Contains( gui->CursorX(), gui->CursorY() ) )
+		{
+			background = highlightMat;
 		}
 	}
 
-	idWindow::Draw( time, x, y );
+	idWindow::DrawBackground( drawRect );
+	background = saved;
+}
+
+// the border is shown while the key is down
+void hhKeyWindow::DrawBorderAndCaption( const idRectangle& drawRect )
+{
+	if( IsKeyDown() )
+	{
+		SetFlag( WIN_BORDER );
+	}
+	else
+	{
+		ClearFlag( WIN_BORDER );
+	}
+	idWindow::DrawBorderAndCaption( drawRect );
 }
