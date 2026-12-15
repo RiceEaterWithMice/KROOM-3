@@ -31,11 +31,26 @@ If you have questions concerning this license or the applicable additional terms
 
 /*
 ============
+idCmdArgs copy constructor
+============
+*/
+idCmdArgs::idCmdArgs( const idCmdArgs& args )
+{
+	*this = args;
+}
+
+/*
+============
 idCmdArgs::operator=
 ============
 */
 void idCmdArgs::operator=( const idCmdArgs& args )
 {
+	if( this == &args )
+	{
+		return;
+	}
+
 	int i;
 
 	argc = args.argc;
