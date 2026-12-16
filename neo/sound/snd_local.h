@@ -380,7 +380,7 @@ public:
 		const soundPortalTrace_t* prevStack;
 	};
 
-	void			ResolveOrigin( const int stackDepth, const soundPortalTrace_t* prevStack, const int soundArea, const float dist, const idVec3& soundOrigin, idSoundEmitterLocal* def );
+	void			ResolveOrigin( const int stackDepth, const soundPortalTrace_t* prevStack, const int soundArea, const float dist, int numGamePortals, const idVec3& soundOrigin, idSoundEmitterLocal* def );
 };
 
 

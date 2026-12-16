@@ -375,6 +375,13 @@ void idSoundWorldLocal::PlaceListener( const idVec3& origin, const idMat3& axis,
 	if( renderWorld )
 	{
 		listener.area = renderWorld->PointInArea( origin );	// where are we?
+
+		// HUMANHEAD: work out which areas the listener can hear. The retail caller is not in the engine
+		// binary, this is where the listener area is known
+		if( listener.area >= 0 )
+		{
+			renderWorld->PrecalculateValidSoundAreas( origin, listener.area );
+		}
 	}
 	else
 	{
@@ -1014,7 +1021,7 @@ set at maxDistance
 */
 static const int MAX_PORTAL_TRACE_DEPTH = 10;
 
-void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTrace_t* prevStack, const int soundArea, const float dist, const idVec3& soundOrigin, idSoundEmitterLocal* def )
+void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTrace_t* prevStack, const int soundArea, const float dist, int numGamePortals, const idVec3& soundOrigin, idSoundEmitterLocal* def )
 {
 
 	if( dist >= def->spatializedDistance )
@@ -1030,6 +1037,7 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 		{
 			def->spatializedDistance = fullDist;
 			def->spatializedOrigin = soundOrigin;
+			def->numGamePortals = numGamePortals;	// HUMANHEAD
 		}
 		return;
 	}
@@ -1040,14 +1048,29 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 		return;
 	}
 
+	// HUMANHEAD: an area outside the world is taken as the end of the chain
+	if( soundArea < 0 || soundArea >= renderWorld->NumAreas() )
+	{
+		def->spatializedDistance = dist + ( soundOrigin - listener.pos ).LengthFast();
+		def->spatializedOrigin = soundOrigin;
+		def->numGamePortals = numGamePortals;
+		return;
+	}
+
 	soundPortalTrace_t newStack;
 	newStack.portalArea = soundArea;
 	newStack.prevStack = prevStack;
 
-	int numPortals = renderWorld->NumPortalsInArea( soundArea );
+	int numPortals = renderWorld->NumSoundPortalsInArea( soundArea );
 	for( int p = 0; p < numPortals; p++ )
 	{
-		exitPortal_t re = renderWorld->GetPortal( soundArea, p );
+		exitPortal_t re = renderWorld->GetSoundPortal( soundArea, p );
+
+		// HUMANHEAD: game portals marked PS_BLOCK_SOUND do not pass sound at all
+		if( re.blockingBits & PS_BLOCK_SOUND )
+		{
+			continue;
+		}
 
 		float occlusionDistance = 0;
 
@@ -1057,6 +1080,9 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 			// we could just completely cut sound off, but reducing the volume works better
 			// continue;
 			occlusionDistance = s_doorDistanceAdd.GetFloat();
+			// retail counts the closed doors in the parameter itself, so the count also carries over to the
+			// portals tried after this one
+			numGamePortals++;
 		}
 
 		// what area are we about to go look at
@@ -1077,6 +1103,23 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 		}
 		if( prev )
 		{
+			continue;
+		}
+
+		// HUMANHEAD: a game portal moves the sound to the other end of the portal. The new origin is the
+		// portal's position in the listener's area, the distance is measured to its target in this one
+		if( renderWorld->IsGamePortal( re.portalHandle ) )
+		{
+			if( !def->ShouldFlowThroughGamePortals() )
+			{
+				continue;
+			}
+			occlusionDistance += s_doorDistanceAdd.GetFloat();
+			numGamePortals++;
+
+			const idVec3 portalSrc = renderWorld->GetGamePortalSrc( re.portalHandle );
+			const idVec3 portalDst = renderWorld->GetGamePortalDst( re.portalHandle );
+			ResolveOrigin( stackDepth + 1, &newStack, otherArea, dist + ( portalDst - soundOrigin ).LengthFast() + occlusionDistance, numGamePortals, portalSrc, def );
 			continue;
 		}
 
@@ -1122,7 +1165,7 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth, const soundPortalTr
 		idVec3 tlen = source - soundOrigin;
 		float tlenLength = tlen.LengthFast();
 
-		ResolveOrigin( stackDepth + 1, &newStack, otherArea, dist + tlenLength + occlusionDistance, source, def );
+		ResolveOrigin( stackDepth + 1, &newStack, otherArea, dist + tlenLength + occlusionDistance, numGamePortals, source, def );
 	}
 }
 

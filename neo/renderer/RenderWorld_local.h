@@ -238,6 +238,16 @@ public:
 	virtual void			DrawGamePortals( int mode, const idMat3& viewAxis );
 	virtual exitPortal_t	GetGamePortal( int areaNum, int gamePortalNum );
 
+	virtual int				NumSoundPortalsInArea( int areaNum );
+	virtual exitPortal_t	GetSoundPortal( int areaNum, int portalNum );
+	virtual void			LevelInitSoundAreas();
+	virtual void			LevelShutdownSoundAreas();
+	virtual void			PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea );
+	virtual bool			ValidSoundArea( const int area );
+	virtual float			DistanceToSoundArea( const int area );
+	virtual float			MaxSoundAreaExtents( const int area );
+	virtual void			DrawValidSoundAreas( const idVec3& source, const idMat3& viewAxis );
+
 	virtual	guiPoint_t		GuiTrace( qhandle_t entityHandle, const idVec3 start, const idVec3 end, int interactiveMask = -1 ) const;
 	virtual bool			ModelTrace( modelTrace_t& trace, qhandle_t entityHandle, const idVec3& start, const idVec3& end, const float radius ) const;
 	virtual bool			Trace( modelTrace_t& trace, const idVec3& start, const idVec3& end, const float radius, bool skipDynamic = true, bool skipPlayer = false ) const;
@@ -279,6 +289,25 @@ public:
 	idStr					deathwalkAppended;				// HUMANHEAD: deathwalk map whose area is appended to this world, "" if none
 	int						numMapInterAreaPortals;			// HUMANHEAD: portals that came from the map, game portals follow them
 	idList<gamePortalInfo_t> gamePortalInfos;
+
+	// HUMANHEAD: sound areas, flooded from the listener area by PrecalculateValidSoundAreas()
+	struct soundFlowTrace_t
+	{
+		int						portalArea;
+		const soundFlowTrace_t*	prevStack;
+	};
+	void					SoundPortalFlow_r( int stackDepth, const soundFlowTrace_t* prevStack, int area, float dist, int numDoors, const idVec3& source );
+	void					ExpandSoundAreaBounds( int area, const idWinding* w );
+	int						numSoundAreas;			// size of the three arrays, 0 when not initialized
+	byte*					validSoundAreas;		// bit per area, set when the flood reached it
+	float*					soundAreaDistance;		// meters from the listener, per area
+	idBounds*				soundAreaBounds;		// union of the bounds of the portals of the area, per area
+	struct soundGamePortal_t
+	{
+		const portal_t*			portal;
+		int						srcArea;			// area whose portal list holds it, the portal leads into portal->intoArea
+	};
+	idList<soundGamePortal_t> soundGamePortals;		// game portals, looked up by their destination area
 
 	idList<idRenderModel*, TAG_MODEL>	localModels;
 

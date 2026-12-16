@@ -43,6 +43,8 @@ extern idCVar s_musicVolume_dB;
 extern idCVar s_volume_dB;
 extern idCVar s_lowPassSpirit;
 extern idCVar s_lowPassPortals;
+extern idCVar s_voiceDucking;
+extern idCVar s_showSoundsInWalls;
 extern idCVar s_playDefaultSound;
 extern idCVar s_noSound;
 extern idCVar s_useCC;
@@ -709,6 +711,12 @@ bool idSoundEmitterLocal::CheckForCompletion( int currentTime )
 				//chan->hasCaption = false;
 			}
 
+			// HUMANHEAD: a finished voice ducker sound releases the ducking
+			if( s_voiceDucking.GetBool() && chan->parms.soundClass == SOUNDCLASS_VOICEDUCKER )
+			{
+				soundWorld->SetVoiceDucker( false );
+			}
+
 			channels.RemoveIndex( i );
 			soundWorld->FreeSoundChannel( chan );
 
@@ -781,7 +789,9 @@ void idSoundEmitterLocal::Update( int currentTime )
 			}
 		}
 
-		if( !hasGlobalChannel && directDistance >= maxDistance )
+		// HUMANHEAD: with occlusion there is no early out, a game portal can bring the emitter closer
+		const bool tracePortals = useOcclusion && s_useOcclusion.GetBool() && soundWorld->renderWorld != NULL;
+		if( !hasGlobalChannel && !tracePortals && directDistance >= maxDistance )
 		{
 			// too far away to possibly hear it
 			return;
@@ -794,10 +804,31 @@ void idSoundEmitterLocal::Update( int currentTime )
 		if( soundWorld->renderWorld != NULL )
 		{
 			// we have a valid renderWorld
-			int soundInArea = soundWorld->renderWorld->PointInArea( origin );
+			idRenderWorld* rw = soundWorld->renderWorld;
+			int soundInArea = rw->PointInArea( origin );
 			if( soundInArea == -1 )
 			{
-				soundInArea = lastValidPortalArea;
+				if( lastValidPortalArea == -1 || lastValidPortalArea >= rw->NumAreas() )
+				{
+					// sound is outside the world
+					if( s_showSoundsInWalls.GetBool() )
+					{
+						idStr shaders;
+						for( int i = 0; i < channels.Num(); i++ )
+						{
+							if( channels[i]->soundShader != NULL )
+							{
+								shaders += va( " %s", channels[i]->soundShader->GetName() );
+							}
+						}
+						idLib::Warning( "Entity placed outside of world playing sound at (%.2f %.2f %.2f), these sounds will not be localized through portals:%s", origin.x, origin.y, origin.z, shaders.c_str() );
+					}
+					soundInArea = -1;
+				}
+				else
+				{
+					soundInArea = lastValidPortalArea;
+				}
 			}
 			else
 			{
@@ -805,9 +836,22 @@ void idSoundEmitterLocal::Update( int currentTime )
 			}
 			if( soundInArea != -1 && soundInArea != soundWorld->listener.area )
 			{
-				spatializedDistance = maxDistance * METERS_TO_DOOM;
-				soundWorld->ResolveOrigin( 0, NULL, soundInArea, 0.0f, origin, this );
-				spatializedDistance *= DOOM_TO_METERS;
+				if( !rw->ValidSoundArea( soundInArea ) )
+				{
+					// the flood from the listener never got near this area
+					spatializedDistance = maxDistance;
+				}
+				else if( rw->DistanceToSoundArea( soundInArea ) - rw->MaxSoundAreaExtents( soundInArea ) > maxDistance )
+				{
+					// the units of the two terms are mixed here, as in the retail binary
+					spatializedDistance = ( directDistance > maxDistance ) ? directDistance : maxDistance;
+				}
+				else
+				{
+					spatializedDistance = maxDistance * METERS_TO_DOOM;
+					soundWorld->ResolveOrigin( 0, NULL, soundInArea, 0.0f, 0, origin, this );
+					spatializedDistance *= DOOM_TO_METERS;
+				}
 			}
 		}
 	}
@@ -1005,6 +1049,12 @@ int idSoundEmitterLocal::StartSound( const idSoundShader* shader, const s_channe
 
 				game->ClearCaptions( chan->soundShader->GetName() );
 
+				// HUMANHEAD: replacing a voice ducker sound releases the ducking, the new sound sets it again
+				if( s_voiceDucking.GetBool() && chan->parms.soundClass == SOUNDCLASS_VOICEDUCKER )
+				{
+					soundWorld->SetVoiceDucker( false );
+				}
+
 				channels.RemoveIndex( i );
 				soundWorld->FreeSoundChannel( chan );
 				break;
@@ -1101,6 +1151,12 @@ int idSoundEmitterLocal::StartSound( const idSoundShader* shader, const s_channe
 
 	// return length of sound in milliseconds
 	int length = chan->leadinSample->LengthInMsec();
+
+	// HUMANHEAD: voice ducker sounds duck the other sounds while they play
+	if( s_voiceDucking.GetBool() && chan->parms.soundClass == SOUNDCLASS_VOICEDUCKER )
+	{
+		soundWorld->SetVoiceDucker( true );
+	}
 
 	// adjust the start time based on diversity for looping sounds, so they don't all start at the same point
 	int startOffset = 0;

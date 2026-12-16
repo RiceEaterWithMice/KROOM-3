@@ -1009,6 +1009,10 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 #if GAMEPORTAL_PVS
 	gameRenderWorld->RegisterGamePortals(mapFile);
 #endif
+#if GAMEPORTAL_SOUND
+	// HUMANHEAD: sound areas need the game portals registered above
+	gameRenderWorld->LevelInitSoundAreas();
+#endif
 	// HUMANHEAD END
 
 	clip.Init();

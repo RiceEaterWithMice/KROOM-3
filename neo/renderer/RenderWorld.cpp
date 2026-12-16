@@ -145,6 +145,11 @@ idRenderWorldLocal::idRenderWorldLocal()
 	numMapInterAreaPortals = 0;
 	gamePortalInfos.Clear();
 
+	numSoundAreas = 0;
+	validSoundAreas = NULL;
+	soundAreaDistance = NULL;
+	soundAreaBounds = NULL;
+
 	for( int i = 0; i < decals.Num(); i++ )
 	{
 		decals[i].entityHandle = -1;

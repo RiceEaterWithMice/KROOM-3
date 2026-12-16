@@ -614,6 +614,18 @@ public:
 	virtual void			DrawGamePortals( int mode, const idMat3& viewAxis ) = 0;	// mode 0 off, -1 all, n = portal n-1
 	virtual exitPortal_t	GetGamePortal( int areaNum, int gamePortalNum ) = 0;		// the gamePortalNum-th game portal leaving the area, areas[1] is the destination area
 
+	// HUMANHEAD: sound areas. A sound in an area reaches the listener through the area's portals and
+	// through the game portals that lead into it, see idSoundWorldLocal::ResolveOrigin
+	virtual int				NumSoundPortalsInArea( int areaNum ) = 0;
+	virtual exitPortal_t	GetSoundPortal( int areaNum, int portalNum ) = 0;
+	virtual void			LevelInitSoundAreas() = 0;
+	virtual void			LevelShutdownSoundAreas() = 0;
+	virtual void			PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea ) = 0;
+	virtual bool			ValidSoundArea( const int area ) = 0;
+	virtual float			DistanceToSoundArea( const int area ) = 0;		// meters
+	virtual float			MaxSoundAreaExtents( const int area ) = 0;		// doom units
+	virtual void			DrawValidSoundAreas( const idVec3& source, const idMat3& viewAxis ) = 0;
+
 	// returns one portal from an area
 	virtual exitPortal_t	GetPortal( int areaNum, int portalNum ) = 0;
 

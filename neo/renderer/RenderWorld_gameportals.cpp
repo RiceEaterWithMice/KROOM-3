@@ -86,6 +86,7 @@ idRenderWorldLocal::RegisterGamePortals
 void idRenderWorldLocal::RegisterGamePortals( idMapFile* mapFile )
 {
 	// start over, a second call replaces the first one's portals
+	soundGamePortals.Clear();	// points at the portals freed below, LevelInitSoundAreas() rebuilds it
 	if( gamePortalInfos.Num() > 0 )
 	{
 		for( int i = 0; i < numPortalAreas; i++ )
@@ -435,6 +436,436 @@ void idRenderWorldLocal::DrawGamePortals( int mode, const idMat3& viewAxis )
 			idBounds b;
 			p->w->GetBounds( b );
 			DrawText( va( "%s: %s", info.name.c_str(), bits.c_str() ), idVec3( p->w->GetCenter().x, p->w->GetCenter().y, b[1][2] + 6.0f ), 0.25f, color, viewAxis );
+		}
+	}
+}
+
+/*
+===============================================================================
+
+	HUMANHEAD: sound areas
+
+	Reconstructed from the retail binary. PrecalculateValidSoundAreas() floods
+	from the listener area through the portals (and game portals), at most one
+	closed door / air window deep, and records which areas can be reached, the
+	distance to them and the size of their portals. Spatialize() uses this to
+	skip the portal trace for emitters that cannot reach the listener.
+
+	The game portals live in the portal list of the area that holds their
+	source, they lead into the destination area. A sound in the destination
+	area reaches the listener through them in reverse, that is what
+	GetSoundPortal() lists for the destination area.
+
+===============================================================================
+*/
+static const float SOUND_FLOW_MAX_DIST		= 23622.0f;		// 600 meters
+static const float SOUND_FLOW_DOOR_DIST		= 150.0f;		// added for closed doors and for game portals
+static const int SOUND_FLOW_MAX_DEPTH		= 10;
+
+static float R_MaxExtent( const idBounds& b )
+{
+	float m = 0.0f;
+	for( int i = 0; i < 3; i++ )
+	{
+		const float e = idMath::Fabs( b[1][i] - b[0][i] );
+		if( e > m )
+		{
+			m = e;
+		}
+	}
+	return m;
+}
+
+/*
+==============
+NumSoundPortalsInArea
+
+the portals of the area, game portals excluded, plus the game portals that lead into it
+==============
+*/
+int idRenderWorldLocal::NumSoundPortalsInArea( int areaNum )
+{
+	if( areaNum >= numPortalAreas || areaNum < 0 )
+	{
+		common->Error( "idRenderWorld::NumSoundPortalsInArea: bad areanum %i", areaNum );
+	}
+
+	int count = 0;
+	for( const portal_t* p = portalAreas[areaNum].portals; p != NULL; p = p->next )
+	{
+		if( !p->isGamePortal )
+		{
+			count++;
+		}
+	}
+	for( int i = 0; i < soundGamePortals.Num(); i++ )
+	{
+		if( soundGamePortals[i].portal->intoArea == areaNum )
+		{
+			count++;
+		}
+	}
+	return count;
+}
+
+/*
+==============
+GetSoundPortal
+==============
+*/
+exitPortal_t idRenderWorldLocal::GetSoundPortal( int areaNum, int portalNum )
+{
+	exitPortal_t ret;
+	memset( &ret, 0, sizeof( ret ) );
+	ret.areas[0] = areaNum;
+	ret.areas[1] = -1;
+
+	if( areaNum < 0 || areaNum >= numPortalAreas )
+	{
+		common->Error( "idRenderWorld::GetSoundPortal: areaNum out of range" );
+		return ret;
+	}
+
+	int count = 0;
+	for( const portal_t* p = portalAreas[areaNum].portals; p != NULL; p = p->next )
+	{
+		if( p->isGamePortal )
+		{
+			continue;
+		}
+		if( count++ == portalNum )
+		{
+			ret.areas[1] = p->intoArea;
+			ret.w = p->w;
+			ret.blockingBits = p->doublePortal->blockingBits;
+			ret.portalHandle = p->doublePortal - doublePortals + 1;
+			return ret;
+		}
+	}
+
+	// the game portals that lead into this area come after the normal ones
+	for( int i = 0; i < soundGamePortals.Num(); i++ )
+	{
+		const portal_t* p = soundGamePortals[i].portal;
+		if( p->intoArea != areaNum )
+		{
+			continue;
+		}
+		if( count++ == portalNum )
+		{
+			ret.areas[0] = soundGamePortals[i].srcArea;
+			ret.areas[1] = areaNum;
+			ret.w = p->w;
+			ret.blockingBits = p->doublePortal->blockingBits;
+			ret.portalHandle = p->doublePortal - doublePortals + 1;
+			return ret;
+		}
+	}
+
+	common->Error( "idRenderWorld::GetSoundPortal: portalNum > numPortals" );
+	return ret;
+}
+
+/*
+==============
+LevelInitSoundAreas
+
+call after RegisterGamePortals()
+==============
+*/
+void idRenderWorldLocal::LevelInitSoundAreas()
+{
+	LevelShutdownSoundAreas();
+
+	numSoundAreas = numPortalAreas;
+
+	validSoundAreas = new( TAG_RENDER ) byte[( ( numSoundAreas + 31 ) & ~31 ) >> 3];
+	memset( validSoundAreas, 0, ( ( numSoundAreas + 31 ) & ~31 ) >> 3 );
+	soundAreaDistance = new( TAG_RENDER ) float[numSoundAreas];
+	memset( soundAreaDistance, 0, numSoundAreas * sizeof( float ) );
+	soundAreaBounds = new( TAG_RENDER ) idBounds[numSoundAreas];
+	for( int i = 0; i < numSoundAreas; i++ )
+	{
+		soundAreaBounds[i].Zero();
+	}
+
+	soundGamePortals.Clear();
+	for( int a = 0; a < numPortalAreas; a++ )
+	{
+		for( const portal_t* p = portalAreas[a].portals; p != NULL; p = p->next )
+		{
+			if( p->isGamePortal )
+			{
+				soundGamePortal_t gp;
+				gp.portal = p;
+				gp.srcArea = a;
+				soundGamePortals.Append( gp );
+			}
+		}
+	}
+}
+
+/*
+==============
+LevelShutdownSoundAreas
+==============
+*/
+void idRenderWorldLocal::LevelShutdownSoundAreas()
+{
+	delete[] validSoundAreas;
+	validSoundAreas = NULL;
+	delete[] soundAreaDistance;
+	soundAreaDistance = NULL;
+	delete[] soundAreaBounds;
+	soundAreaBounds = NULL;
+	numSoundAreas = 0;
+	soundGamePortals.Clear();
+}
+
+bool idRenderWorldLocal::ValidSoundArea( const int area )
+{
+	if( validSoundAreas == NULL || area < 0 || area >= numSoundAreas )
+	{
+		return false;
+	}
+	return ( ( validSoundAreas[area >> 3] >> ( area & 7 ) ) & 1 ) != 0;
+}
+
+float idRenderWorldLocal::DistanceToSoundArea( const int area )
+{
+	if( soundAreaDistance == NULL || area < 0 || area >= numSoundAreas )
+	{
+		return 0.0f;
+	}
+	return soundAreaDistance[area];
+}
+
+float idRenderWorldLocal::MaxSoundAreaExtents( const int area )
+{
+	if( soundAreaBounds == NULL || area < 0 || area >= numSoundAreas )
+	{
+		return 0.0f;
+	}
+	return R_MaxExtent( soundAreaBounds[area] );
+}
+
+/*
+==============
+ExpandSoundAreaBounds
+==============
+*/
+void idRenderWorldLocal::ExpandSoundAreaBounds( int area, const idWinding* w )
+{
+	idBounds b;
+	w->GetBounds( b );
+	idBounds& areaBounds = soundAreaBounds[area];
+	for( int i = 0; i < 3; i++ )
+	{
+		if( areaBounds[0][i] > b[0][i] )
+		{
+			areaBounds[0][i] = b[0][i];
+		}
+		if( b[1][i] > areaBounds[1][i] )
+		{
+			areaBounds[1][i] = b[1][i];
+		}
+	}
+}
+
+/*
+==============
+SoundPortalFlow_r
+
+source is where the flow came from in the current area, dist is the distance
+travelled in doom units, numDoors the number of closed doors passed.
+==============
+*/
+void idRenderWorldLocal::SoundPortalFlow_r( int stackDepth, const soundFlowTrace_t* prevStack, int area, float dist, int numDoors, const idVec3& source )
+{
+	if( dist >= SOUND_FLOW_MAX_DIST || stackDepth == SOUND_FLOW_MAX_DEPTH || numDoors > 1 )
+	{
+		return;
+	}
+
+	if( area < 0 || area >= numSoundAreas )
+	{
+		common->Error( "idRenderWorldLocal::SoundPortalFlow_r: bad currentArea (%i) at (%f %f %f)", area, source.x, source.y, source.z );
+		return;
+	}
+
+	validSoundAreas[area >> 3] |= 1 << ( area & 7 );
+
+	const float distMeters = dist * DOOM_TO_METERS;
+	if( soundAreaDistance[area] == 0.0f || soundAreaDistance[area] > distMeters )
+	{
+		soundAreaDistance[area] = distMeters;
+	}
+
+	soundFlowTrace_t newStack;
+	newStack.portalArea = area;
+	newStack.prevStack = prevStack;
+
+	const int numPortals = NumPortalsInArea( area );
+	for( int p = 0; p < numPortals; p++ )
+	{
+		exitPortal_t re = GetPortal( area, p );
+
+		ExpandSoundAreaBounds( area, re.w );
+
+		if( re.blockingBits & PS_BLOCK_SOUND )
+		{
+			continue;
+		}
+
+		int		doors = 0;
+		float	extra = 0.0f;
+		if( re.blockingBits & ( PS_BLOCK_VIEW | PS_BLOCK_AIR ) )
+		{
+			doors = 1;
+			extra = SOUND_FLOW_DOOR_DIST;
+		}
+
+		int otherArea = re.areas[0];
+		if( re.areas[0] == area )
+		{
+			otherArea = re.areas[1];
+		}
+
+		const soundFlowTrace_t* prev;
+		for( prev = prevStack; prev; prev = prev->prevStack )
+		{
+			if( prev->portalArea == otherArea )
+			{
+				break;
+			}
+		}
+		if( prev )
+		{
+			continue;
+		}
+
+		if( IsGamePortal( re.portalHandle ) )
+		{
+			extra += SOUND_FLOW_DOOR_DIST;
+			const idVec3 src = GetGamePortalSrc( re.portalHandle );
+			const idVec3 dst = GetGamePortalDst( re.portalHandle );
+			SoundPortalFlow_r( stackDepth + 1, &newStack, otherArea, dist + ( src - source ).LengthFast() + extra, numDoors + doors, dst );
+		}
+		else
+		{
+			const idVec3 center = re.w->GetCenter();
+			SoundPortalFlow_r( stackDepth + 1, &newStack, otherArea, dist + ( center - source ).LengthFast() + extra, numDoors + doors, center );
+		}
+	}
+}
+
+/*
+==============
+PrecalculateValidSoundAreas
+
+flood from the listener area, same as SoundPortalFlow_r() for the first area
+==============
+*/
+void idRenderWorldLocal::PrecalculateValidSoundAreas( const idVec3 listenerPosition, const int listenerArea )
+{
+	// the area count changes when a deathwalk area is appended
+	if( validSoundAreas == NULL || numSoundAreas != numPortalAreas )
+	{
+		if( portalAreas == NULL )
+		{
+			return;
+		}
+		LevelInitSoundAreas();
+	}
+
+	memset( validSoundAreas, 0, ( ( numSoundAreas + 31 ) & ~31 ) >> 3 );
+	memset( soundAreaDistance, 0, numSoundAreas * sizeof( float ) );
+	for( int i = 0; i < numSoundAreas; i++ )
+	{
+		soundAreaBounds[i].Zero();
+	}
+
+	if( listenerArea < 0 || listenerArea >= numSoundAreas )
+	{
+		common->Error( "idRenderWorldLocal::SoundPortalFlow_r: bad currentArea (%i) at (%f %f %f)", listenerArea, listenerPosition.x, listenerPosition.y, listenerPosition.z );
+		return;
+	}
+
+	validSoundAreas[listenerArea >> 3] |= 1 << ( listenerArea & 7 );
+	soundAreaDistance[listenerArea] = 0.0f;
+
+	soundFlowTrace_t stack;
+	stack.portalArea = listenerArea;
+	stack.prevStack = NULL;
+
+	const int numPortals = NumPortalsInArea( listenerArea );
+	for( int p = 0; p < numPortals; p++ )
+	{
+		exitPortal_t re = GetPortal( listenerArea, p );
+
+		ExpandSoundAreaBounds( listenerArea, re.w );
+
+		if( re.blockingBits & PS_BLOCK_SOUND )
+		{
+			continue;
+		}
+
+		int		doors = 0;
+		float	extra = 0.0f;
+		if( re.blockingBits & ( PS_BLOCK_VIEW | PS_BLOCK_AIR ) )
+		{
+			doors = 1;
+			extra = SOUND_FLOW_DOOR_DIST;
+		}
+
+		int otherArea = re.areas[0];
+		if( re.areas[0] == listenerArea )
+		{
+			otherArea = re.areas[1];
+		}
+
+		if( IsGamePortal( re.portalHandle ) )
+		{
+			extra += SOUND_FLOW_DOOR_DIST;
+			const idVec3 src = GetGamePortalSrc( re.portalHandle );
+			const idVec3 dst = GetGamePortalDst( re.portalHandle );
+			SoundPortalFlow_r( 1, &stack, otherArea, ( src - listenerPosition ).LengthFast() + extra, doors, dst );
+		}
+		else
+		{
+			const idVec3 center = re.w->GetCenter();
+			SoundPortalFlow_r( 1, &stack, otherArea, ( center - listenerPosition ).LengthFast() + extra, doors, center );
+		}
+	}
+}
+
+/*
+==============
+DrawValidSoundAreas
+
+debug view, not reconstructed from the retail binary
+==============
+*/
+void idRenderWorldLocal::DrawValidSoundAreas( const idVec3& source, const idMat3& viewAxis )
+{
+	for( int a = 0; a < numPortalAreas; a++ )
+	{
+		if( !ValidSoundArea( a ) )
+		{
+			continue;
+		}
+		for( const portal_t* p = portalAreas[a].portals; p != NULL; p = p->next )
+		{
+			if( p->w == NULL )
+			{
+				continue;
+			}
+			const idVec4 color = ValidSoundArea( p->intoArea ) ? idVec4( 0, 1, 0, 1 ) : idVec4( 1, 0, 0, 1 );
+			const int n = p->w->GetNumPoints();
+			for( int j = 0; j < n; j++ )
+			{
+				DebugLine( color, ( *p->w )[j].ToVec3(), ( *p->w )[( j + 1 ) % n].ToVec3() );
+			}
 		}
 	}
 }
