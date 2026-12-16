@@ -86,6 +86,7 @@ public:
 	ALuint slot;
 	ALuint voiceslot;
 	ALuint voicefilter;
+	ALuint lowpassfilter;	// scratch filter, parameters are set right before it is attached to a source
 
 
 protected:

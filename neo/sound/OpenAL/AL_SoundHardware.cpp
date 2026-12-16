@@ -54,6 +54,8 @@ idSoundHardware_OpenAL::idSoundHardware_OpenAL(): idSoundHardware()
 {
 	openalDevice = NULL;
 	openalContext = NULL;
+	hasEFX = false;
+	lowpassfilter = 0;
 
 	voices.SetNum( 0 );
 	zombieVoices.SetNum( 0 );
@@ -365,6 +367,17 @@ void idSoundHardware_OpenAL::Init()
 				alFilterfRef( voicefilter, AL_LOWPASS_GAIN, 0.718208f );
 				alFilterfRef( voicefilter, AL_LOWPASS_GAINHF, 0.266073f );
 			}
+
+			alGenFiltersRef( 1, &lowpassfilter );
+			if( alIsFilterRef( lowpassfilter ) == AL_FALSE )
+			{
+				common->Warning( "idSoundHardware_OpenAL::Init: alGenFilters() failed for the low-pass filter\n" );
+				lowpassfilter = 0;
+			}
+			else
+			{
+				alFilteriRef( lowpassfilter, AL_FILTER_TYPE, AL_FILTER_LOWPASS );
+			}
 		}
 	}
 	common->Printf( "Done.\n" );
@@ -415,6 +428,11 @@ void idSoundHardware_OpenAL::Shutdown()
 	if( alIsFilterRef( voicefilter ) == AL_TRUE )
 	{
 		alDeleteFiltersRef( 1, &voicefilter );
+	}
+	if( lowpassfilter != 0 && alIsFilterRef( lowpassfilter ) == AL_TRUE )
+	{
+		alDeleteFiltersRef( 1, &lowpassfilter );
+		lowpassfilter = 0;
 	}
 
 	ShutdownReverbSystem();

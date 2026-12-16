@@ -38,6 +38,11 @@ idCVar s_showStartSound( "s_showStartSound", "0", CVAR_BOOL, "print a message ev
 idCVar s_useOcclusion( "s_useOcclusion", "1", CVAR_BOOL, "Attenuate sounds based on walls" );
 idCVar s_centerFractionVO( "s_centerFractionVO", "0.75", CVAR_FLOAT, "Portion of VO sounds routed to the center channel" );
 
+extern idCVar s_constantAmplitude;
+extern idCVar s_musicVolume_dB;
+extern idCVar s_volume_dB;
+extern idCVar s_lowPassSpirit;
+extern idCVar s_lowPassPortals;
 extern idCVar s_playDefaultSound;
 extern idCVar s_noSound;
 extern idCVar s_useCC;
@@ -291,6 +296,11 @@ void idSoundChannel::UpdateVolume( int currentTime )
 	{
 		newVolumeDB += soundWorld->soundClassFade[parms.soundClass].GetVolume( currentTime );
 	}
+	if( parms.soundClass == SOUNDCLASS_MUSIC )
+	{
+		// retail: music has its own volume knob instead of s_volume_dB (which is the listener gain here)
+		newVolumeDB += s_musicVolume_dB.GetFloat() - s_volume_dB.GetFloat();
+	}
 
 	volumeNoDistanceDB = newVolumeDB;
 
@@ -514,6 +524,18 @@ void idSoundChannel::UpdateHardware( float volumeAdd, int currentTime )
 		hardwareVoice->SetOcclusion( 0.0f );
 	}
 
+	// HUMANHEAD: retail low-pass, spirit walk for the normal class plus s_lowPassPortals per game portal
+	int lowPassMB = 0;
+	if( soundWorld->spiritWalkEffect && parms.soundClass == SOUNDCLASS_NORMAL )
+	{
+		lowPassMB += s_lowPassSpirit.GetInteger();
+	}
+	if( ( parms.soundShaderFlags & SSF_NO_OCCLUSION ) == 0 )
+	{
+		lowPassMB += s_lowPassPortals.GetInteger() * emitter->numGamePortals;
+	}
+	hardwareVoice->SetLowPass( lowPassMB );
+
 	if( issueStart )
 	{
 		hardwareVoice->Start( startOffset, parms.soundShaderFlags | ( parms.shakes == 0.0f ? SSF_NO_FLICKER : 0 ) );
@@ -572,6 +594,7 @@ void idSoundEmitterLocal::Init( int i, idSoundWorldLocal* sw )
 
 	directDistance = 0.0f;
 	lastValidPortalArea = -1;
+	numGamePortals = 0;
 	spatializedDistance = 0.0f;
 	spatializedOrigin.Zero();
 
@@ -716,6 +739,8 @@ void idSoundEmitterLocal::Update( int currentTime )
 	{
 		channels[i]->volumeDB = DB_SILENCE;
 	}
+
+	numGamePortals = 0;	// set by ResolveOrigin when the game portal flow is available
 
 	if( s_singleEmitter.GetInteger() > 0 && s_singleEmitter.GetInteger() != index )
 	{
@@ -1295,6 +1320,11 @@ HUMANHEAD: amplitude of one logical channel, voiceOnly restricts it to SSF_VOICE
 */
 float idSoundEmitterLocal::AmplitudeForChannel( const s_channelType channel, bool voiceOnly )
 {
+	if( s_constantAmplitude.GetFloat() >= 0.0f )
+	{
+		return s_constantAmplitude.GetFloat();
+	}
+
 	float amplitude = 0.0f;
 	int currentTime = soundWorld->GetSoundTime();
 	for( int i = 0; i < channels.Num(); i++ )
@@ -1379,6 +1409,11 @@ HUMANHEAD aob: the live parms of the newest matching channel, NULL when nothing 
 */
 soundShaderParms_t* idSoundEmitterLocal::GetSoundParms( idSoundShader* shader, const s_channelType channel )
 {
+	// a specific channel is required, the shader is an optional extra filter
+	if( channel == SCHANNEL_ANY )
+	{
+		return NULL;
+	}
 	for( int i = channels.Num() - 1; i >= 0; i-- )
 	{
 		idSoundChannel* chan = channels[i];
@@ -1393,4 +1428,24 @@ soundShaderParms_t* idSoundEmitterLocal::GetSoundParms( idSoundShader* shader, c
 		return &chan->parms;
 	}
 	return NULL;
+}
+
+/*
+========================
+idSoundEmitterLocal::ShouldFlowThroughGamePortals
+
+false if any playing channel carries SSF_NOPORTALFLOW
+========================
+*/
+bool idSoundEmitterLocal::ShouldFlowThroughGamePortals() const
+{
+	for( int i = 0; i < channels.Num(); i++ )
+	{
+		const idSoundChannel* chan = channels[i];
+		if( chan != NULL && chan->soundShader != NULL && ( chan->parms.soundShaderFlags & SSF_NOPORTALFLOW ) != 0 )
+		{
+			return false;
+		}
+	}
+	return true;
 }

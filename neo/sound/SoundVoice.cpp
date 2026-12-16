@@ -55,6 +55,7 @@ idSoundVoice_Base::idSoundVoice_Base() :
 	pitch( 1.0f ),
 	innerRadius( 32.0f ),
 	occlusion( 0.0f ),
+	lowPassMB( 0 ),
 	channelMask( 0 ),
 	innerSampleRangeSqr( 0.0f ),
 	outerSampleRangeSqr( 0.0f )

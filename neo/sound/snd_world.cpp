@@ -47,6 +47,16 @@ idCVar s_useEAX( "s_useEAX", "1", CVAR_ARCHIVE | CVAR_BOOL, "Set if you want to 
 idCVar s_debugEAX( "s_debugEAX", "0", CVAR_BOOL, "Set if you want to check debug logs fro EAX" );
 idCVar s_useCC( "s_useCC", "1", CVAR_ARCHIVE | CVAR_BOOL, "Set if you want to use Subtitles (ccsript files are required)" );
 idCVar s_volume_dB( "s_volume_dB", "0", CVAR_ARCHIVE | CVAR_FLOAT, "volume in dB" );
+// HUMANHEAD: retail Prey sound cvars, names and defaults from the retail binary
+idCVar s_musicVolume_dB( "s_musicVolume_dB", "0", CVAR_SOUND | CVAR_ARCHIVE | CVAR_FLOAT, "music volume in dB, used instead of s_volume_dB for SOUNDCLASS_MUSIC" );
+idCVar s_lowPassSpirit( "s_lowPassSpirit", "-3000", CVAR_SOUND | CVAR_INTEGER, "low-pass applied to normal sounds while spirit walking, in millibels" );
+idCVar s_lowPassPortals( "s_lowPassPortals", "-1500", CVAR_SOUND | CVAR_INTEGER, "low-pass applied per game portal between emitter and listener, in millibels" );
+idCVar s_voiceDucking( "s_voiceDucking", "1", CVAR_SOUND | CVAR_BOOL, "duck normal sounds while voice is playing" );
+idCVar s_voiceDuckVolume( "s_voiceDuckVolume", "-4.5", CVAR_SOUND | CVAR_FLOAT, "volume in dB normal sounds are ducked to while voice is playing" );
+idCVar s_voiceDuckFadeTimeIn( "s_voiceDuckFadeTimeIn", "0.5", CVAR_SOUND | CVAR_FLOAT, "seconds to fade normal sounds back after voice stops" );
+idCVar s_voiceDuckFadeTimeOut( "s_voiceDuckFadeTimeOut", "0.2", CVAR_SOUND | CVAR_FLOAT, "seconds to fade normal sounds down when voice starts" );
+idCVar s_debugshakes( "s_debugshakes", "0", CVAR_SOUND | CVAR_BOOL, "print sound shake amplitudes" );
+idCVar s_showSoundsInWalls( "s_showSoundsInWalls", "0", CVAR_SOUND | CVAR_BOOL, "show sounds whose emitter is inside a wall" );
 
 extern idCVar s_noSound;
 
@@ -75,9 +85,6 @@ idSoundWorldLocal::idSoundWorldLocal()
 	EAXarea = -1;
 	EAXareaName = idStr( "default" );
 	spiritWalkEffect = false;
-	spiritWalkDirty = false;
-	spiritWalkEFX.data = NULL;
-	spiritWalkEFX.datasize = 0;
 	shakeAmp = 0.0f;
 	currentCushionDB = DB_SILENCE;
 
@@ -244,75 +251,84 @@ void idSoundWorldLocal::RegisterLocation( int area, const char* locationName )
 void idSoundWorldLocal::ClearAreaLocations()
 {
 	areaLocations.Clear();
-	EAXarea = -1;
+	EAXarea = -1;	// BFG: re-evaluate the listener reverb against the new list
 }
 
 /*
 ========================
 idSoundWorldLocal::SetSpiritWalkEffect
 
-HUMANHEAD: reverb override while spirit walking. The volume change of the world is done by the
-game through FadeSoundClasses.
+Only sets the flag, it is read per channel in idSoundChannel::UpdateVolume
+(low-pass for SOUNDCLASS_NORMAL).
 ========================
 */
 void idSoundWorldLocal::SetSpiritWalkEffect( bool active )
 {
-	if( spiritWalkEffect != active )
-	{
-		spiritWalkEffect = active;
-		spiritWalkDirty = true;
-	}
+	spiritWalkEffect = active;
 }
 
 /*
 ========================
 idSoundWorldLocal::SetVoiceDucker
 
-HUMANHEAD: dialog ducking, fades SOUNDCLASS_VOICEDUCKER sounds down while voices play.
-Class meaning is inferred from the SOUNDCLASS_* names.
+Fades the NORMAL and SPIRITWALK classes down to s_voiceDuckVolume while voice plays,
+back to 0 dB when it stops.
 ========================
 */
-idCVar s_voiceDuckDB( "s_voiceDuckDB", "-10", CVAR_SOUND | CVAR_ARCHIVE, "volume change in dB applied to the voice ducker sound class during dialog" );
-
 void idSoundWorldLocal::SetVoiceDucker( bool active )
 {
-	FadeSoundClasses( SOUNDCLASS_VOICEDUCKER, active ? s_voiceDuckDB.GetFloat() : 0.0f, active ? 0.5f : 1.0f );
+	float to, over;
+
+	if( active && s_voiceDucking.GetBool() )
+	{
+		to = s_voiceDuckVolume.GetFloat();
+		over = s_voiceDuckFadeTimeOut.GetFloat();
+	}
+	else
+	{
+		to = 0.0f;
+		over = s_voiceDuckFadeTimeIn.GetFloat();
+	}
+
+	FadeSoundClasses( SOUNDCLASS_NORMAL, to, over );
+	FadeSoundClasses( SOUNDCLASS_SPIRITWALK, to, over );
 }
 
 /*
 ========================
-HUMANHEAD: the "local ref sound" is whatever PlayShaderDirectly put on the world's local emitter
-(music, UI). Volumes are in dB like soundShaderParms_t::volume.
+idSoundWorldLocal local reference sound
+
+All of these act on the PlayShaderDirectly() emitter, channel SCHANNEL_ONE.
 ========================
 */
 void idSoundWorldLocal::StopShaderDirectly()
 {
 	if( localSound != NULL )
 	{
-		localSound->StopSound( SCHANNEL_ANY );
+		localSound->StopSound( SCHANNEL_ONE );
 	}
 }
 
 float idSoundWorldLocal::GetLocalRefSoundVolume()
 {
-	const idSoundEmitterLocal* local = static_cast<const idSoundEmitterLocal*>( localSound );
-	if( local == NULL || local->channels.Num() == 0 )
+	if( localSound != NULL )
 	{
-		return 0.0f;
+		soundShaderParms_t* parms = localSound->GetSoundParms( NULL, SCHANNEL_ONE );
+		if( parms != NULL )
+		{
+			return parms->volume;
+		}
 	}
-	return local->channels[0]->parms.volume;
+	return 0.0f;
 }
 
 void idSoundWorldLocal::SetLocalRefSoundVolume( float volume )
 {
-	idSoundEmitterLocal* local = static_cast<idSoundEmitterLocal*>( localSound );
-	if( local == NULL )
+	if( localSound != NULL )
 	{
-		return;
-	}
-	for( int i = 0; i < local->channels.Num(); i++ )
-	{
-		local->channels[i]->parms.volume = volume;
+		hhSoundShaderParmsModifier modifier;
+		modifier.SetVolume( volume );
+		localSound->ModifySound( NULL, SCHANNEL_ONE, modifier );
 	}
 }
 
@@ -320,14 +336,13 @@ void idSoundWorldLocal::FadeLocalRefSound( float to, float over )
 {
 	if( localSound != NULL )
 	{
-		localSound->FadeSound( SCHANNEL_ANY, to, over );
+		localSound->FadeSound( SCHANNEL_ONE, to, over );
 	}
 }
 
 bool idSoundWorldLocal::LocalRefSoundIsPlaying()
 {
-	const idSoundEmitterLocal* local = static_cast<const idSoundEmitterLocal*>( localSound );
-	return local != NULL && local->channels.Num() > 0;
+	return localSound != NULL && localSound->CurrentlyPlaying( SCHANNEL_ONE );
 }
 
 /*
@@ -519,38 +534,8 @@ void idSoundWorldLocal::Update()
 		return;
 	}
 
-	// HUMANHEAD: spirit walk overrides the area reverb until it is turned off again
-	if( soundSystemLocal.efxloaded && spiritWalkDirty )
-	{
-		spiritWalkDirty = false;
-		if( spiritWalkEffect )
-		{
-			idSoundEffect* effect = NULL;
-			int id = -1;
-			idStr spiritName( "spiritwalk" );
-			if( !soundSystemLocal.EFXDatabase.FindEffect( spiritName, &effect, &id ) )
-			{
-				if( spiritWalkEFX.data == NULL )
-				{
-					EFXEAXREVERBPROPERTIES preset = EFX_REVERB_PRESET_DIZZY;
-					EFXEAXREVERBPROPERTIES* copy = ( EFXEAXREVERBPROPERTIES* )Mem_Alloc( sizeof( EFXEAXREVERBPROPERTIES ), TAG_AUDIO );
-					*copy = preset;
-					spiritWalkEFX.name = "spiritwalk";
-					spiritWalkEFX.data = copy;
-					spiritWalkEFX.datasize = sizeof( EFXEAXREVERBPROPERTIES );
-				}
-				effect = &spiritWalkEFX;
-			}
-			soundSystemLocal.hardware->UpdateEAXEffect( effect );
-		}
-		else
-		{
-			EAXarea = -1;	// re-evaluate the listener's area below
-		}
-	}
-
 	// GK: Check here if the player has change environment and re-set the effect slot
-	if( soundSystemLocal.efxloaded && !spiritWalkEffect )
+	if( soundSystemLocal.efxloaded )
 	{
 		int EnvironmentID = -1;
 		idSoundEffect* effect = NULL;

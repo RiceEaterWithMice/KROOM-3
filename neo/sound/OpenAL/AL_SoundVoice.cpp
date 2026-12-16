@@ -483,6 +483,24 @@ bool idSoundVoice_OpenAL::Update()
 			alSource3i( openalSource, AL_AUXILIARY_SEND_FILTER, ( ( idSoundHardware_OpenAL* )soundSystemLocal.hardware )->slot, 0, GetOcclusion() > 0.0f ? ( ( idSoundHardware_OpenAL* )soundSystemLocal.hardware )->voicefilter : AL_FILTER_NULL );
 		}
 	}
+
+	// HUMANHEAD: retail Prey low-pass (spirit walk, game portals), mB -> gainHF = 10^(mB/2000), direct path only.
+	// The enviro suit filter above has priority.
+	idSoundHardware_OpenAL* hardware = ( idSoundHardware_OpenAL* )soundSystemLocal.hardware;
+	if( hardware->hasEFX && hardware->lowpassfilter != 0 && GetOcclusion() <= 0.0f )
+	{
+		if( lowPassMB != 0 )
+		{
+			const float gainHF = idMath::ClampFloat( 0.0f, 1.0f, idMath::Pow( 10.0f, lowPassMB / 2000.0f ) );
+			alFilterfRef( hardware->lowpassfilter, AL_LOWPASS_GAIN, 1.0f );
+			alFilterfRef( hardware->lowpassfilter, AL_LOWPASS_GAINHF, gainHF );
+			alSourcei( openalSource, AL_DIRECT_FILTER, hardware->lowpassfilter );
+		}
+		else
+		{
+			alSourcei( openalSource, AL_DIRECT_FILTER, AL_FILTER_NULL );
+		}
+	}
 	return true;
 }
 

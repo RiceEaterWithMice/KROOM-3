@@ -357,9 +357,7 @@ public:
 	int					EAXarea;
 	idStr				EAXareaName;
 	idStrList			areaLocations;		// HUMANHEAD: area -> location name, EFX fallback when the listener name has no effect
-	bool				spiritWalkEffect;	// HUMANHEAD: force the spirit walk reverb while true
-	bool				spiritWalkDirty;
-	idSoundEffect		spiritWalkEFX;		// built-in fallback when the efx file has no "spiritwalk" effect
+	bool				spiritWalkEffect;	// HUMANHEAD: spirit walk active, low-passes SOUNDCLASS_NORMAL channels (s_lowPassSpirit)
 	idList<idSoundEmitterLocal*, TAG_AUDIO>	emitters;
 
 	idSoundEmitter* 	localSound;			// for PlayShaderDirectly()
@@ -415,6 +413,7 @@ public:
 	virtual soundShaderParms_t* GetSoundParms( idSoundShader* shader, const s_channelType channel );
 	virtual float	CurrentAmplitude( const s_channelType channel );
 	virtual float	CurrentVoiceAmplitude( const s_channelType channel );
+	virtual bool	ShouldFlowThroughGamePortals() const;
 
 	virtual	int		Index() const;
 
@@ -450,6 +449,7 @@ public:
 	float		directDistance;
 	float		spatializedDistance;
 	idVec3		spatializedOrigin;
+	int			numGamePortals;		// game portals between emitter and listener, scales s_lowPassPortals (retail Prey)
 
 	// sound emitters are only allocated by the soundWorld block allocator
 	idSoundEmitterLocal();

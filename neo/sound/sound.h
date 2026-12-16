@@ -285,6 +285,7 @@ public:
 	virtual soundShaderParms_t* GetSoundParms( idSoundShader* shader, const s_channelType channel ) = 0;
 	virtual float			CurrentAmplitude( const s_channelType channel ) = 0;
 	virtual float			CurrentVoiceAmplitude( const s_channelType channel ) = 0;
+	virtual bool			ShouldFlowThroughGamePortals() const = 0;	// false when a playing channel has SSF_NOPORTALFLOW
 
 	// for save games.  Index will always be > 0
 	virtual	int				Index() const = 0;
