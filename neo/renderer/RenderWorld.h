@@ -70,8 +70,17 @@ const int SHADERPARM_BEAM_END_Y		= 9;
 const int SHADERPARM_BEAM_END_Z		= 10;
 const int SHADERPARM_BEAM_WIDTH		= 11;
 
-const int SHADERPARM_SPRITE_WIDTH		= 8;
-const int SHADERPARM_SPRITE_HEIGHT		= 9;
+const int SHADERPARM_SPRITE_WIDTH		= 8;	// optional world-space width; zero derives from the material
+const int SHADERPARM_SPRITE_HEIGHT		= 9;	// optional world-space height; zero derives from the material
+const int SHADERPARM_SPRITE_FRAME		= 10;	// atlas frame; directional mode treats this as a column
+const int SHADERPARM_SPRITE_FACING		= 11;	// spriteFacingMode_t
+
+enum spriteFacingMode_t
+{
+	SPRITE_FACING_CAMERA = 0,		// billboard follows the complete camera orientation
+	SPRITE_FACING_UPRIGHT,			// billboard rotates horizontally but keeps its entity up axis
+	SPRITE_FACING_DIRECTIONAL		// upright billboard; atlas rows represent viewing directions
+};
 
 const int SHADERPARM_PARTICLE_STOPTIME = 8;	// don't spawn any more particles after this time
 

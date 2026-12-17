@@ -115,6 +115,10 @@ void idMaterial::CommonInit()
 	gui = NULL;
 	memset( deformRegisters, 0, sizeof( deformRegisters ) );
 	editorAlpha = 1.0;
+	spriteAtlasColumns = 1;
+	spriteAtlasRows = 1;
+	spriteUnitsPerPixel = 1.0f;
+	spritePivot.Set( 0.5f, 0.5f );
 	spectrum = 0;
 	polygonOffset = 0;
 	suppressInSubview = false;
@@ -2334,6 +2338,81 @@ void idMaterial::ParseMaterial( idLexer& src )
 			desc = token.c_str();
 			continue;
 		}
+		// spriteAtlasGrid <columns> <rows>
+		else if( !token.Icmp( "spriteAtlasGrid" ) )
+		{
+			const int columns = src.ParseInt();
+			const int rows = src.ParseInt();
+			if( columns < 1 || columns > 256 || rows < 1 || rows > 256 )
+			{
+				src.Warning( "spriteAtlasGrid dimensions must be between 1 and 256" );
+				SetMaterialFlag( MF_DEFAULTED );
+				return;
+			}
+			spriteAtlasColumns = columns;
+			spriteAtlasRows = rows;
+			continue;
+		}
+		// spriteUnitsPerPixel <world units per source pixel>
+		else if( !token.Icmp( "spriteUnitsPerPixel" ) )
+		{
+			const float unitsPerPixel = src.ParseFloat();
+			if( unitsPerPixel <= 0.0f )
+			{
+				src.Warning( "spriteUnitsPerPixel must be greater than zero" );
+				SetMaterialFlag( MF_DEFAULTED );
+				return;
+			}
+			spriteUnitsPerPixel = unitsPerPixel;
+			continue;
+		}
+		// spritePivot <center | bottomCenter | topCenter | bottomLeft | bottomRight | x y>
+		else if( !token.Icmp( "spritePivot" ) )
+		{
+			idToken pivotToken;
+			if( !src.ReadToken( &pivotToken ) )
+			{
+				src.Warning( "missing spritePivot value" );
+				SetMaterialFlag( MF_DEFAULTED );
+				return;
+			}
+
+			if( !pivotToken.Icmp( "center" ) )
+			{
+				spritePivot.Set( 0.5f, 0.5f );
+			}
+			else if( !pivotToken.Icmp( "bottomCenter" ) )
+			{
+				spritePivot.Set( 0.5f, 0.0f );
+			}
+			else if( !pivotToken.Icmp( "topCenter" ) )
+			{
+				spritePivot.Set( 0.5f, 1.0f );
+			}
+			else if( !pivotToken.Icmp( "bottomLeft" ) )
+			{
+				spritePivot.Set( 0.0f, 0.0f );
+			}
+			else if( !pivotToken.Icmp( "bottomRight" ) )
+			{
+				spritePivot.Set( 1.0f, 0.0f );
+			}
+			else if( pivotToken.IsNumeric() )
+			{
+				src.UnreadToken( &pivotToken );
+				spritePivot.Set( src.ParseFloat(), src.ParseFloat() );
+			}
+			else
+			{
+				src.Warning( "unknown spritePivot value '%s'", pivotToken.c_str() );
+				SetMaterialFlag( MF_DEFAULTED );
+				return;
+			}
+
+			spritePivot.x = Max( 0.0f, Min( 1.0f, spritePivot.x ) );
+			spritePivot.y = Max( 0.0f, Min( 1.0f, spritePivot.y ) );
+			continue;
+		}
 		// check for the surface / content bit flags
 		else if( CheckSurfaceParm( &token ) )
 		{
@@ -3210,6 +3289,63 @@ int idMaterial::GetImageHeight() const
 {
 	assert( GetStage( 0 ) && GetStage( 0 )->texture.image );
 	return GetStage( 0 )->texture.image->GetUploadHeight();
+}
+
+/*
+=============
+idMaterial::GetSpriteFrameSize
+
+Returns the pixel dimensions of one atlas cell. Prefer the diffuse image,
+but allow simpler ambient-only materials as well.
+=============
+*/
+bool idMaterial::GetSpriteFrameSize( int& width, int& height ) const
+{
+	width = 0;
+	height = 0;
+
+	if( !stages || numStages <= 0 )
+	{
+		return false;
+	}
+
+	const idImage* image = NULL;
+	for( int i = 0; i < numStages; i++ )
+	{
+		if( stages[i].lighting == SL_DIFFUSE && stages[i].texture.image != NULL )
+		{
+			image = stages[i].texture.image;
+			break;
+		}
+	}
+
+	if( image == NULL )
+	{
+		for( int i = 0; i < numStages; i++ )
+		{
+			if( stages[i].texture.image != NULL )
+			{
+				image = stages[i].texture.image;
+				break;
+			}
+		}
+	}
+
+	if( image == NULL )
+	{
+		return false;
+	}
+
+	const int imageWidth = image->GetUploadWidth();
+	const int imageHeight = image->GetUploadHeight();
+	if( imageWidth <= 0 || imageHeight <= 0 )
+	{
+		return false;
+	}
+
+	width = imageWidth / Max( 1, spriteAtlasColumns );
+	height = imageHeight / Max( 1, spriteAtlasRows );
+	return width > 0 && height > 0;
 }
 
 /*
