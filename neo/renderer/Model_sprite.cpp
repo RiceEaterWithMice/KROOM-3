@@ -118,7 +118,7 @@ static idVec3 R_GetSpriteWorldUp( const renderEntity_t* renderEntity )
 	idVec3 worldUp = renderEntity->axis[2];
 	if( worldUp.Normalize() <= SPRITE_EPSILON )
 	{
-		worldUp = vec3_up;
+		worldUp.Set( 0.0f, 0.0f, 1.0f );
 	}
 	return worldUp;
 }
@@ -275,7 +275,11 @@ idRenderModel* idRenderModelSprite::InstantiateDynamicModel( const struct render
 	columns = Max( 1, columns );
 	rows = Max( 1, rows );
 
-	const int facingMode = idMath::Ftoi( renderEntity->shaderParms[ SHADERPARM_SPRITE_FACING ] );
+	int facingMode = idMath::Ftoi( renderEntity->shaderParms[ SHADERPARM_SPRITE_FACING ] );
+	if( facingMode < SPRITE_FACING_CAMERA || facingMode > SPRITE_FACING_DIRECTIONAL )
+	{
+		facingMode = SPRITE_FACING_CAMERA;
+	}
 	const int frame = Max( 0, ( int )renderEntity->shaderParms[ SHADERPARM_SPRITE_FRAME ] );
 	int frameColumn;
 	int frameRow;
