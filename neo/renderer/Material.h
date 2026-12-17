@@ -776,6 +776,25 @@ public:
 	virtual int			GetImageWidth() const;
 	virtual int			GetImageHeight() const;
 
+	// Sprite atlas metadata used by the billboard render model.
+	int					GetSpriteAtlasColumns() const
+	{
+		return spriteAtlasColumns;
+	}
+	int					GetSpriteAtlasRows() const
+	{
+		return spriteAtlasRows;
+	}
+	float				GetSpriteUnitsPerPixel() const
+	{
+		return spriteUnitsPerPixel;
+	}
+	const idVec2&		GetSpritePivot() const
+	{
+		return spritePivot;
+	}
+	bool				GetSpriteFrameSize( int& width, int& height ) const;
+
 	void				SetGui( const char* _gui ) const;
 
 	//------------------------------------------------------------------
@@ -925,6 +944,12 @@ private:
 	struct mtrParsingData_s*	pd;			// only used during parsing
 
 	float				surfaceArea;		// only for listSurfaceAreas
+
+	// Optional sprite-atlas layout and billboard placement metadata.
+	int					spriteAtlasColumns;
+	int					spriteAtlasRows;
+	float				spriteUnitsPerPixel;
+	idVec2				spritePivot;
 
 	// we defer loading of the editor image until it is asked for, so the game doesn't load up
 	// all the invisible and uncompressed images.
