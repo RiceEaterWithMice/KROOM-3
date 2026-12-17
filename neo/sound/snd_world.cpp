@@ -1385,6 +1385,8 @@ void idSoundWorldLocal::WriteToSaveGame( idFile* savefile )
 			savefile->WriteFloat( parms.shakes );
 			savefile->WriteInt( parms.soundShaderFlags );
 			savefile->WriteInt( parms.soundClass );
+			// HUMANHEAD: subtitle indices are not stable across loads, retail saves the name
+			savefile->WriteString( soundSystemLocal.GetSubNameFromIndex( parms.subIndex ) );
 		}
 	};
 	savefile->WriteInt( GetSoundTime() );
@@ -1477,6 +1479,9 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile* savefile )
 			savefile->ReadFloat( parms.shakes );
 			savefile->ReadInt( parms.soundShaderFlags );
 			savefile->ReadInt( parms.soundClass );
+			idStr subName;
+			savefile->ReadString( subName );
+			parms.subIndex = subName.Length() ? soundSystemLocal.GetSubtitleIndex( subName ) : 0;
 		}
 	};
 	int oldSoundTime = 0;

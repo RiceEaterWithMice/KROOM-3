@@ -189,6 +189,7 @@ public:
 	virtual bool				ExecKeyBinding( int keyNum );
 	virtual keyBindings_t		KeyBindingsFromBinding( const char* bind, bool firstOnly = false, bool localized = false );
 	virtual const char* 		KeysFromBinding( const char* bind );
+	virtual void				FixupKeyTranslations( const char* src, char* dst, int lengthAllocated );
 	virtual const char* 		BindingFromKey( const char* key );
 
 	virtual bool				IsMultiplayer();

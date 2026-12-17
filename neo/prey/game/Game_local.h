@@ -466,6 +466,7 @@ public:
 	int						ClientGetTimeSinceLastPacket();
 	enum { GCMD_UNKNOWN, GCMD_GAMETIME };
 	virtual void			ClearCaptions( idStr shaderName );
+	void					DrawSubtitles();	// HUMANHEAD: retail subtitle slots, guis/subtitles.gui
 	virtual void			SetCaption( idStr caption, idVec4 color, int priority, idStr shaderName );
 
 	// pre-BFG entry points the Prey game code still calls internally

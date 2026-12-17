@@ -838,3 +838,124 @@ bool idSoundSystemLocal::HasSubtitles()
 	folderPath += sys_lang.GetString();
 	return fileSystem->IsFolder( folderPath );
 }
+
+/*
+========================
+idSoundSystemLocal::GetSubtitleIndex
+
+HUMANHEAD: retail behaviour. The table is keyed on the lowercased name with backslashes turned into
+slashes and the extension cut off. Indices are 1 based, 0 means no subtitles. Unknown names are appended.
+========================
+*/
+int idSoundSystemLocal::GetSubtitleIndex( const char* soundName )
+{
+	idStr name( soundName );
+	name.ToLower();
+	name.BackSlashesToSlashes();
+	int dot = name.Last( '.' );
+	if( dot >= 0 )
+	{
+		name.CapLength( dot );
+	}
+
+	for( int i = 0; i < soundSubtitleList.Num(); i++ )
+	{
+		if( !idStr::Icmp( name, soundSubtitleList[i].soundName ) )
+		{
+			return i + 1;
+		}
+	}
+	soundSubtitleList_t list;
+	list.soundName = name;
+	return soundSubtitleList.Append( list ) + 1;
+}
+
+/*
+========================
+idSoundSystemLocal::SetSubtitleData
+
+HUMANHEAD: retail behaviour. subNum is the 1 based position inside the list, missing positions below it are
+filled with empty entries. The text is stored raw, it is localized when the subtitle is drawn.
+========================
+*/
+void idSoundSystemLocal::SetSubtitleData( int subIndex, int subNum, const char* subText, float subTime, int subChannel )
+{
+	soundSubtitleList_t* list = GetSubtitleList( subIndex );
+	if( list == NULL || subNum < 1 )
+	{
+		return;
+	}
+
+	int slot = subNum - 1;
+	while( list->subList.Num() <= slot )
+	{
+		soundSub_t empty;
+		empty.subTime = 0.0f;
+		empty.subChannel = 0;
+		list->subList.Append( empty );
+	}
+
+	soundSub_t* sub = &list->subList[slot];
+	sub->subText = subText;
+	sub->subTime = subTime;
+	sub->subChannel = subChannel;
+}
+
+/*
+========================
+idSoundSystemLocal::GetSubtitle
+
+HUMANHEAD: positional, subNum is 1 based. Retail does no range check.
+========================
+*/
+soundSub_t* idSoundSystemLocal::GetSubtitle( int subIndex, int subNum )
+{
+	soundSubtitleList_t* list = GetSubtitleList( subIndex );
+	if( list == NULL || subNum < 1 || subNum > list->subList.Num() )
+	{
+		return NULL;
+	}
+	return &list->subList[subNum - 1];
+}
+
+/*
+========================
+idSoundSystemLocal::GetSubtitleList
+========================
+*/
+soundSubtitleList_t* idSoundSystemLocal::GetSubtitleList( int subIndex )
+{
+	if( subIndex <= 0 || subIndex > soundSubtitleList.Num() )
+	{
+		return NULL;
+	}
+	return &soundSubtitleList[subIndex - 1];
+}
+
+/*
+========================
+idSoundSystemLocal::GetSubNameFromIndex
+========================
+*/
+const char* idSoundSystemLocal::GetSubNameFromIndex( int subIndex )
+{
+	soundSubtitleList_t* list = GetSubtitleList( subIndex );
+	return list ? list->soundName.c_str() : "";
+}
+
+/*
+========================
+idSoundSystemLocal::GetSubtitleSlot
+========================
+*/
+bool idSoundSystemLocal::GetSubtitleSlot( int slot, idStr& text, float& alpha, int& expire )
+{
+	if( slot < 0 || slot >= SUBTITLE_SLOTS )
+	{
+		return false;
+	}
+	text = subtitleSlots[slot].text;
+	alpha = subtitleSlots[slot].alpha;
+	expire = subtitleSlots[slot].expire;
+	return true;
+}

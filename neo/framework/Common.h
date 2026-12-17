@@ -307,6 +307,9 @@ public:
 
 	// Returns key bound to the command
 	virtual const char* 		KeysFromBinding( const char* bind ) = 0;
+
+	// HUMANHEAD: replaces %KeyBoundTo:action% tokens and <PROFANITY> blocks (com_profanity) in src
+	virtual void				FixupKeyTranslations( const char* src, char* dst, int lengthAllocated ) = 0;
 	virtual keyBindings_t		KeyBindingsFromBinding( const char* bind, bool firstOnly = false, bool localized = false ) = 0;
 
 	// Returns the binding bound to the key

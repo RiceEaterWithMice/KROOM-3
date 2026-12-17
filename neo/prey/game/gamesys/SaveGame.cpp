@@ -792,7 +792,7 @@ void idSaveGame::WriteRefSound( const refSound_t& refSound )
 	WriteFloat( refSound.parms.shakes );
 	WriteInt( refSound.parms.soundShaderFlags );
 	WriteInt( refSound.parms.soundClass );
-	WriteInt( refSound.parms.subIndex );
+	WriteString( soundSystem->GetSubNameFromIndex( refSound.parms.subIndex ) );	// subtitle indices are not stable across loads
 	WriteInt( refSound.parms.profanityIndex );
 	WriteFloat( refSound.parms.profanityDelay );
 	WriteFloat( refSound.parms.profanityDuration );
@@ -1728,7 +1728,11 @@ void idRestoreGame::ReadRefSound( refSound_t& refSound )
 	ReadFloat( refSound.parms.shakes );
 	ReadInt( refSound.parms.soundShaderFlags );
 	ReadInt( refSound.parms.soundClass );
-	ReadInt( refSound.parms.subIndex );
+	{
+		idStr subName;
+		ReadString( subName );
+		refSound.parms.subIndex = subName.Length() ? soundSystem->GetSubtitleIndex( subName ) : 0;
+	}
 	ReadInt( refSound.parms.profanityIndex );
 	ReadFloat( refSound.parms.profanityDelay );
 	ReadFloat( refSound.parms.profanityDuration );

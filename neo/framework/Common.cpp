@@ -83,6 +83,7 @@ idCVar com_enableDebuggerServer( "com_enableDebuggerServer", "0", CVAR_BOOL | CV
 idCVar com_dbgClientAdr( "com_dbgClientAdr", "localhost", CVAR_SYSTEM | CVAR_ARCHIVE, "debuggerApp client address" );
 idCVar com_dbgServerAdr( "com_dbgServerAdr", "localhost", CVAR_SYSTEM | CVAR_ARCHIVE, "debugger server address" );
 
+idCVar com_profanity( "com_profanity", "1", CVAR_BOOL | CVAR_GAME | CVAR_NOCHEAT | CVAR_ARCHIVE, "if off, blocks profanity" );	// HUMANHEAD pdm
 idCVar com_engineHz( "com_engineHz", "60", CVAR_FLOAT | CVAR_ARCHIVE, "Frames per second the engine runs at", 10.0f, 1024.0f );
 idCVar com_hiResClock( "com_hiResClock", "2", CVAR_INTEGER | CVAR_ARCHIVE, "high resolution clock: 0 = disabled, 1 = enabled, 2 = enabled + thread affinity", 0, 2 );
 float com_engineHz_latched = 60.0f; // Latched version of cvar, updated between map loads
@@ -482,6 +483,56 @@ Executes a keybind
 bool idCommonLocal::ExecKeyBinding( int keyNum )
 {
 	return idKeyInput::ExecKeyBinding( keyNum );
+}
+
+/*
+===============
+idCommonLocal::FixupKeyTranslations
+
+HUMANHEAD: reconstructed from the retail executable. Replaces every %KeyBoundTo:action% token in src with the
+key(s) bound to that action, and every <PROFANITY>text</PROFANITY> block with its text, or with the
+#str_41028 bleep string when com_profanity is off. The retail version strcpy()s into dst, this one is bounded.
+===============
+*/
+void idCommonLocal::FixupKeyTranslations( const char* src, char* dst, int lengthAllocated )
+{
+	const char* bleep = GetLanguageDictionary()->GetString( "#str_41028" );
+	idStr text( src ? src : "" );
+	int pos;
+
+	while( ( pos = text.Find( "%KeyBoundTo:", false ) ) != -1 )
+	{
+		int tokenLen = strlen( "%KeyBoundTo:" );
+		int end = text.Find( '%', pos + tokenLen );
+		if( end == -1 )
+		{
+			end = text.Length() - 1;
+		}
+		idStr token;
+		text.Mid( pos, end - pos + 1, token );
+		idStr action( token );
+		action.StripLeading( "%KeyBoundTo:" );
+		action.StripTrailing( '%' );
+		text.Replace( token, idKeyInput::KeysFromBinding( action ) );
+	}
+
+	while( ( pos = text.Find( "<PROFANITY>", false ) ) != -1 )
+	{
+		int contentStart = pos + strlen( "<PROFANITY>" );
+		int close = text.Find( "</PROFANITY>", false, contentStart );
+		if( close == -1 )
+		{
+			break;
+		}
+		idStr content;
+		text.Mid( contentStart, close - contentStart, content );
+		idStr token( "<PROFANITY>" );
+		token += content;
+		token += "</PROFANITY>";
+		text.Replace( token, com_profanity.GetInteger() ? content.c_str() : bleep );
+	}
+
+	idStr::Copynz( dst, text.c_str(), lengthAllocated );
 }
 
 /*

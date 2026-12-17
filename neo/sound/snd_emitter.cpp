@@ -48,6 +48,8 @@ extern idCVar s_showSoundsInWalls;
 extern idCVar s_playDefaultSound;
 extern idCVar s_noSound;
 extern idCVar s_useCC;
+extern idCVar s_useOcclusion;
+extern idCVar s_showStartSound;
 
 /*
 ================================================================================================
@@ -68,6 +70,7 @@ void idSoundFade::Clear()
 	fadeEndTime = 0;
 	fadeStartVolume = 0.0f;
 	fadeEndVolume = 0.0f;
+	fadeFrom = false;
 }
 
 /*
@@ -109,6 +112,16 @@ idSoundFade::GetVolume
 */
 float idSoundFade::GetVolume( const int soundTime ) const
 {
+	// HUMANHEAD: a FadeSoundFrom() fade does not interpolate, the end volume applies from the start to the end time
+	if( fadeFrom )
+	{
+		if( soundTime < fadeStartTime || soundTime > fadeEndTime )
+		{
+			return fadeStartVolume;
+		}
+		return fadeEndVolume;
+	}
+
 	const float fadeDuration = ( fadeEndTime - fadeStartTime );
 	const int currentTime = soundTime;
 	const float playTime = ( currentTime - fadeStartTime );
@@ -128,6 +141,147 @@ float idSoundFade::GetVolume( const int soundTime ) const
 	{
 		return fadeStartVolume;
 	}
+}
+
+/*
+========================
+idSoundChannel::UpdateSubtitle
+
+HUMANHEAD: reconstructed from the retail executable, where it is inlined into StartSound and
+CheckForCompletion. Picks the subtitle entry that belongs to the current playback time of the channel
+and puts it in one of the subtitle slots. Slots are claimed per emitter so simultaneous speakers do
+not overwrite each other. Retail uses the emitter id as the slot owner.
+========================
+*/
+void idSoundChannel::UpdateSubtitle( int currentTime )
+{
+	soundSubtitleList_t* list = soundSystemLocal.GetSubtitleList( parms.subIndex );
+	if( list == NULL || list->subList.Num() == 0 || leadinSample == NULL || emitter == NULL || emitter->soundWorld == NULL )
+	{
+		return;
+	}
+
+	const int frameTime = Sys_Milliseconds();
+	bool isGlobal = ( parms.soundShaderFlags & SSF_GLOBAL ) != 0;
+	const bool useDirect = ( parms.soundShaderFlags & SSF_NO_OCCLUSION ) != 0 || !s_useOcclusion.GetBool();
+
+	if( emitter->emitterId == emitter->soundWorld->listener.id )
+	{
+		isGlobal = true;
+	}
+
+	const float dist = useDirect ? emitter->directDistance : emitter->spatializedDistance;
+	const bool inRange = ( parms.maxDistance == 0.0f || isGlobal || dist < parms.maxDistance );
+	subtitleSlot_t* slots = soundSystemLocal.subtitleSlots;
+	const int ownerId = emitter->emitterId;
+	int i;
+
+	if( !subActive )
+	{
+		if( !inRange )
+		{
+			return;
+		}
+		subActive = true;
+		subCurrent = -1;
+
+		// only claim a slot when every entry of the list talks on the same channel
+		const int num = list->subList.Num();
+		const int first = list->subList[0].subChannel;
+		bool sameChannel = true;
+		for( i = 1; i < num; i++ )
+		{
+			if( list->subList[i].subChannel != first )
+			{
+				sameChannel = false;
+				break;
+			}
+		}
+
+		if( sameChannel )
+		{
+			// NOTE: retail can index past its 4 slots here with combat subtitles on speaker 2 or 3, clamp instead
+			const int firstSlot = idMath::ClampInt( 0, SUBTITLE_SLOTS - 1, first );
+			const int rangeStart = ( first <= 2 ) ? 0 : 3;
+			const int rangeEnd = ( first <= 2 ) ? 3 : 4;
+
+			if( slots[firstSlot].owner == ownerId )
+			{
+				slots[firstSlot].owner = 0;
+				slots[firstSlot].expire = 0;
+			}
+			if( slots[firstSlot].expire >= frameTime )
+			{
+				// the slot of this speaker is busy
+				if( rangeEnd - rangeStart == 1 )
+				{
+					subCurrent = -2;
+					return;
+				}
+				for( i = rangeStart; i < rangeEnd; i++ )
+				{
+					if( slots[i].owner == ownerId )
+					{
+						slots[i].owner = 0;
+						slots[i].expire = 0;
+					}
+					if( subCurrent == -1 && slots[i].expire < frameTime )
+					{
+						subCurrent = i;
+					}
+				}
+			}
+		}
+	}
+
+	if( subCurrent == -2 )
+	{
+		return;
+	}
+
+	// seconds played, the sound time is in milliseconds
+	float timePlayed = ( currentTime - startTime ) / 1000.0f;
+	if( timePlayed < 0.01f )
+	{
+		timePlayed = 0.01f;
+	}
+
+	// the entry with the greatest time that has been reached
+	int best = -1;
+	float bestTime = 0.0f;
+	for( i = 0; i < list->subList.Num(); i++ )
+	{
+		const float t = list->subList[i].subTime;
+		if( t < timePlayed && ( best == -1 || t > bestTime ) )
+		{
+			best = i;
+			bestTime = t;
+		}
+	}
+	if( best == -1 )
+	{
+		return;
+	}
+
+	int slotIdx = ( subCurrent != -1 ) ? subCurrent : list->subList[best].subChannel;
+	slotIdx = idMath::ClampInt( 0, SUBTITLE_SLOTS - 1, slotIdx );
+	subtitleSlot_t* slot = &slots[slotIdx];
+
+	if( !inRange )
+	{
+		slot->expire = 0;
+		slot->owner = 0;
+		subActive = false;
+		return;
+	}
+
+	slot->alpha = ( isGlobal || parms.maxDistance == 0.0f ) ? 1.0f : idMath::ClampFloat( 0.0f, 1.0f, ( 1.0f - dist / parms.maxDistance ) * 2.0f );
+	slot->text = list->subList[best].subText;
+
+	// the sample length is already real time here, retail halves the interleaved sample count of stereo sounds
+	const int remaining = leadinSample->LengthInMsec() - ( currentTime - startTime );
+	slot->expire = ( remaining > 0 ? remaining : 20 ) + frameTime;
+	slot->owner = ownerId;
 }
 
 /*
@@ -166,6 +320,9 @@ idSoundChannel::idSoundChannel()
 	volumeDB = DB_SILENCE;
 	volumeNoDistanceDB = DB_SILENCE;
 	currentAmplitude = 0.0f;
+
+	subActive = false;
+	subCurrent = -1;
 }
 
 /*
@@ -703,8 +860,19 @@ bool idSoundEmitterLocal::CheckForCompletion( int currentTime )
 	{
 		idSoundChannel* chan = channels[i];
 
+		// HUMANHEAD: subtitles, before the completion test
+		if( chan->parms.subIndex != 0 )
+		{
+			chan->UpdateSubtitle( currentTime );
+		}
+		else
+		{
+			chan->subActive = false;
+		}
+
 		if( chan->CheckForCompletion( currentTime ) )
 		{
+			chan->subActive = false;
 			if( chan->hasCaption )
 			{
 				game->ClearCaptions( chan->shaderName );
@@ -1148,6 +1316,8 @@ int idSoundEmitterLocal::StartSound( const idSoundShader* shader, const s_channe
 	chan->hasCaption = false;
 	chan->hasMultipleCaptions = false;
 	chan->hasCheckedForCaption = false;
+	chan->subActive = false;
+	chan->subCurrent = -1;
 
 	// return length of sound in milliseconds
 	int length = chan->leadinSample->LengthInMsec();
@@ -1323,6 +1493,45 @@ void idSoundEmitterLocal::FadeSound( const s_channelType channel, float to, floa
 
 		// fade it
 		chan->volumeFade.Fade( to - chan->parms.volume, overMSec, soundWorld->GetSoundTime() );
+	}
+}
+
+/*
+========================
+idSoundEmitterLocal::FadeSoundFrom
+
+HUMANHEAD: reconstructed from the retail executable. Unlike FadeSound() it does not interpolate, the channel
+plays at the target volume from the start time to the end time and returns to its own volume afterwards.
+The start is pushed one mix buffer (4096 samples, about 93ms) into the future as in retail.
+========================
+*/
+void idSoundEmitterLocal::FadeSoundFrom( const s_channelType channel, float delay, float to, float over )
+{
+	assert( soundWorld != NULL );
+	assert( soundWorld->emitters[this->index] == this );
+
+	const int start = soundWorld->GetSoundTime() + 93 + SEC2MS( delay );
+	const int end = start + SEC2MS( over );
+
+	for( int i = 0; i < channels.Num(); i++ )
+	{
+		idSoundChannel* chan = channels[i];
+
+		if( channel != SCHANNEL_ANY && chan->logicalChannel != channel )
+		{
+			continue;
+		}
+		if( s_showStartSound.GetBool() )
+		{
+			idLib::Printf( "%dms: FadeSoundFrom(%d:%d): %s to %.2fdb from %.2f for %.2f seconds\n", soundWorld->GetSoundTime(), index, channel, chan->soundShader->GetName(), to, delay, over );
+		}
+
+		// the fade volumes are offsets to the channel volume here
+		chan->volumeFade.fadeFrom = true;
+		chan->volumeFade.fadeStartVolume = 0.0f;
+		chan->volumeFade.fadeEndVolume = to - chan->parms.volume;
+		chan->volumeFade.fadeStartTime = start;
+		chan->volumeFade.fadeEndTime = end;
 	}
 }
 

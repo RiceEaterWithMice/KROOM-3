@@ -65,6 +65,20 @@ static const int	SSF_OMNI_WHEN_CLOSE =	BIT( 13 );	// pdm: make omni when within 
 static const int	SSF_NOREVERB =			BIT( 14 );	// pdm: reverb exclusion
 static const int	SSF_NOPORTALFLOW =		BIT( 15 );	// pdm: don't allow sounds to flow through game portals
 
+// HUMANHEAD rww - subtitle table, one list per sound shader, entries are positional (subNum - 1)
+typedef struct soundSubtitle_s
+{
+	idStr			subText;		// raw text, localized when drawn
+	float			subTime;		// seconds into the sound at which the text starts
+	int				subChannel;		// speaker slot: 0-2 normal, 3-5 combat
+} soundSub_t;
+
+typedef struct soundSubtitleList_s
+{
+	idStr				soundName;
+	idList<soundSub_t>	subList;
+} soundSubtitleList_t;
+
 // these options can be overriden from sound shader defaults on a per-emitter and per-channel basis
 typedef struct
 {
@@ -507,19 +521,14 @@ public:
 		return "";
 	}
 	// subtitles come from BFG's captions (idSoundShader captions -> idGame::SetCaption), these tables stay empty
-	virtual int				GetSubtitleIndex( const char* soundName )
-	{
-		return -1;
-	}
-	virtual void			SetSubtitleData( int subIndex, int subNum, const char* subText, float subTime, int subChannel ) {}
-	virtual struct soundSubtitle_s* GetSubtitle( int subIndex, int subNum )
-	{
-		return NULL;
-	}
-	virtual struct soundSubtitleList_s* GetSubtitleList( int subIndex )
-	{
-		return NULL;
-	}
+	// HUMANHEAD rww - subtitle table, indices are 1 based and 0 means none
+	virtual int				GetSubtitleIndex( const char* soundName ) = 0;
+	virtual void			SetSubtitleData( int subIndex, int subNum, const char* subText, float subTime, int subChannel ) = 0;
+	virtual soundSub_t*		GetSubtitle( int subIndex, int subNum ) = 0;
+	virtual soundSubtitleList_t* GetSubtitleList( int subIndex ) = 0;
+	virtual const char*		GetSubNameFromIndex( int subIndex ) = 0;
+	// the on screen subtitle slots, false when the slot is free
+	virtual bool			GetSubtitleSlot( int slot, idStr& text, float& alpha, int& expire ) = 0;
 };
 
 extern idSoundSystem*	soundSystem;

@@ -183,20 +183,15 @@ bool idSoundShader::ParseShader( idLexer& src )
 	parms.shakes = 0;
 	parms.soundShaderFlags = 0;
 	parms.soundClass = 0;
+	parms.subIndex = 0;
+	parms.profanityIndex = 0;
+	parms.profanityDelay = 0.0f;
+	parms.profanityDuration = 0.0f;
 
 	speakerMask = 0;
 	altSound = NULL;
 
 	entries.Clear();
-
-	// HUMANHEAD: subtitleN lines, see below
-	struct preySubtitle_t
-	{
-		int		number;
-		float	seconds;
-		idStr	text;
-	};
-	idList<preySubtitle_t> subtitles;
 
 	while( 1 )
 	{
@@ -357,27 +352,60 @@ bool idSoundShader::ParseShader( idLexer& src )
 		}
 		else if( !token.Icmp( "jawflap" ) )
 		{
-			// lip sync hint, unused
+			// HUMANHEAD: retail sets the voice amplitude flag
+			parms.soundShaderFlags |= SSF_VOICEAMPLITUDE;
 		}
 		else if( !token.Icmp( "bleep" ) )
 		{
-			// profanity bleeps are not supported
-			src.SkipRestOfLine();
+			// HUMANHEAD: bleep <index> <delay> <duration>
+			parms.profanityIndex = src.ParseInt();
+			parms.profanityDelay = src.ParseFloat();
+			parms.profanityDuration = src.ParseFloat();
 		}
 		else if( !token.IcmpPrefix( "subtitle" ) )
 		{
-			// subtitleN <seconds> "<text>": line N is shown for <seconds>, collected here and handed
-			// to the caption system once the shader is parsed
-			preySubtitle_t sub;
-			sub.number = atoi( token.c_str() + strlen( "subtitle" ) );
-			sub.seconds = src.ParseFloat();
+			// HUMANHEAD: subtitle[combat]<position> [c<speaker>] <time> <text>, retail syntax
+			const bool combat = !token.IcmpPrefix( "subtitlecombat" );
+			const char* suffix = token.c_str() + ( combat ? strlen( "subtitlecombat" ) : strlen( "subtitle" ) );
+			int subNum = ( suffix[0] >= '0' && suffix[0] <= '9' ) ? atoi( suffix ) : 1;
+			int speaker = 0;
+			idToken subTok;
+
+			if( !src.ReadToken( &subTok ) )
+			{
+				src.Warning( "Expected time after subtext" );
+				return false;
+			}
+			if( subTok.c_str()[0] == 'c' || subTok.c_str()[0] == 'C' )
+			{
+				int c = atoi( subTok.c_str() + 1 );
+				if( c - 1 < 0 || c - 1 > 3 )
+				{
+					src.Warning( "Value '%i' is out of range for MAX_SUBTITLE_CHANNELS.", c );
+					return false;
+				}
+				speaker = c - 1;
+				if( !src.ReadToken( &subTok ) )
+				{
+					src.Warning( "Expected time after subtitle channel" );
+					return false;
+				}
+			}
+			float subTime = atof( subTok.c_str() );
+
 			idToken subText;
-			src.ReadToken( &subText );
-			sub.text = subText;
-			subtitles.Append( sub );
-			src.SkipRestOfLine();
-		}
-		// HUMANHEAD END
+			if( !src.ReadToken( &subText ) )
+			{
+				src.Warning( "Expected text after subtext and time" );
+				return false;
+			}
+
+			if( parms.subIndex == 0 )
+			{
+				parms.subIndex = soundSystemLocal.GetSubtitleIndex( GetName() );
+			}
+			soundSystemLocal.SetSubtitleData( parms.subIndex, subNum, subText.c_str(), subTime, speaker + ( combat ? 3 : 0 ) );
+		}		// HUMANHEAD END
 		else if( !token.Icmp( "ordered" ) )
 		{
 			// no longer supported
@@ -467,30 +495,6 @@ bool idSoundShader::ParseShader( idLexer& src )
 			src.Warning( "unknown token '%s'", token.c_str() );
 			return false;
 		}
-	}
-
-	// HUMANHEAD: feed the subtitles to the caption system as time coded captions (start = the summed
-	// durations of the lines before it). The game presents them (idGame::SetCaption).
-	soundSystemLocal.ccdecl.ClearShaderCaptions( GetName() );
-	if( subtitles.Num() > 0 )
-	{
-		// order by line number
-		for( int i = 1; i < subtitles.Num(); i++ )
-		{
-			for( int j = i; j > 0 && subtitles[j].number < subtitles[j - 1].number; j-- )
-			{
-				preySubtitle_t tmp = subtitles[j];
-				subtitles[j] = subtitles[j - 1];
-				subtitles[j - 1] = tmp;
-			}
-		}
-		float start = 0.0f;
-		for( int i = 0; i < subtitles.Num(); i++ )
-		{
-			soundSystemLocal.ccdecl.AddShaderCaption( GetName(), subtitles[i].text.c_str(), idMath::Ftoi( start * 1000.0f ), 1, colorWhite );
-			start += subtitles[i].seconds;
-		}
-		soundSystemLocal.ccloaded = true;
 	}
 
 	return true;

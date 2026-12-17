@@ -168,6 +168,7 @@ public:
 	int		fadeEndTime;
 	float	fadeStartVolume;
 	float	fadeEndVolume;
+	bool	fadeFrom;		// HUMANHEAD: FadeSoundFrom() fade, a step from the start to the end time
 
 
 public:
@@ -230,6 +231,11 @@ public:
 	int						subStartTime;
 	bool					hasCheckedForCaption;
 	void					ClearCaption();
+
+	// HUMANHEAD: retail subtitles, drives the subtitle slots
+	bool					subActive;		// the channel has claimed subtitle slots
+	int						subCurrent;		// claimed slot, -1 none, -2 blocked
+	void					UpdateSubtitle( int currentTime );
 
 	// only allocated by the soundWorld block allocator
 	idSoundChannel();
@@ -404,6 +410,7 @@ public:
 	virtual void	StopSound( const s_channelType channel );
 
 	virtual void	FadeSound( const s_channelType channel, float to, float over );
+	void			FadeSoundFrom( const s_channelType channel, float delay, float to, float over );	// HUMANHEAD
 
 	virtual bool	CurrentlyPlaying( const s_channelType channel = SCHANNEL_ANY ) const;
 
@@ -456,6 +463,17 @@ public:
 	virtual			~idSoundEmitterLocal();
 };
 
+
+// HUMANHEAD: on screen subtitle slots, owner is the emitterId of the emitter holding the slot
+#define SUBTITLE_SLOTS 4
+typedef struct subtitleSlot_s
+{
+	idStr				text;				// raw subtitle text, localized when drawn
+	int					owner;
+	int					expire;				// Sys_Milliseconds() after which the slot is free
+	float				alpha;
+	subtitleSlot_s() : owner( 0 ), expire( 0 ), alpha( 0.0f ) {}
+} subtitleSlot_t;
 
 /*
 ===================================================================================
@@ -530,6 +548,16 @@ public:
 
 	// is this sound currently playing, has any CC attach to it?
 	virtual bool			HasSubtitles();
+
+	// HUMANHEAD: retail subtitle table and slots
+	virtual int				GetSubtitleIndex( const char* soundName );
+	virtual void			SetSubtitleData( int subIndex, int subNum, const char* subText, float subTime, int subChannel );
+	virtual soundSub_t*		GetSubtitle( int subIndex, int subNum );
+	virtual soundSubtitleList_t* GetSubtitleList( int subIndex );
+	virtual const char*		GetSubNameFromIndex( int subIndex );
+	virtual bool			GetSubtitleSlot( int slot, idStr& text, float& alpha, int& expire );
+	idList<soundSubtitleList_t>	soundSubtitleList;
+	subtitleSlot_t			subtitleSlots[SUBTITLE_SLOTS];
 
 	//-------------------------
 

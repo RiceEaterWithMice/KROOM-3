@@ -88,3 +88,58 @@ void idGameLocal::SetCaption( idStr caption, idVec4 color, int priority, idStr s
 	preyCaptionShader = shaderName;
 	preyCaptionPriority = priority;
 }
+
+/*
+===============
+idGameLocal::DrawSubtitles
+
+HUMANHEAD: reconstructed from the retail idSessionLocal::DrawSubtitles. The slots are filled by
+idSoundChannel::UpdateSubtitle, text is localized and key bindings / profanity are resolved here.
+Retail draws from the session after the game, BFG has no such hook so the local player's hud draw calls this.
+===============
+*/
+static const int PREY_SUBTITLE_SLOTS = 4;	// the engine has the same number of slots
+idCVar g_subtitles( "g_subtitles", "0", CVAR_GAME | CVAR_BOOL | CVAR_ARCHIVE, "Display subtitles" );
+
+void idGameLocal::DrawSubtitles() {
+	idStr text[ PREY_SUBTITLE_SLOTS ];
+	float alpha[ PREY_SUBTITLE_SLOTS ];
+	int expire[ PREY_SUBTITLE_SLOTS ];
+	char buf[ 1024 ];
+	int i;
+
+	if ( !g_subtitles.GetBool() ) {
+		return;
+	}
+
+	const int frameTime = Sys_Milliseconds();
+	bool any = false;
+	for ( i = 0; i < PREY_SUBTITLE_SLOTS; i++ ) {
+		if ( !soundSystem->GetSubtitleSlot( i, text[i], alpha[i], expire[i] ) ) {
+			return;
+		}
+		if ( expire[i] > frameTime ) {
+			any = true;
+		}
+	}
+	if ( !any ) {
+		return;
+	}
+
+	idUserInterface *gui = uiManager->FindGui( "guis/subtitles.gui", true, false, true );
+	if ( !gui ) {
+		return;
+	}
+
+	for ( i = 0; i < PREY_SUBTITLE_SLOTS; i++ ) {
+		if ( expire[i] > frameTime ) {
+			common->FixupKeyTranslations( common->GetLanguageDictionary()->GetString( text[i].c_str() ), buf, sizeof( buf ) );
+			gui->SetStateString( va( "subtitleText%i", i + 1 ), buf );
+			gui->SetStateFloat( va( "subtitleAlpha%i", i + 1 ), alpha[i] );
+		} else {
+			gui->SetStateString( va( "subtitleText%i", i + 1 ), "" );
+		}
+	}
+
+	gui->Redraw( realClientTime );
+}

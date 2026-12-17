@@ -1114,6 +1114,9 @@ void hhPlayer::DrawHUD( idUserInterface *_hud ) {
 			cursor->Redraw( gameLocal.realClientTime, true );
 		}
 	}
+
+	// HUMANHEAD: retail draws the subtitles after the game
+	gameLocal.DrawSubtitles();
 }
 
 /*
