@@ -57,7 +57,13 @@ static void R_GetSpriteDimensions( const renderEntity_t* renderEntity, const idM
 
 	if( material != NULL )
 	{
-		material->GetSpriteFrameSize( pixelWidth, pixelHeight );
+		int materialPixelWidth = 0;
+		int materialPixelHeight = 0;
+		if( material->GetSpriteFrameSize( materialPixelWidth, materialPixelHeight ) )
+		{
+			pixelWidth = materialPixelWidth;
+			pixelHeight = materialPixelHeight;
+		}
 	}
 
 	float unitsPerPixel = material != NULL ? material->GetSpriteUnitsPerPixel() : 1.0f;
