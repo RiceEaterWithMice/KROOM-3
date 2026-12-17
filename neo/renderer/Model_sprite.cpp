@@ -155,13 +155,14 @@ static int R_GetSpriteDirectionalRow( const renderEntity_t* renderEntity, const 
 		return 0;
 	}
 
-	float angle = atan2( toViewer * side, toViewer * forward );
-	if( angle < 0.0f )
+	const float forwardDot = Max( -1.0f, Min( 1.0f, toViewer * forward ) );
+	float angle = idMath::ACos( forwardDot );
+	if( ( toViewer * side ) < 0.0f )
 	{
-		angle += SPRITE_TWO_PI;
+		angle = SPRITE_TWO_PI - angle;
 	}
 
-	const int row = ( int )floor( angle * rows / SPRITE_TWO_PI + 0.5f ) % rows;
+	const int row = ( int )( angle * rows / SPRITE_TWO_PI + 0.5f ) % rows;
 	return row;
 }
 
