@@ -210,6 +210,19 @@ void idEditWindow::Draw( int time, float x, float y )
 		color = hoverColor;
 	}
 
+	if( textShadow )
+	{
+		idStr shadowText = buffer;
+		idRectangle shadowRect = rect;
+		idVec4 shadowColor( 0.0f, 0.0f, 0.0f, color.w );
+
+		shadowText.RemoveColors();
+		shadowRect.x += textShadow;
+		shadowRect.y += textShadow;
+
+		dc->DrawText( shadowText, scale, 0, shadowColor, shadowRect, wrap, ( flags & WIN_FOCUS ) ? cursorPos : -1 );
+	}
+
 	dc->DrawText( buffer, scale, 0, color, rect, wrap, ( flags & WIN_FOCUS ) ? cursorPos : -1 );
 }
 
@@ -243,7 +256,8 @@ const char* idEditWindow::HandleEvent( const sysEvent_t* event, bool* updateVisu
 
 	if( event->evType == SE_CHAR )
 	{
-		if( key == '`' )
+		// retail ignores the console key in both its shifted and unshifted forms
+		if( key == '`' || key == '~' )
 		{
 			return "";
 		}
@@ -732,10 +746,8 @@ void idEditWindow::InitCvar( )
 {
 	if( cvarStr[0] == '\0' )
 	{
-		if( text.GetName() == NULL )
-		{
-			common->Warning( "idEditWindow::InitCvar: gui '%s' window '%s' has an empty cvar string", gui->GetSourceFile(), name.c_str() );
-		}
+		// retail only warns when the resolved text binding has no string at all,
+		// which cannot happen for a pooled dictionary value
 		cvar = NULL;
 		return;
 	}
