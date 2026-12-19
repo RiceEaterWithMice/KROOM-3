@@ -377,7 +377,7 @@ const char* idUserInterfaceLocal::Comment() const
 
 bool idUserInterfaceLocal::IsInteractive() const
 {
-	return interactive;
+	return interactive && !( desktop && desktop->noInteractive );	// HUMANHEAD: retail also checks the desktop noninteractive var
 }
 
 bool idUserInterfaceLocal::InitFromFile( const char* qpath, bool rebuild, bool cache )

@@ -94,6 +94,7 @@ private:
 
 	idWinBool			liveUpdate;
 	idWinStr			cvarGroup;
+	idStr				invalidKeys;		// HUMANHEAD: retail, characters that can not be typed
 };
 
 #endif /* !__EDITWINDOW_H__ */

@@ -59,7 +59,7 @@ public:
 	virtual void		WriteToSaveGame( idFile* savefile );
 	virtual void		ReadFromSaveGame( idFile* savefile );
 
-	void				SetDefaults();
+	virtual void		SetDefaults();
 	void				StartSplineIn();
 	void				StopSpline();
 	virtual void		ResetSpline();

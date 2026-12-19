@@ -47,7 +47,8 @@ If you have questions concerning this license or the applicable additional terms
 #include "CreditWindow.h"
 #include "SuperWindow.h"
 #include "TabWindow.h"
-#include "TabContainerWindow.h"
+#include "TabControlWindow.h"
+#include "TabButtonWindow.h"
 
 #include "GameSSDWindow.h"
 #include "GameBearShootWindow.h"
@@ -126,8 +127,10 @@ const char* idWindow::ScriptNames[] =
 	"onActionRelease",
 	"onEnter",
 	"onEnterRelease",
+	"onTabActivate",
+	"onMaxChars",
 	"onStartup",
-	"onTabActivate"
+	"onSliderChange"
 };
 
 /*
@@ -190,6 +193,7 @@ void idWindow::CommonInit()
 	}
 
 	hideCursor = false;
+	noInteractive = false;
 }
 
 /*
@@ -215,13 +219,15 @@ bool idWindow::IsReallyVisible() const
 ================
 idWindow::RecurseForWindowWithBinding
 
-HUMANHEAD: retail idWindow method. Depth first, this window before its children.
+HUMANHEAD: retail idWindow method. Depth first, this window before its children. The binding is
+compared with the name of the window's "bind" var (resolved through the gui dictionary when it
+starts with '*'), as retail does.
 ================
 */
 idWindow* idWindow::RecurseForWindowWithBinding( const char* binding )
 {
-	idWinStr* bind = dynamic_cast<idWinStr*>( GetWinVarByName( "bind" ) );
-	if( bind != NULL && idStr::Icmp( binding, bind->c_str() ) == 0 )
+	idWinVar* bind = GetWinVarByName( "bind" );
+	if( bind != NULL && idStr::Icmp( binding, bind->GetName() ) == 0 )
 	{
 		return this;
 	}
@@ -949,7 +955,7 @@ const char* idWindow::HandleEvent( const sysEvent_t* event, bool* updateVisuals 
 		}
 	}
 
-	if( visible && !noEvents )
+	if( visible && !noEvents && !gui->GetDesktop()->noInteractive )	// HUMANHEAD: retail, a noninteractive gui ignores input
 	{
 
 		if( event->evType == SE_KEY )
@@ -2299,11 +2305,26 @@ public:
 
 /*
 ================
+idWindow::PreParse
+
+HUMANHEAD: retail idWindow::PreParse only calls the virtual SetDefaults, so derived windows
+get their own defaults applied after the base ones, at parse time.
+================
+*/
+void idWindow::PreParse()
+{
+	SetDefaults();
+}
+
+/*
+================
 idWindow::PostParse
 ================
 */
 void idWindow::PostParse()
 {
+	flags |= WIN_PARSED;	// HUMANHEAD: retail
+
 	// Sort timeline events
 	idSort_TimeLine sorter;
 	timeLineEvents.SortWithTemplate( sorter );
@@ -2473,6 +2494,10 @@ idWinVar* idWindow::GetWinVarByName( const char* _name, bool fixup, drawWin_t** 
 	if( idStr::Icmp( _name, "hidecursor" ) == 0 )
 	{
 		retVar = &hideCursor;
+	}
+	if( idStr::Icmp( _name, "noninteractive" ) == 0 )
+	{
+		retVar = &noInteractive;
 	}
 	// HUMANHEAD
 	if( idStr::Icmp( _name, "anchor" ) == 0 )
@@ -2686,6 +2711,14 @@ bool idWindow::ParseInternalVar( const char* _name, idTokenParser* src )
 		borderSize = src->ParseFloat();
 		return true;
 	}
+	if( idStr::Icmp( _name, "notranslation" ) == 0 )
+	{
+		if( src->ParseBool() )
+		{
+			flags |= WIN_NOTRANSLATION;
+		}
+		return true;
+	}
 	if( idStr::Icmp( _name, "nowrap" ) == 0 )
 	{
 		if( src->ParseBool() )
@@ -2857,6 +2890,14 @@ bool idWindow::ParseInternalVar( const char* _name, idParser* src )
 	if( idStr::Icmp( _name, "bordersize" ) == 0 )
 	{
 		borderSize = src->ParseFloat();
+		return true;
+	}
+	if( idStr::Icmp( _name, "notranslation" ) == 0 )
+	{
+		if( src->ParseBool() )
+		{
+			flags |= WIN_NOTRANSLATION;
+		}
 		return true;
 	}
 	if( idStr::Icmp( _name, "nowrap" ) == 0 )
@@ -3167,6 +3208,8 @@ bool idWindow::Parse( idTokenParser* src, bool rebuild )
 		CleanUp();
 	}
 
+	PreParse();	// HUMANHEAD: retail
+
 	drawWin_t dwt;
 
 	timeLineEvents.Clear();
@@ -3253,7 +3296,7 @@ bool idWindow::Parse( idTokenParser* src, bool rebuild )
 		// HUMANHEAD: Prey GUI windows
 		else if( token == "tabContainerDef" )
 		{
-			hhTabContainerWindow* win = new( TAG_OLD_UI ) hhTabContainerWindow( gui );
+			hhTabControlWindow* win = new( TAG_OLD_UI ) hhTabControlWindow( gui );
 			SaveExpressionParseState();
 			win->Parse( src, rebuild );
 			RestoreExpressionParseState();
@@ -3274,6 +3317,12 @@ bool idWindow::Parse( idTokenParser* src, bool rebuild )
 			dwt.simp = NULL;
 			dwt.win = win;
 			drawWindows.Append( dwt );
+			// HUMANHEAD: retail, a tab control creates the button for every tab parsed into it
+			hhTabControlWindow* tabControl = dynamic_cast<hhTabControlWindow*>( this );
+			if( tabControl )
+			{
+				tabControl->RegisterTab( win );
+			}
 		}
 		else if( token == "buttonDef" )
 		{
@@ -3609,6 +3658,8 @@ bool idWindow::Parse( idParser* src, bool rebuild )
 		CleanUp();
 	}
 
+	PreParse();	// HUMANHEAD: retail
+
 	drawWin_t dwt;
 
 	timeLineEvents.Clear();
@@ -3695,7 +3746,7 @@ bool idWindow::Parse( idParser* src, bool rebuild )
 		// HUMANHEAD: Prey GUI windows
 		else if( token == "tabContainerDef" )
 		{
-			hhTabContainerWindow* win = new( TAG_OLD_UI ) hhTabContainerWindow( gui );
+			hhTabControlWindow* win = new( TAG_OLD_UI ) hhTabControlWindow( gui );
 			SaveExpressionParseState();
 			win->Parse( src, rebuild );
 			RestoreExpressionParseState();
@@ -3716,6 +3767,12 @@ bool idWindow::Parse( idParser* src, bool rebuild )
 			dwt.simp = NULL;
 			dwt.win = win;
 			drawWindows.Append( dwt );
+			// HUMANHEAD: retail, a tab control creates the button for every tab parsed into it
+			hhTabControlWindow* tabControl = dynamic_cast<hhTabControlWindow*>( this );
+			if( tabControl )
+			{
+				tabControl->RegisterTab( win );
+			}
 		}
 		else if( token == "buttonDef" )
 		{

@@ -62,6 +62,10 @@ const int WIN_SHOWCOORDS	= 0x00400000;
 const int WIN_SHOWTIME		= 0x00800000;
 const int WIN_WANTENTER		= 0x01000000;
 
+// HUMANHEAD: retail flags
+const int WIN_NOTRANSLATION	= 0x04000000;	// notranslation
+const int WIN_PARSED		= 0x08000000;	// set in idWindow::PostParse, tested on the desktop through IsParsed()
+
 const int WIN_DESKTOP		= 0x10000000;
 
 const char CAPTION_HEIGHT[] = "16.0";
@@ -194,8 +198,10 @@ public:
 		ON_ACTIONRELEASE,
 		ON_ENTER,
 		ON_ENTERRELEASE,
-		ON_STARTUP,			// HUMANHEAD: run by idUserInterface::CallStartup
-		ON_TABACTIVATE,		// HUMANHEAD: hhTabContainerWindow
+		ON_TABACTIVATE,		// HUMANHEAD: hhTabControlWindow
+		ON_MAXCHARS,	// HUMANHEAD: retail order, onMaxChars comes before onStartup
+		ON_STARTUP,		// HUMANHEAD: run by idUserInterface::CallStartup
+		ON_SLIDERCHANGE,	// sliderDef idSliderWindow
 		SCRIPT_COUNT
 	};
 
@@ -245,6 +251,15 @@ public:
 		return gui;
 	};
 	bool Contains( float x, float y );
+	void ResetCapture()	// HUMANHEAD: retail
+	{
+		captureChild = NULL;
+		overChild = NULL;
+	}
+	bool IsParsed() const	// HUMANHEAD: this window finished PostParse
+	{
+		return ( flags & WIN_PARSED ) != 0;
+	}
 	bool IsReallyVisible() const;	// HUMANHEAD: this window and every parent is visible
 	idWindow* RecurseForWindowWithBinding( const char* binding );	// HUMANHEAD: first window in this subtree whose "bind" var equals binding
 	size_t Size();
@@ -284,6 +299,7 @@ public:
 	virtual void ArchiveToDictionary( idDict* dict, bool useNames = true );
 	virtual void InitFromDictionary( idDict* dict, bool byName = true );
 	virtual void PostParse();
+	virtual void PreParse();	// HUMANHEAD: retail, calls SetDefaults()
 	virtual void Activate( bool activate, idStr& act );
 	virtual void Trigger();
 	virtual void GainFocus();
@@ -332,7 +348,7 @@ public:
 
 	bool ParseScript( idTokenParser* src, idGuiScriptList& list, int* timeParm = NULL, bool allowIf = false );
 	bool ParseScript( idParser* src, idGuiScriptList& list, int* timeParm = NULL, bool allowIf = false );
-	bool RunScript( int n );
+	virtual bool RunScript( int n );	// HUMANHEAD: retail virtual
 	bool RunScriptList( idGuiScriptList* src );
 	void SetRegs( const char* key, const char* val );
 	// DG: component and the return value are really pointers, so use intptr_t
@@ -383,7 +399,7 @@ protected:
 	friend		class rvGEWindowWrapper;
 
 	idWindow*	FindChildByPoint( float x, float y, idWindow** below );
-	void		SetDefaults();
+	virtual void	SetDefaults();
 
 	friend class idSimpleWindow;
 	friend class idUserInterfaceLocal;
@@ -502,6 +518,7 @@ protected:
 	idRegisterList regList;
 
 	idWinBool	hideCursor;
+	idWinBool	noInteractive;			// HUMANHEAD: retail, desktop only, the gui ignores all input events
 
 	// HUMANHEAD: widescreen anchors and Prey gui register variables
 	idWinInt	anchor;

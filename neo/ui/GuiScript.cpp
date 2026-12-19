@@ -278,6 +278,105 @@ void Script_Transition( idWindow* window, idList<idGSWinVar, TAG_OLD_UI>* src )
 	}
 }
 
+/*
+=========================
+Script_NamedEvent
+=========================
+*/
+void Script_NamedEvent( idWindow* window, idList<idGSWinVar, TAG_OLD_UI>* src )
+{
+	idWinStr* parm = dynamic_cast<idWinStr*>( ( *src )[0].var );
+	if( parm == NULL )
+	{
+		return;
+	}
+	idStr parmStr = parm->c_str();
+
+	int p = idStr::FindText( parm->c_str(), "::" );
+	if( p <= 0 )
+	{
+		if( window && window->GetGui() )
+		{
+			window->GetGui()->HandleNamedEvent( parm->c_str() );
+		}
+		else if( window )
+		{
+			window->RunNamedEvent( parm->c_str() );
+		}
+	}
+	else
+	{
+		idStr windowName = parmStr.Mid( 0, p );
+		idStr varName = parmStr.Mid( p + 2, parmStr.Length() - ( p + 2 ) );
+
+		drawWin_t* childWindow = NULL;
+		if( window && window->GetGui() && window->GetGui()->GetDesktop() )
+		{
+			childWindow = window->GetGui()->GetDesktop()->FindChildByName( windowName );
+		}
+		else if( window )
+		{
+			childWindow = window->FindChildByName( windowName );
+		}
+		if( childWindow && childWindow->win )
+		{
+			childWindow->win->RunNamedEvent( varName );
+		}
+	}
+}
+
+/*
+=========================
+Script_ResetCapture
+
+HUMANHEAD: retail, resetCapture "<window name>" clears the capture state of that window
+=========================
+*/
+void Script_ResetCapture( idWindow* window, idList<idGSWinVar, TAG_OLD_UI>* src )
+{
+	idWinStr* parm = dynamic_cast<idWinStr*>( ( *src )[0].var );
+	if( parm && window && window->GetGui() && window->GetGui()->GetDesktop() )
+	{
+		drawWin_t* dw = window->GetGui()->GetDesktop()->FindChildByName( parm->c_str() );
+		if( dw && dw->win )
+		{
+			dw->win->ResetCapture();
+		}
+	}
+}
+
+/*
+=========================
+Script_Inc
+
+HUMANHEAD: retail, set <var> (<var> + <value>)
+=========================
+*/
+void Script_Inc( idWindow* window, idList<idGSWinVar, TAG_OLD_UI>* src )
+{
+	int a = atoi( ( *src )[0].var->c_str() );
+	int b = atoi( ( *src )[1].var->c_str() );
+
+	( *src )[0].var->Set( va( "%d", a + b ) );
+	( *src )[0].var->SetEval( false );
+}
+
+/*
+=========================
+Script_Dec
+
+HUMANHEAD: retail, set <var> (<var> - <value>), counterpart of inc
+=========================
+*/
+void Script_Dec( idWindow* window, idList<idGSWinVar, TAG_OLD_UI>* src )
+{
+	int a = atoi( ( *src )[0].var->c_str() );
+	int b = atoi( ( *src )[1].var->c_str() );
+
+	( *src )[0].var->Set( va( "%d", a - b ) );
+	( *src )[0].var->SetEval( false );
+}
+
 typedef struct
 {
 	const char* name;
@@ -297,7 +396,11 @@ guiCommandDef_t commandList[] =
 	{ "transition", Script_Transition, 4, 6 },
 	{ "localSound", Script_LocalSound, 1, 1 },
 	{ "runScript", Script_RunScript, 1, 1 },
-	{ "evalRegs", Script_EvalRegs, 0, 0 }
+	{ "evalRegs", Script_EvalRegs, 0, 0 },
+	{ "namedEvent", Script_NamedEvent, 1, 1 },
+	{ "resetCapture", Script_ResetCapture, 1, 1 },
+	{ "inc", Script_Inc, 2, 2 },
+	{ "dec", Script_Dec, 2, 2 }
 };
 
 int	scriptCommandCount = sizeof( commandList ) / sizeof( guiCommandDef_t );

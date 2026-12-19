@@ -78,6 +78,11 @@ bool idEditWindow::ParseInternalVar( const char* _name, idTokenParser* src )
 		cvarMax = src->ParseInt();
 		return true;
 	}
+	if( idStr::Icmp( _name, "invalidKeys" ) == 0 )
+	{
+		ParseString( src, invalidKeys );
+		return true;
+	}
 
 	return idWindow::ParseInternalVar( _name, src );
 }
@@ -275,6 +280,11 @@ const char* idEditWindow::HandleEvent( const sysEvent_t* event, bool* updateVisu
 			{
 				return "";
 			}
+		}
+
+		if( invalidKeys.Length() && invalidKeys.Find( ( char )key ) != -1 )
+		{
+			return "";
 		}
 
 		if( dc->GetOverStrike() )

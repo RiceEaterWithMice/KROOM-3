@@ -90,6 +90,7 @@ private:
 	const idMaterial* 	thumbMat;
 	bool				vertical;
 	bool				verticalFlip;
+	bool				volumeSlider;	// HUMANHEAD: retail, the cvar holds decibels, the slider a linear scale
 	bool				scrollbar;
 	idWindow* 			buddyWin;
 	idStr				thumbShader;

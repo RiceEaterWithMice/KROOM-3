@@ -53,7 +53,7 @@ public:
 	virtual void		DrawBorderAndCaption( const idRectangle& drawRect );
 	virtual idWinVar*	GetWinVarByName( const char* _name, bool winLookup = false, drawWin_t** owner = NULL );
 
-	void				SetDefaults();
+	virtual void		SetDefaults();
 	void				SetBinding( const char* binding );
 	void				SetMatColor( const idVec4& color );
 	void				SetBindWindow( idWindow* win )

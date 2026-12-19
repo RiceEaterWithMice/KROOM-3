@@ -53,7 +53,6 @@ hhKeyWindow::hhKeyWindow( idUserInterfaceLocal* g ) : idWindow( g )
 {
 	gui = g;
 	CommonInit();
-	SetDefaults();
 }
 
 /*
@@ -66,6 +65,7 @@ values. That is a no-op on a fresh window, so only the key specific values are s
 */
 void hhKeyWindow::SetDefaults()
 {
+	idWindow::SetDefaults();
 	matColor = idVec4( 0.8f, 0.8f, 0.8f, 1.0f );
 	foreColor = colorWhite;
 	textScale = 0.2f;

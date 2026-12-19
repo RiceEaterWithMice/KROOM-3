@@ -56,6 +56,7 @@ void idSliderWindow::CommonInit()
 	scrollbar = false;
 
 	verticalFlip = false;
+	volumeSlider = false;
 }
 
 idSliderWindow::idSliderWindow( idUserInterfaceLocal* g ) : idWindow( g )
@@ -94,6 +95,11 @@ bool idSliderWindow::ParseInternalVar( const char* _name, idTokenParser* src )
 	if( idStr::Icmp( _name, "verticalflip" ) == 0 )
 	{
 		verticalFlip = src->ParseBool();
+		return true;
+	}
+	if( idStr::Icmp( _name, "volumeslider" ) == 0 )
+	{
+		volumeSlider = src->ParseBool();
 		return true;
 	}
 	if( idStr::Icmp( _name, "scrollbar" ) == 0 )
@@ -448,6 +454,38 @@ void idSliderWindow::InitCvar( )
 
 /*
 ============
+HUMANHEAD: retail hhMath::dB2Scale and hhMath::Scale2dB, used by volumesliders. 6 dB is a doubling and
+anything at or below -60 dB is silence.
+============
+*/
+static float Slider_dB2Scale( float dB )
+{
+	if( dB == 0.0f )
+	{
+		return 1.0f;
+	}
+	if( dB > -60.0f )
+	{
+		return ( float )pow( 2.0, dB / 6.0f );
+	}
+	return 0.0f;
+}
+
+static float Slider_Scale2dB( float scale )
+{
+	if( scale > 0.0f )
+	{
+		if( scale == 1.0f )
+		{
+			return 0.0f;
+		}
+		return ( logf( scale ) / logf( 2.0f ) ) * 6.0f;
+	}
+	return -60.0f;
+}
+
+/*
+============
 idSliderWindow::UpdateCvar
 ============
 */
@@ -459,7 +497,7 @@ void idSliderWindow::UpdateCvar( bool read, bool force )
 	}
 	if( force || liveUpdate )
 	{
-		value = cvar->GetFloat();
+		value = volumeSlider ? Slider_dB2Scale( cvar->GetFloat() ) : cvar->GetFloat();
 		if( value != gui->State().GetFloat( cvarStr ) )
 		{
 			if( read )
@@ -469,7 +507,7 @@ void idSliderWindow::UpdateCvar( bool read, bool force )
 			else
 			{
 				value = gui->State().GetFloat( cvarStr );
-				cvar->SetFloat( value );
+				cvar->SetFloat( volumeSlider ? Slider_Scale2dB( value ) : value );
 			}
 		}
 	}

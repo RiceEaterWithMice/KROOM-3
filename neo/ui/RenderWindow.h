@@ -62,6 +62,7 @@ private:
 	qhandle_t	lightDef;
 	qhandle_t   modelDef;
 	idWinStr modelName;
+	idWinStr skin;			// HUMANHEAD: retail, skin of the model
 	idWinStr animName;
 	idStr	 animClass;
 	idWinVec4 lightOrigin;

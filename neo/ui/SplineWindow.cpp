@@ -60,7 +60,6 @@ hhSplineWindow::hhSplineWindow( idUserInterfaceLocal* g ) : idWindow( g )
 {
 	gui = g;
 	CommonInit();
-	SetDefaults();
 }
 
 hhSplineWindow::~hhSplineWindow()
@@ -69,6 +68,7 @@ hhSplineWindow::~hhSplineWindow()
 
 void hhSplineWindow::SetDefaults()
 {
+	idWindow::SetDefaults();
 	SetFlag( WIN_NOCLIP );
 }
 

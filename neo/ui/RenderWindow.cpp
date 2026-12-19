@@ -110,6 +110,7 @@ void idRenderWindow::PreRender()
 		spawnArgs.Clear();
 		spawnArgs.Set( "classname", "func_static" );
 		spawnArgs.Set( "model", modelName );
+		spawnArgs.Set( "skin", skin );
 		spawnArgs.Set( "origin", modelOrigin.c_str() );
 		gameEdit->ParseSpawnArgsToRenderEntity( &spawnArgs, &worldEntity );
 		if( worldEntity.hModel )
@@ -191,6 +192,10 @@ idWinVar* idRenderWindow::GetWinVarByName( const char* _name, bool fixup, drawWi
 	if( idStr::Icmp( _name, "model" ) == 0 )
 	{
 		return &modelName;
+	}
+	if( idStr::Icmp( _name, "skin" ) == 0 )
+	{
+		return &skin;
 	}
 	if( idStr::Icmp( _name, "anim" ) == 0 )
 	{
