@@ -106,7 +106,6 @@ const idRegEntry idWindow::RegisterVars[] =
 	{ "anchorTo", idRegister::INT },
 	{ "anchorFactor", idRegister::FLOAT },
 	{ "hoverMatColor", idRegister::VEC4 },
-	{ "focusColor", idRegister::VEC4 },
 	{ "trailOffset", idRegister::FLOAT },
 	{ "splineIn", idRegister::INT },
 	{ "activeTab", idRegister::INT }
@@ -152,7 +151,6 @@ void idWindow::CommonInit()
 	anchorTo = idDeviceContext::ANCHOR_NONE;
 	anchorFactor = 0.0f;
 	hoverMatColor = idVec4( 1, 1, 1, 1 );
-	focusColor = idVec4( 1, 1, 1, 1 );
 	trailOffset = 0.0f;
 	splineIn = 0;
 	cursor = 0;
@@ -2515,10 +2513,6 @@ idWinVar* idWindow::GetWinVarByName( const char* _name, bool fixup, drawWin_t** 
 	else if( idStr::Icmp( _name, "hoverMatColor" ) == 0 )
 	{
 		retVar = &hoverMatColor;
-	}
-	else if( idStr::Icmp( _name, "focusColor" ) == 0 )
-	{
-		retVar = &focusColor;
 	}
 	else if( idStr::Icmp( _name, "trailOffset" ) == 0 )
 	{
@@ -5593,7 +5587,6 @@ void idWindow::WriteToSaveGame( idFile* savefile )
 	anchorTo.WriteToSaveGame( savefile );
 	anchorFactor.WriteToSaveGame( savefile );
 	hoverMatColor.WriteToSaveGame( savefile );
-	focusColor.WriteToSaveGame( savefile );
 	trailOffset.WriteToSaveGame( savefile );
 	splineIn.WriteToSaveGame( savefile );
 
@@ -5780,7 +5773,6 @@ void idWindow::ReadFromSaveGame( idFile* savefile )
 	anchorTo.ReadFromSaveGame( savefile );
 	anchorFactor.ReadFromSaveGame( savefile );
 	hoverMatColor.ReadFromSaveGame( savefile );
-	focusColor.ReadFromSaveGame( savefile );
 	trailOffset.ReadFromSaveGame( savefile );
 	splineIn.ReadFromSaveGame( savefile );
 

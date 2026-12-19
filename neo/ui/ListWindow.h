@@ -57,6 +57,7 @@ public:
 	virtual void		Draw( int time, float x, float y );
 	virtual void		Activate( bool activate, idStr& act );
 	virtual void		HandleBuddyUpdate( idWindow* buddy );
+	virtual void		RunNamedEvent( const char* eventName );
 	virtual void		StateChanged( bool redraw = false );
 	virtual size_t		Allocated()
 	{
@@ -77,6 +78,7 @@ private:
 	void				ClearSelection( int sel );
 
 	idList<idTabRect, TAG_OLD_UI>	tabInfo;
+	idVec4				focusColor;		// HUMANHEAD: retail, outline of the selection while the list has focus
 	int					top;
 	float				sizeBias;
 	bool				horizontal;

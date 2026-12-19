@@ -36,7 +36,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "ListWindow.h"
 
 // Number of pixels above the text that the rect starts
-static const int pixelOffset = 3;
+static const int pixelOffset = 2;	// HUMANHEAD: retail value
 
 // number of pixels between columns
 static const int tabBorder = 4;
@@ -49,6 +49,7 @@ void idListWindow::CommonInit()
 	typed = "";
 	typedTime = 0;
 	clickTime = 0;
+	focusColor = colorWhite;	// HUMANHEAD: retail
 	currentSel.Clear();
 	top = 0;
 	sizeBias = 0;
@@ -340,6 +341,11 @@ bool idListWindow::ParseInternalVar( const char* _name, idTokenParser* src )
 		ParseString( src, tabIconVOffsetStr );
 		return true;
 	}
+	if( idStr::Icmp( _name, "focusColor" ) == 0 )
+	{
+		ParseVec4( src, focusColor );
+		return true;
+	}
 
 	idStr strName = _name;
 	if( idStr::Icmp( strName.Left( 4 ), "mtr_" ) == 0 )
@@ -593,9 +599,8 @@ void idListWindow::Draw( int time, float x, float y )
 			dc->DrawFilledRect( rect.x, rect.y + pixelOffset, rect.w, rect.h, borderColor );
 			if( flags & WIN_FOCUS )
 			{
-				idVec4 color = borderColor;
-				color.w = 1.0f;
-				dc->DrawRect( rect.x, rect.y + pixelOffset, rect.w, rect.h, 1.0f, color );
+				// HUMANHEAD: retail outlines the selection with the list's focusColor
+				dc->DrawRect( rect.x, rect.y + pixelOffset, rect.w, rect.h, 1.0f, focusColor );
 			}
 		}
 		rect.y ++;
@@ -727,6 +732,48 @@ void idListWindow::HandleBuddyUpdate( idWindow* buddy )
 	top = scroller->GetValue();
 }
 
+/*
+================
+idListWindow::RunNamedEvent
+
+HUMANHEAD: retail. "viewBottom" scrolls the list so that the last item is in view, but only while
+that item is the selected one.
+================
+*/
+void idListWindow::RunNamedEvent( const char* eventName )
+{
+	idWindow::RunNamedEvent( eventName );
+
+	if( idStr::Icmp( eventName, "viewBottom" ) != 0 )
+	{
+		return;
+	}
+
+	int sel = currentSel.Num() ? currentSel[0] : 0;
+	if( sel != listItems.Num() - 1 )
+	{
+		return;
+	}
+	if( !( scroller->GetHigh() > 0.0f ) )
+	{
+		return;
+	}
+
+	float vert = GetMaxCharHeight();
+	if( top > sel - 1 )
+	{
+		top = sel - 1;
+	}
+	float newTop = ( float )top;
+	float bottom = ( float )sel - vert + 2.0f;
+	if( bottom > newTop )
+	{
+		top = ( int )bottom;
+		newTop = ( float )top;
+	}
+	scroller->SetValue( newTop );
+}
+
 void idListWindow::UpdateList()
 {
 	idStr str, strName;
@@ -745,9 +792,17 @@ void idListWindow::UpdateList()
 			break;
 		}
 	}
+	// HUMANHEAD: retail, icon columns can make a row taller than the text
 	float vert = GetMaxCharHeight();
+	for( int i = 0; i < tabInfo.Num(); i++ )
+	{
+		if( tabInfo[i].iconSize.y > vert )
+		{
+			vert = tabInfo[i].iconSize.y;
+		}
+	}
 	int fit = textRect.h / vert;
-	if( listItems.Num() < fit )
+	if( fit > listItems.Num() )
 	{
 		scroller->SetRange( 0.0f, 0.0f, 1.0f );
 	}
@@ -756,19 +811,22 @@ void idListWindow::UpdateList()
 		scroller->SetRange( 0.0f, ( listItems.Num() - fit ) + 1.0f, 1.0f );
 	}
 
-	SetCurrentSel( gui->State().GetInt( va( "%s_sel_0", listName.c_str() ) ) );
+	// retail sets the selection directly and does not scroll it into view
+	int selection = gui->State().GetInt( va( "%s_sel_0", listName.c_str() ) );
+	currentSel.Clear();
+	currentSel.Append( selection );
 
-	float value = scroller->GetValue();
-	if( value > listItems.Num() - 1 )
+	float value = ( float )( listItems.Num() - 1 );
+	if( scroller->GetValue() < value )
 	{
-		value = listItems.Num() - 1;
+		value = scroller->GetValue();
 	}
 	if( value < 0.0f )
 	{
 		value = 0.0f;
 	}
 	scroller->SetValue( value );
-	top = value;
+	top = ( int )value;
 
 	typedTime = 0;
 	clickTime = 0;

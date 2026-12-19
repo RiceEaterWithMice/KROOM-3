@@ -525,7 +525,6 @@ protected:
 	idWinInt	anchorTo;			// for anchor transitions
 	idWinFloat	anchorFactor;		// for anchor transitions
 	idWinVec4	hoverMatColor;
-	idWinVec4	focusColor;
 	idWinFloat	trailOffset;
 	idWinInt	splineIn;
 };
