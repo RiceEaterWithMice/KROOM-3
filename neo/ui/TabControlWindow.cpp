@@ -128,12 +128,15 @@ idRectangle hhTabControlWindow::GetButtonRect( const idWindow *button ) const {
 }
 
 void hhTabControlWindow::ActivateTab( int n ) {
+	// retail clamp: negative becomes 0, then at most the last tab (-1 when there are none)
 	int num = tabs.Num();
-	if ( num <= 0 ) {
-		return;
+	if ( n < 0 ) {
+		n = 0;
 	}
-	n = idMath::ClampInt( 0, num - 1, n );
-	activeTab = n;
+	if ( n > num - 1 ) {
+		n = num - 1;
+	}
+	activeTab = n;	// idWinInt, writes the gui dictionary itself
 	for ( int i = 0; i < num; i++ ) {
 		tabs[i]->SetActive( i == n );
 		if ( i < buttons.Num() ) {
