@@ -20,7 +20,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 BFG Edition Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 BFG Edition Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the GNU General Public License. If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 BFG Edition Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 BFG Edition Source Code. If not, please request a copy in writing from id Software at the address below.
 
 If you have questions concerning the license or the applicable terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
 
@@ -276,32 +276,32 @@ bool idDeclSprite::Parse( const char* text, const int textLength, bool allowBina
 			}
 			else if( !token.Icmp( "bottomCenter" ) )
 			{
-				pivot.Set( 0.5f, 1.0f );
+				pivot.Set( 0.5f, 0.0f );
 				hasPivotOverride = true;
 			}
 			else if( !token.Icmp( "topCenter" ) )
 			{
-				pivot.Set( 0.5f, 0.0f );
+				pivot.Set( 0.5f, 1.0f );
 				hasPivotOverride = true;
 			}
 			else if( !token.Icmp( "bottomLeft" ) )
 			{
-				pivot.Set( 0.0f, 1.0f );
+				pivot.Set( 0.0f, 0.0f );
 				hasPivotOverride = true;
 			}
 			else if( !token.Icmp( "bottomRight" ) )
 			{
-				pivot.Set( 1.0f, 1.0f );
+				pivot.Set( 1.0f, 0.0f );
 				hasPivotOverride = true;
 			}
 			else if( !token.Icmp( "topLeft" ) )
 			{
-				pivot.Set( 0.0f, 0.0f );
+				pivot.Set( 0.0f, 1.0f );
 				hasPivotOverride = true;
 			}
 			else if( !token.Icmp( "topRight" ) )
 			{
-				pivot.Set( 1.0f, 0.0f );
+				pivot.Set( 1.0f, 1.0f );
 				hasPivotOverride = true;
 			}
 			else
