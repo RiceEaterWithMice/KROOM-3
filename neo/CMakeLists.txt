@@ -628,7 +628,7 @@ list(APPEND sys_thirdparty ${SDLX_IMAGE_LIBRARY})
 file(GLOB src_cm cm/*.cpp cm/*.h)
 source_group("CM" FILES ${src_cm})
 
-file(GLOB src_framework framework/*.cpp framework/*.h)
+file(GLOB src_framework CONFIGURE_DEPENDS framework/*.cpp framework/*.h)
 list(REMOVE_ITEM src_framework ${CMAKE_CURRENT_SOURCE_DIR}/framework/Session.cpp)
 source_group("Framework" FILES ${src_framework})
 
