@@ -281,7 +281,14 @@ public:
 	void CleanUp();
 	virtual void DrawBorderAndCaption( const idRectangle& drawRect );
 	virtual void SetVisible( bool on );		// HUMANHEAD: this window and all its children
-	void Translate( class idFont* tFont = NULL );	// HUMANHEAD: applies to this window and all its children
+	// HUMANHEAD: alien translation (retail vtable order: SetFontForAllChildren, TranslateText, DrawAlienTranslation)
+	virtual void SetFontForAllChildren( const char* name );
+	virtual void TranslateText( idStr& text );
+	virtual void DrawAlienTranslation( float alpha, bool project );
+	static void TranslateString( idStr& text, idUserInterfaceLocal* gui );
+	static void DrawTranslationPasses( idDeviceContext* dc, idUserInterfaceLocal* gui, const char* text, class idFont* font, int flags, const idRectangle& textRect, float textScale, int textAlign, const idVec4& foreColor, float alpha, bool project );
+	idWindow* GetDefinedVarOwner( idWinVar* var );
+	void ClearDuplicateTransitions( idWinVar* dest );
 	void DrawCaption( int time, float x, float y );
 	void SetupTransforms( float x, float y );
 	bool Contains( const idRectangle& sr, float x, float y );
@@ -462,7 +469,6 @@ protected:
 	idVec2	shear;
 
 	class idFont* font;
-	class idFont* translateFont;	// HUMANHEAD pdm: font override for the translation effect, NULL = off
 	signed char	textShadow;
 	unsigned char cursor;					//
 	signed char	textAlign;

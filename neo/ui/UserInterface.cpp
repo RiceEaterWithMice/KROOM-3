@@ -347,7 +347,7 @@ idUserInterfaceLocal::idUserInterfaceLocal()
 	active = false;
 	interactive = false;
 	uniqued = false;
-	translateFont = NULL;	// HUMANHEAD
+	translationAlpha = 0.0f;
 	bindHandler = NULL;
 	//so the reg eval in gui parsing doesn't get bogus values
 	time = 0;
@@ -569,21 +569,13 @@ void idUserInterfaceLocal::Redraw( int _time, bool hud )
 	if( !loading && desktop )
 	{
 		time = _time;
-		// HUMANHEAD pdm: translation effect lasts for one redraw
-		if( translateFont != NULL )
-		{
-			desktop->Translate( translateFont );
-		}
+
+		// HUMANHEAD: drives the alien translation effect (idWindow::Draw / DrawAlienTranslation)
+		translationAlpha = static_cast<float>( atof( state.GetString( "translationAlpha", "0" ) ) );
 
 		dc->PushClipRect( uiManagerLocal.screenRect );
 		desktop->Redraw( 0, 0, hud );
 		dc->PopClipRect();
-
-		if( translateFont != NULL )
-		{
-			translateFont = NULL;
-			desktop->Translate( NULL );
-		}
 	}
 }
 
@@ -596,10 +588,9 @@ HUMANHEAD pdm: the next Redraw uses fontName for all text
 */
 void idUserInterfaceLocal::Translate( const char* fontName )
 {
-	translateFont = NULL;
-	if( desktop != NULL && fontName != NULL && fontName[0] != '\0' )
+	if( desktop != NULL )
 	{
-		translateFont = renderSystem->RegisterFont( fontName );
+		desktop->SetFontForAllChildren( fontName );
 	}
 }
 

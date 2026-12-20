@@ -49,10 +49,20 @@ idVec4 idDeviceContext::colorBlack;
 idVec4 idDeviceContext::colorWhite;
 idVec4 idDeviceContext::colorNone;
 
+// HUMANHEAD: displacement of the alien translation effect (idWindow::DrawAlienTranslation)
+idCVar gui_translationOffset_x( "gui_translationOffset_x", "10", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+idCVar gui_translationOffset_y( "gui_translationOffset_y", "3", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+idCVar gui_translationOffset_z( "gui_translationOffset_z", "5", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+idCVar gui_translationOffset_vertical( "gui_translationOffset_vertical", "-40", CVAR_GUI | CVAR_FLOAT, "amount to displace gui translations" );
+
 void idDeviceContext::Init()
 {
 	splineT = 0.0f;
 	splinePoints = 0;
+	translationOffset.Zero();
+	translationCopies = 0;
+	translationScale = 0.0f;
+	translationStep = 0.0f;
 	xScale = 1.0f;
 	yScale = 1.0f;
 	xOffset = 0.0f;
@@ -398,31 +408,49 @@ void idDeviceContext::DrawStretchPic( float x, float y, float w, float h, float 
 	float splineX = 0.0f, splineY = 0.0f;
 	const bool spline = GetSplineOffset( x, s1, t1, splineX, splineY );
 
-	if( matIsIdentity )
-	{
-		renderSystem->DrawStretchPic( xOffset + ( x + splineX ) * xScale, yOffset + ( y + splineY ) * yScale, w * xScale, h * yScale, s1, t1, s2, t2, shader );
-		return;
-	}
+	// HUMANHEAD: translation trail, copy k is the quad displaced by translationOffset * ( scale + k * step ).
+	// The quads are 2D here, the z displacement of the offset does not apply.
+	const int copies = ( translationCopies > 0 ) ? translationCopies : 1;
+	float trailScale = translationScale;
 
-	idFixedWinding winding;
-	winding.AddPoint( idVec5( x, y, 0.0f, s1, t1 ) );
-	winding.AddPoint( idVec5( x + w, y, 0.0f, s2, t1 ) );
-	winding.AddPoint( idVec5( x + w, y + h, 0.0f, s2, t2 ) );
-	winding.AddPoint( idVec5( x, y + h, 0.0f, s1, t2 ) );
-
-	for( int i = 0; i < winding.GetNumPoints(); i++ )
+	for( int k = 0; k < copies; k++ )
 	{
-		winding[i].ToVec3() -= origin;
-		winding[i].ToVec3() *= mat;
-		winding[i].ToVec3() += origin;
-		if( spline )
+		float trailX = 0.0f, trailY = 0.0f;
+		if( translationCopies > 0 )
 		{
-			winding[i].x += splineX;
-			winding[i].y += splineY;
+			trailX = translationOffset.x * trailScale;
+			trailY = translationOffset.y * trailScale;
+			trailScale += translationStep;
 		}
-	}
 
-	DrawWinding( winding, shader );
+		if( matIsIdentity )
+		{
+			renderSystem->DrawStretchPic( xOffset + ( x + splineX + trailX ) * xScale, yOffset + ( y + splineY + trailY ) * yScale, w * xScale, h * yScale, s1, t1, s2, t2, shader );
+			continue;
+		}
+
+		idFixedWinding winding;
+		winding.AddPoint( idVec5( x, y, 0.0f, s1, t1 ) );
+		winding.AddPoint( idVec5( x + w, y, 0.0f, s2, t1 ) );
+		winding.AddPoint( idVec5( x + w, y + h, 0.0f, s2, t2 ) );
+		winding.AddPoint( idVec5( x, y + h, 0.0f, s1, t2 ) );
+
+		for( int i = 0; i < winding.GetNumPoints(); i++ )
+		{
+			winding[i].ToVec3() -= origin;
+			winding[i].ToVec3() *= mat;
+			winding[i].ToVec3() += origin;
+			if( spline )
+			{
+				winding[i].x += splineX;
+				winding[i].y += splineY;
+			}
+			winding[i].x += trailX;
+			winding[i].y += trailY;
+		}
+
+		DrawWinding( winding, shader );
+	}
 }
 
 

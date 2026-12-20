@@ -126,6 +126,23 @@ public:
 		activeFont = font;
 	}
 
+	// HUMANHEAD: alien translation trail. Every quad is drawn 'copies' times, copy k displaced by
+	// offset * ( scale + k * step ). copies == 0 draws the quad once, undisplaced.
+	void				SetTranslationOffset( const idVec3& o )
+	{
+		translationOffset = o;
+	}
+	void				SetTranslationTrail( int copies, float scale, float step )
+	{
+		translationCopies = copies;
+		translationScale = scale;
+		translationStep = step;
+	}
+	void				SetTranslationCopies( int copies )
+	{
+		translationCopies = copies;
+	}
+
 	void				SetOverStrike( bool b )
 	{
 		overStrikeMode = b;
@@ -203,6 +220,11 @@ protected:
 
 	float				splineT;
 	int					splinePoints;
+
+	idVec3				translationOffset;	// HUMANHEAD
+	int					translationCopies;	// HUMANHEAD
+	float				translationScale;	// HUMANHEAD
+	float				translationStep;	// HUMANHEAD
 
 	idMat3				mat;
 	bool				matIsIdentity;

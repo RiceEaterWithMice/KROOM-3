@@ -144,7 +144,6 @@ void idWindow::CommonInit()
 	lastTimeRun = 0;
 	origin.Zero();
 	font = renderSystem->RegisterFont( "" );
-	translateFont = NULL;	// HUMANHEAD
 	timeLine = -1;
 	xOffset = yOffset = 0.0;
 	anchor = idDeviceContext::ANCHOR_NONE;	// HUMANHEAD
@@ -384,7 +383,7 @@ idWindow::SetFont
 */
 void idWindow::SetFont()
 {
-	dc->SetFont( translateFont != NULL ? translateFont : font );
+	dc->SetFont( font );
 }
 
 /*
@@ -406,27 +405,232 @@ void idWindow::SetVisible( bool on )
 
 /*
 ================
-idWindow::Translate
+idWindow::SetFontForAllChildren
 
-HUMANHEAD pdm: draw this window tree with another font, Translate( NULL ) switches it off
+HUMANHEAD: sets the font of this window and, recursively, of every child.
 ================
 */
-void idWindow::Translate( idFont* tFont )
+void idWindow::SetFontForAllChildren( const char* name )
 {
-	if( translateFont == tFont )
-	{
-		return;
-	}
-	translateFont = tFont;
+	font = renderSystem->RegisterFont( name );
+	SetFont();
+
 	for( int i = 0; i < drawWindows.Num(); i++ )
 	{
 		if( drawWindows[i].win != NULL )
 		{
-			drawWindows[i].win->Translate( tFont );
+			drawWindows[i].win->SetFontForAllChildren( name );
 		}
 		else if( drawWindows[i].simp != NULL )
 		{
-			drawWindows[i].simp->Translate( tFont );
+			drawWindows[i].simp->SetFontForAllChildren( name );
+		}
+	}
+}
+
+/*
+================
+idWindow::TranslateText
+
+HUMANHEAD: scrambles the characters of a string towards the alien alphabet while translationAlpha runs from
+0 to 1. Characters are shifted inside their own class (digits, upper case, lower case, the two high ranges)
+by sin( index + 1 ) * 50 * ( 2 * alpha, or 2 * ( 1 - alpha ) past the half way point ).
+================
+*/
+static const int translateRanges[5][2] = { { 48, 57 }, { 65, 90 }, { 97, 122 }, { 128, 167 }, { 224, 240 } };
+
+void idWindow::TranslateText( idStr& text )
+{
+	TranslateString( text, gui );
+}
+
+void idWindow::TranslateString( idStr& text, idUserInterfaceLocal* gui )
+{
+	const int length = text.Length();
+	if( length <= 0 )
+	{
+		return;
+	}
+
+	const float alpha = static_cast<float>( atof( gui->State().GetString( "translationAlpha", "0" ) ) );
+	const float scale = ( alpha < 0.5f ) ? alpha + alpha : ( 1.0f - alpha ) * 2.0f;
+
+	for( int i = 0; i < length; i++ )
+	{
+		const signed char ch = static_cast<signed char>( text[i] );
+
+		if( ch == '\\' || ( ch != 9 && ch != 10 && ch <= 0x1f ) )
+		{
+			common->Error( "Bad character in translatable string: 0x%x", ch );
+			return;
+		}
+
+		int range = -1;
+		for( int j = 0; j < 5; j++ )
+		{
+			if( ch >= translateRanges[j][0] && ch <= translateRanges[j][1] )
+			{
+				range = j;
+				break;
+			}
+		}
+		if( range < 0 )
+		{
+			continue;
+		}
+
+		const int shift = static_cast<int>( sin( static_cast<float>( i + 1 ) ) * 50.0f * scale );
+		const int lo = translateRanges[range][0];
+		const int size = translateRanges[range][1] - lo + 1;
+		const int q = shift / size;
+		const int aq = ( q > -1 ) ? q : -q;
+		const int v = ( aq * size + size + ( ch - lo ) + shift ) % size;
+		text[i] = static_cast<char>( lo + v );
+	}
+}
+
+/*
+================
+idWindow::DrawAlienTranslation
+
+HUMANHEAD: draws the translated (default font) text over the alien font text while translationAlpha > 0.
+project != 0 adds the projected trail passes; the passes use the device context translation trail
+(see idDeviceContext::SetTranslationTrail), which is cleared again afterwards.
+================
+*/
+void idWindow::DrawAlienTranslation( float alpha, bool project )
+{
+	DrawTranslationPasses( dc, gui, text, font, flags, textRect, textScale, textAlign, foreColor, alpha, project );
+}
+
+void idWindow::DrawTranslationPasses( idDeviceContext* dc, idUserInterfaceLocal* gui, const char* text, idFont* font, int flags, const idRectangle& textRect, float textScale, int textAlign, const idVec4& foreColor, float alpha, bool project )
+{
+	if( alpha == 0.0f )
+	{
+		return;
+	}
+	if( font != renderSystem->RegisterFont( "fonts/alien" ) )
+	{
+		return;
+	}
+	if( flags & WIN_NOTRANSLATION )
+	{
+		return;
+	}
+
+	extern idCVar gui_translationOffset_x;
+	extern idCVar gui_translationOffset_y;
+	extern idCVar gui_translationOffset_z;
+	extern idCVar gui_translationOffset_vertical;
+
+	const float rx = textRect.x;
+	const float ry = textRect.y;
+	const float rw = textRect.w;
+	const float rh = textRect.h;
+	idFont* defaultFont = renderSystem->RegisterFont( "fonts" );
+	const bool wrap = !( flags & WIN_NOWRAP );
+	idVec4 color( foreColor.x, foreColor.y, foreColor.z, 0.0f );
+	const float t = gui->GetTime() * 0.0625f;
+	float sinT = 0.0f;
+	float yOffset = ry;
+
+	if( project )
+	{
+		const float tt = t * 0.02f;
+		sinT = sin( tt );
+		const float offsetX = cos( t * 0.01f ) * gui_translationOffset_x.GetFloat() * alpha;
+		const float offsetY = ( sinT * gui_translationOffset_y.GetFloat() + gui_translationOffset_vertical.GetFloat() ) * alpha;
+		const float offsetZ = alpha * gui_translationOffset_z.GetFloat();
+
+		const float a2 = alpha * alpha;
+		const float a3 = alpha * a2;
+		const float k = a3 - 3.0f * a2 + alpha + 2.0f;
+
+		dc->SetTranslationOffset( idVec3( offsetX * k, offsetY * k, offsetZ * k ) );
+
+		// pass 1, the alien font ghost
+		dc->SetTranslationTrail( 10, 0.0f, 0.04f );
+		color.w = 0.05f;
+		dc->DrawText( text, textScale, textAlign, color, idRectangle( rx, ry, rw, rh ), wrap, -1 );
+
+		// pass 2, translated font
+		dc->SetFont( defaultFont );
+		yOffset = ry - 6.0f;
+		dc->SetTranslationTrail( 15, 0.4f, 0.04f );
+		dc->DrawText( text, textScale, textAlign, color, idRectangle( rx, yOffset, rw, rh ), wrap, -1 );
+
+		// pass 3, the translated text itself
+		dc->SetTranslationTrail( 1, 1.0f, 0.0f );
+		color.x *= 1.5f;
+		color.y *= 1.5f;
+		color.z *= 1.5f;
+		color.w = ( sinT * 0.4f + 1.0f ) * alpha;
+	}
+	else
+	{
+		dc->SetFont( defaultFont );
+		yOffset = ry - 6.0f;
+		color.w = alpha;
+	}
+
+	dc->DrawText( text, textScale, textAlign, color, idRectangle( rx, yOffset, rw, rh ), wrap, -1 );
+
+	dc->SetTranslationCopies( 0 );
+	dc->SetFont( font );
+	dc->SetTranslationOffset( vec3_origin );
+}
+
+/*
+================
+idWindow::GetDefinedVarOwner
+
+HUMANHEAD: returns the window (this or a descendant) that defines var.
+================
+*/
+idWindow* idWindow::GetDefinedVarOwner( idWinVar* var )
+{
+	if( definedVars.FindIndex( var ) >= 0 )
+	{
+		return this;
+	}
+
+	for( int i = 0; i < drawWindows.Num(); i++ )
+	{
+		if( drawWindows[i].win != NULL )
+		{
+			idWindow* owner = drawWindows[i].win->GetDefinedVarOwner( var );
+			if( owner != NULL )
+			{
+				return owner;
+			}
+		}
+	}
+	return NULL;
+}
+
+/*
+================
+idWindow::ClearDuplicateTransitions
+
+HUMANHEAD: removes every transition on dest from this window and all its descendants.
+================
+*/
+void idWindow::ClearDuplicateTransitions( idWinVar* dest )
+{
+	for( int i = 0; i < transitions.Num(); i++ )
+	{
+		if( transitions[i].data == dest )
+		{
+			transitions.RemoveIndex( i );
+			i--;
+		}
+	}
+
+	for( int i = 0; i < drawWindows.Num(); i++ )
+	{
+		if( drawWindows[i].win != NULL )
+		{
+			drawWindows[i].win->ClearDuplicateTransitions( dest );
 		}
 	}
 }
@@ -464,6 +668,30 @@ void idWindow::Draw( int time, float x, float y )
 	{
 		return;
 	}
+
+	// HUMANHEAD: while a translation is running the alien font text fades out and DrawAlienTranslation
+	// draws the translated text over it
+	const float translationAlpha = gui->GetTranslationAlpha();
+	idVec4 color = foreColor;
+	bool alienFont = false;
+	bool project = false;
+	if( translationAlpha > 0.0f )
+	{
+		alienFont = ( font == renderSystem->RegisterFont( "fonts/alien" ) );
+		if( alienFont )
+		{
+			project = ( gui->State().GetInt( "translationProject", "1" ) != 0 );
+			if( project )
+			{
+				color.w *= 0.2f + 0.8f * ( 1.0f - translationAlpha );
+			}
+			else
+			{
+				color.w *= 1.0f - translationAlpha;
+			}
+		}
+	}
+
 	if( textShadow )
 	{
 		idStr shadowText = text;
@@ -473,9 +701,14 @@ void idWindow::Draw( int time, float x, float y )
 		shadowRect.x += textShadow;
 		shadowRect.y += textShadow;
 
-		dc->DrawText( shadowText, textScale, textAlign, colorBlack, shadowRect, !( flags & WIN_NOWRAP ), -1 );
+		dc->DrawText( shadowText, textScale, textAlign, idVec4( colorBlack.x, colorBlack.y, colorBlack.z, color.w ), shadowRect, !( flags & WIN_NOWRAP ), -1 );
 	}
-	dc->DrawText( text, textScale, textAlign, foreColor, textRect, !( flags & WIN_NOWRAP ), -1 );
+	dc->DrawText( text, textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ), -1 );
+
+	if( translationAlpha > 0.0f && alienFont )
+	{
+		DrawAlienTranslation( translationAlpha, project );
+	}
 
 	if( gui_edit.GetBool() )
 	{
@@ -4281,6 +4514,12 @@ idWindow::AddTransition
 */
 void idWindow::AddTransition( idWinVar* dest, idVec4 from, idVec4 to, int time, float accelTime, float decelTime )
 {
+	// HUMANHEAD: a new transition replaces any running transition on the same variable
+	if( gui != NULL && gui->GetDesktop() != NULL )
+	{
+		gui->GetDesktop()->ClearDuplicateTransitions( dest );
+	}
+
 	idTransitionData data;
 	data.data = dest;
 	data.interp.Init( gui->GetTime(), accelTime * time, decelTime * time, time, from, to );

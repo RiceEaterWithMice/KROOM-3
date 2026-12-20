@@ -44,7 +44,6 @@ idSimpleWindow::idSimpleWindow( idWindow* win )
 	textRect = win->textRect;
 	origin = win->origin;
 	font = win->font;
-	translateFont = win->translateFont;
 	name = win->name;
 	matScalex = win->matScalex;
 	matScaley = win->matScaley;
@@ -272,7 +271,7 @@ void idSimpleWindow::Redraw( float x, float y )
 	}
 
 	CalcClientRect( 0, 0 );
-	dc->SetFont( translateFont != NULL ? translateFont : font );
+	dc->SetFont( font );
 
 	// HUMANHEAD: anchored simple windows draw with their own screen params, the parent's are put back afterwards
 	float savedScaleState[4];
@@ -300,6 +299,30 @@ void idSimpleWindow::Redraw( float x, float y )
 	}
 	DrawBackground( drawRect );
 	DrawBorderAndCaption( drawRect );
+
+	// HUMANHEAD: while a translation is running the alien font text fades out and DrawAlienTranslation
+	// draws the translated text over it (see idWindow::Draw)
+	const float translationAlpha = gui->GetTranslationAlpha();
+	idVec4 color = foreColor;
+	bool alienFont = false;
+	bool project = false;
+	if( translationAlpha > 0.0f )
+	{
+		alienFont = ( font == renderSystem->RegisterFont( "fonts/alien" ) );
+		if( alienFont )
+		{
+			project = ( gui->State().GetInt( "translationProject", "1" ) != 0 );
+			if( project )
+			{
+				color.w *= 0.2f + 0.8f * ( 1.0f - translationAlpha );
+			}
+			else
+			{
+				color.w *= 1.0f - translationAlpha;
+			}
+		}
+	}
+
 	if( textShadow )
 	{
 		idStr shadowText = text;
@@ -309,9 +332,9 @@ void idSimpleWindow::Redraw( float x, float y )
 		shadowRect.x += textShadow;
 		shadowRect.y += textShadow;
 
-		dc->DrawText( shadowText, textScale, textAlign, colorBlack, shadowRect, !( flags & WIN_NOWRAP ), -1 );
+		dc->DrawText( shadowText, textScale, textAlign, idVec4( colorBlack.x, colorBlack.y, colorBlack.z, color.w ), shadowRect, !( flags & WIN_NOWRAP ), -1 );
 	}
-	dc->DrawText( text, textScale, textAlign, foreColor, textRect, !( flags & WIN_NOWRAP ), -1 );
+	dc->DrawText( text, textScale, textAlign, color, textRect, !( flags & WIN_NOWRAP ), -1 );
 	dc->SetTransformInfo( vec3_origin, mat3_identity );
 	if( flags & WIN_NOCLIP )
 	{
@@ -320,6 +343,10 @@ void idSimpleWindow::Redraw( float x, float y )
 	if( anchored )
 	{
 		dc->SetScaleState( savedScaleState );
+	}
+	if( translationAlpha > 0.0f && alienFont )
+	{
+		DrawAlienTranslation( translationAlpha, project );
 	}
 	drawRect.Offset( -x, -y );
 	clientRect.Offset( -x, -y );
@@ -440,6 +467,43 @@ idWinVar* idSimpleWindow::GetWinVarByName( const char* _name )
 		retVar = &text;
 	}
 	return retVar;
+}
+
+/*
+================
+idSimpleWindow::SetFontForAllChildren
+
+HUMANHEAD
+================
+*/
+void idSimpleWindow::SetFontForAllChildren( const char* name )
+{
+	font = renderSystem->RegisterFont( name );
+	dc->SetFont( font );
+}
+
+/*
+================
+idSimpleWindow::TranslateText
+
+HUMANHEAD: same scrambling as idWindow::TranslateText
+================
+*/
+void idSimpleWindow::TranslateText( idStr& str )
+{
+	idWindow::TranslateString( str, gui );
+}
+
+/*
+================
+idSimpleWindow::DrawAlienTranslation
+
+HUMANHEAD: same passes as idWindow::DrawAlienTranslation
+================
+*/
+void idSimpleWindow::DrawAlienTranslation( float alpha, bool project )
+{
+	idWindow::DrawTranslationPasses( dc, gui, text, font, flags, textRect, textScale, textAlign, foreColor, alpha, project );
 }
 
 /*

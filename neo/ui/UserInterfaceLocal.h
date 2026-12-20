@@ -114,6 +114,10 @@ public:
 	{
 		return active;
 	}
+	float						GetTranslationAlpha() const
+	{
+		return translationAlpha;
+	}
 	int							GetTime() const
 	{
 		return time;
@@ -152,7 +156,7 @@ private:
 	bool						active;
 	bool						loading;
 	bool						interactive;
-	class idFont*				translateFont;	// HUMANHEAD pdm
+	float						translationAlpha;	// HUMANHEAD: state "translationAlpha", updated every Redraw
 	bool						uniqued;
 
 	idDict						state;
