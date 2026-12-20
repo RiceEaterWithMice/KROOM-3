@@ -83,6 +83,7 @@ const idRegEntry idWindow::RegisterVars[] =
 	{ "matcolor", idRegister::VEC4 },
 	{ "scale", idRegister::VEC2 },
 	{ "translate", idRegister::VEC2 },
+	{ "shear", idRegister::VEC2 },
 	{ "rotate", idRegister::FLOAT },
 	{ "textscale", idRegister::FLOAT },
 	{ "visible", idRegister::BOOL },
@@ -1754,12 +1755,12 @@ void idWindow::SetupTransforms( float x, float y )
 		trans = rot.ToMat3();
 	}
 
-	if( shear.x || shear.y )
+	if( shear.x() || shear.y() )
 	{
 		static idMat3 smat;
 		smat.Identity();
-		smat[0][1] = shear.x;
-		smat[1][0] = shear.y;
+		smat[0][1] = shear.x();
+		smat[1][0] = shear.y();
 		trans *= smat;
 	}
 
@@ -2620,6 +2621,11 @@ intptr_t idWindow::GetWinVarOffset( idWinVar* wv, drawWin_t* owner )
 		//ret = (int)&( ( idWindow * ) 0 )->rotate;
 		ret = ( ptrdiff_t )&rotate - ( ptrdiff_t )this;
 	}
+
+	if( wv == &shear )
+	{
+		ret = ( ptrdiff_t )&shear - ( ptrdiff_t )this;
+	}
 	// RB end
 
 	if( wv == &anchorFactor )	// HUMANHEAD
@@ -2709,6 +2715,10 @@ idWinVar* idWindow::GetWinVarByName( const char* _name, bool fixup, drawWin_t** 
 	if( idStr::Icmp( _name, "rotate" ) == 0 )
 	{
 		retVar = &rotate;
+	}
+	if( idStr::Icmp( _name, "shear" ) == 0 )
+	{
+		retVar = &shear;
 	}
 	if( idStr::Icmp( _name, "noEvents" ) == 0 )
 	{
@@ -2974,19 +2984,6 @@ bool idWindow::ParseInternalVar( const char* _name, idTokenParser* src )
 		textAligny = src->ParseFloat();
 		return true;
 	}
-	if( idStr::Icmp( _name, "shear" ) == 0 )
-	{
-		shear.x = src->ParseFloat();
-		idToken tok;
-		src->ReadToken( &tok );
-		if( tok.Icmp( "," ) )
-		{
-			src->Error( "Expected comma in shear definiation" );
-			return false;
-		}
-		shear.y = src->ParseFloat();
-		return true;
-	}
 	if( idStr::Icmp( _name, "wantenter" ) == 0 )
 	{
 		if( src->ParseBool() )
@@ -3153,19 +3150,6 @@ bool idWindow::ParseInternalVar( const char* _name, idParser* src )
 	if( idStr::Icmp( _name, "textaligny" ) == 0 )
 	{
 		textAligny = src->ParseFloat();
-		return true;
-	}
-	if( idStr::Icmp( _name, "shear" ) == 0 )
-	{
-		shear.x = src->ParseFloat();
-		idToken tok;
-		src->ReadToken( &tok );
-		if( tok.Icmp( "," ) )
-		{
-			src->Error( "Expected comma in shear definiation" );
-			return false;
-		}
-		shear.y = src->ParseFloat();
 		return true;
 	}
 	if( idStr::Icmp( _name, "wantenter" ) == 0 )
@@ -5800,7 +5784,6 @@ void idWindow::WriteToSaveGame( idFile* savefile )
 	savefile->Write( &textAlignx, sizeof( textAlignx ) );
 	savefile->Write( &textAligny, sizeof( textAligny ) );
 	savefile->Write( &textShadow, sizeof( textShadow ) );
-	savefile->Write( &shear, sizeof( shear ) );
 
 	savefile->WriteString( font->GetName() );
 
@@ -5819,6 +5802,7 @@ void idWindow::WriteToSaveGame( idFile* savefile )
 	textScale.WriteToSaveGame( savefile );
 	noEvents.WriteToSaveGame( savefile );
 	rotate.WriteToSaveGame( savefile );
+	shear.WriteToSaveGame( savefile );
 	text.WriteToSaveGame( savefile );
 	backGroundName.WriteToSaveGame( savefile );
 	hideCursor.WriteToSaveGame( savefile );
@@ -5982,7 +5966,6 @@ void idWindow::ReadFromSaveGame( idFile* savefile )
 	savefile->Read( &textAlignx, sizeof( textAlignx ) );
 	savefile->Read( &textAligny, sizeof( textAligny ) );
 	savefile->Read( &textShadow, sizeof( textShadow ) );
-	savefile->Read( &shear, sizeof( shear ) );
 
 //	if ( savefile->GetFileVersion() >= BUILD_NUMBER_8TH_ANNIVERSARY_1 ) {
 	idStr fontName;
@@ -6005,6 +5988,7 @@ void idWindow::ReadFromSaveGame( idFile* savefile )
 	textScale.ReadFromSaveGame( savefile );
 	noEvents.ReadFromSaveGame( savefile );
 	rotate.ReadFromSaveGame( savefile );
+	shear.ReadFromSaveGame( savefile );
 	text.ReadFromSaveGame( savefile );
 	backGroundName.ReadFromSaveGame( savefile );
 	hideCursor.ReadFromSaveGame( savefile );
@@ -6196,6 +6180,10 @@ void idWindow::FixupTransitions()
 				{
 					transitions[i].data = &dw->win->rotate;
 				}
+				else if( transitions[i].offset == ( ptrdiff_t )&shear - ( ptrdiff_t )this )
+				{
+					transitions[i].data = &dw->win->shear;
+				}
 			}
 			else
 			{
@@ -6226,6 +6214,10 @@ void idWindow::FixupTransitions()
 				else if( transitions[i].offset == ( ptrdiff_t )&rotate - ( ptrdiff_t )this )
 				{
 					transitions[i].data = &dw->simp->rotate;
+				}
+				else if( transitions[i].offset == ( ptrdiff_t )&shear - ( ptrdiff_t )this )
+				{
+					transitions[i].data = &dw->simp->shear;
 				}
 			}
 			// RB end

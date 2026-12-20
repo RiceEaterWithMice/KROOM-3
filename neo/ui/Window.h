@@ -466,7 +466,6 @@ protected:
 	float textAligny;
 	idStr	name;
 	idStr	comment;
-	idVec2	shear;
 
 	class idFont* font;
 	signed char	textShadow;
@@ -484,6 +483,7 @@ protected:
 	idWinVec4	borderColor;
 	idWinFloat	textScale;
 	idWinFloat	rotate;
+	idWinVec2	shear;
 	idWinStr	text;
 	idWinBackground	backGroundName;			//
 

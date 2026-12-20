@@ -393,6 +393,11 @@ int idSimpleWindow::GetWinVarOffset( idWinVar* wv, drawWin_t* owner )
 		ret = ( ptrdiff_t )&rotate - ( ptrdiff_t )this;
 	}
 
+	if( wv == &shear )
+	{
+		ret = ( ptrdiff_t )&shear - ( ptrdiff_t )this;
+	}
+
 	if( wv == &anchorFactor )	// HUMANHEAD
 	{
 		ret = ( ptrdiff_t )&anchorFactor - ( ptrdiff_t )this;

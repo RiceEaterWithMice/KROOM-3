@@ -216,7 +216,7 @@ void hhTabWindow::FillDictionaryWithButtonProperties( idDict &dict ) {
 	dict.Set( "hovercolor", va( "%.2f, %.2f, %.2f, %.2f", hc.x, hc.y, hc.z, hc.w ) );
 	dict.Set( "hovermatcolor", va( "%.2f, %.2f, %.2f, %.2f", hm.x, hm.y, hm.z, hm.w ) );
 	dict.Set( "activeColor", va( "%.2f, %.2f, %.2f, %.2f", ac.x, ac.y, ac.z, ac.w ) );
-	dict.Set( "shear", va( "%.2f, %.2f", shear.x, shear.y ) );
+	dict.Set( "shear", va( "%.2f, %.2f", shear.x(), shear.y() ) );
 	dict.Set( "leftMat", va( "\"%s\"", buttonLeftMat.c_str() ) );
 	dict.Set( "middleMat", va( "\"%s\"", buttonMiddleMat.c_str() ) );
 	dict.Set( "activeLeftMat", va( "\"%s\"", buttonActiveLeftMat.c_str() ) );
