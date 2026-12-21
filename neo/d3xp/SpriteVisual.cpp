@@ -899,6 +899,33 @@ void idSpriteVisual::Save( idSaveGame* savefile ) const
 {
 	savefile->WriteBool( enabled );
 	savefile->WriteString( spriteDeclName );
+	savefile->WriteString( defaultSpriteDeclName );
+	savefile->WriteBool( defaultAutoPlay );
+	savefile->WriteString( activeMappedAnimation );
+	savefile->WriteInt( activeMappedChannel );
+	savefile->WriteBool( activeMappedCycle );
+	for( int i = 0; i < ANIM_NumAnimChannels; i++ )
+	{
+		savefile->WriteString( animationChannels[i].stateName );
+		savefile->WriteString( animationChannels[i].animationName );
+		savefile->WriteBool( animationChannels[i].cycle );
+	}
+
+	savefile->WriteInt( animationMappings.Num() );
+	for( int i = 0; i < animationMappings.Num(); i++ )
+	{
+		savefile->WriteString( animationMappings[i].name );
+		savefile->WriteInt( animationMappings[i].channel );
+		savefile->WriteString( animationMappings[i].decl->GetName() );
+	}
+	savefile->WriteInt( stateMappings.Num() );
+	for( int i = 0; i < stateMappings.Num(); i++ )
+	{
+		savefile->WriteString( stateMappings[i].name );
+		savefile->WriteInt( stateMappings[i].channel );
+		savefile->WriteString( stateMappings[i].decl->GetName() );
+	}
+
 	savefile->WriteString( baseModelName );
 	savefile->WriteString( baseCustomShaderName );
 	savefile->WriteVec2( baseSpritePivot );
@@ -924,6 +951,62 @@ void idSpriteVisual::Restore( idRestoreGame* savefile )
 {
 	savefile->ReadBool( enabled );
 	savefile->ReadString( spriteDeclName );
+	savefile->ReadString( defaultSpriteDeclName );
+	savefile->ReadBool( defaultAutoPlay );
+	savefile->ReadString( activeMappedAnimation );
+	savefile->ReadInt( activeMappedChannel );
+	savefile->ReadBool( activeMappedCycle );
+	for( int i = 0; i < ANIM_NumAnimChannels; i++ )
+	{
+		savefile->ReadString( animationChannels[i].stateName );
+		savefile->ReadString( animationChannels[i].animationName );
+		savefile->ReadBool( animationChannels[i].cycle );
+	}
+
+	animationMappings.Clear();
+	int mappingCount = 0;
+	savefile->ReadInt( mappingCount );
+	mappingCount = idMath::ClampInt( 0, 256, mappingCount );
+	for( int i = 0; i < mappingCount; i++ )
+	{
+		idStr mappingName;
+		idStr declName;
+		int channel;
+		savefile->ReadString( mappingName );
+		savefile->ReadInt( channel );
+		savefile->ReadString( declName );
+		const idDecl* decl = declManager->FindType( DECL_SPRITE, declName, false );
+		if( decl != NULL && decl->GetState() == DS_PARSED )
+		{
+			spriteAnimationMapping_t mapping;
+			mapping.name = mappingName;
+			mapping.channel = channel;
+			mapping.decl = static_cast<const idDeclSprite*>( decl );
+			animationMappings.Append( mapping );
+		}
+	}
+	stateMappings.Clear();
+	savefile->ReadInt( mappingCount );
+	mappingCount = idMath::ClampInt( 0, 256, mappingCount );
+	for( int i = 0; i < mappingCount; i++ )
+	{
+		idStr mappingName;
+		idStr declName;
+		int channel;
+		savefile->ReadString( mappingName );
+		savefile->ReadInt( channel );
+		savefile->ReadString( declName );
+		const idDecl* decl = declManager->FindType( DECL_SPRITE, declName, false );
+		if( decl != NULL && decl->GetState() == DS_PARSED )
+		{
+			spriteAnimationMapping_t mapping;
+			mapping.name = mappingName;
+			mapping.channel = channel;
+			mapping.decl = static_cast<const idDeclSprite*>( decl );
+			stateMappings.Append( mapping );
+		}
+	}
+
 	savefile->ReadString( baseModelName );
 	savefile->ReadString( baseCustomShaderName );
 	savefile->ReadVec2( baseSpritePivot );
@@ -953,6 +1036,15 @@ void idSpriteVisual::Restore( idRestoreGame* savefile )
 	savefile->ReadBool( paused );
 
 	spriteDecl = NULL;
+	defaultSpriteDecl = NULL;
+	if( defaultSpriteDeclName.Length() > 0 )
+	{
+		const idDecl* decl = declManager->FindType( DECL_SPRITE, defaultSpriteDeclName, false );
+		if( decl != NULL && decl->GetState() == DS_PARSED )
+		{
+			defaultSpriteDecl = static_cast<const idDeclSprite*>( decl );
+		}
+	}
 	if( enabled && spriteDeclName.Length() > 0 )
 	{
 		const idDecl* decl = declManager->FindType( DECL_SPRITE, spriteDeclName, false );
@@ -984,6 +1076,8 @@ void idSpriteVisual::WriteToSnapshot( idBitMsg& msg ) const
 	}
 
 	msg.WriteLong( gameLocal.ServerRemapDecl( -1, DECL_SPRITE, spriteDecl->Index() ) );
+	msg.WriteLong( defaultSpriteDecl != NULL ?
+		gameLocal.ServerRemapDecl( -1, DECL_SPRITE, defaultSpriteDecl->Index() ) : -1 );
 	msg.WriteLong( currentFrame );
 	msg.WriteLong( frameOffset );
 	msg.WriteLong( animationStartTime );
@@ -1007,6 +1101,7 @@ void idSpriteVisual::ReadFromSnapshot( const idBitMsg& msg )
 	}
 
 	const int declIndex = gameLocal.ClientRemapDecl( DECL_SPRITE, msg.ReadLong() );
+	const int defaultDeclIndex = gameLocal.ClientRemapDecl( DECL_SPRITE, msg.ReadLong() );
 	const int snapshotFrame = msg.ReadLong();
 	const int snapshotFrameOffset = msg.ReadLong();
 	const int snapshotAnimationStartTime = msg.ReadLong();
@@ -1033,6 +1128,11 @@ void idSpriteVisual::ReadFromSnapshot( const idBitMsg& msg )
 	}
 
 	const idDecl* snapshotDecl = NULL;
+	const idDecl* snapshotDefaultDecl = NULL;
+	if( defaultDeclIndex >= 0 && defaultDeclIndex < declManager->GetNumDecls( DECL_SPRITE ) )
+	{
+		snapshotDefaultDecl = declManager->DeclByIndex( DECL_SPRITE, defaultDeclIndex );
+	}
 	if( declIndex >= 0 && declIndex < declManager->GetNumDecls( DECL_SPRITE ) )
 	{
 		snapshotDecl = declManager->DeclByIndex( DECL_SPRITE, declIndex );
@@ -1044,13 +1144,13 @@ void idSpriteVisual::ReadFromSnapshot( const idBitMsg& msg )
 		return;
 	}
 
+	defaultSpriteDecl = snapshotDefaultDecl != NULL && snapshotDefaultDecl->GetState() == DS_PARSED ?
+		static_cast<const idDeclSprite*>( snapshotDefaultDecl ) : NULL;
+	defaultSpriteDeclName = defaultSpriteDecl != NULL ? defaultSpriteDecl->GetName() : "";
+
 	if( !enabled || spriteDecl != snapshotDecl )
 	{
-		if( !SetSprite( static_cast<const idDeclSprite*>( snapshotDecl ) ) )
-		{
-			ClearSprite( true );
-			return;
-		}
+		ActivateSprite( static_cast<const idDeclSprite*>( snapshotDecl ) );
 	}
 
 	const int frameCount = GetPlaybackFrameCount();
