@@ -88,6 +88,8 @@ public:
 
 	void			Save( idSaveGame* savefile ) const;
 	void			Restore( idRestoreGame* savefile );
+	void			WriteToSnapshot( idBitMsg& msg ) const;
+	void			ReadFromSnapshot( const idBitMsg& msg );
 
 private:
 	int			GetPlaybackFrameCount() const;
