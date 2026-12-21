@@ -1906,6 +1906,9 @@ void idPlayer::Init()
 		SetModel( value );
 	}
 
+	// Init is also used on respawn, so reapply the optional visual after the player model.
+	GetSpriteVisual().ConfigureFromSpawnArgs( spawnArgs, "sprite" );
+
 	if( hud )
 	{
 		hud->SetCursorState( this, CURSOR_TALK, 0 );
