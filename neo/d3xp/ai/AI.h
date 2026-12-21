@@ -279,7 +279,7 @@ public:
 	void					Save( idSaveGame* savefile ) const;
 	void					Restore( idRestoreGame* savefile );
 
-	void					Spawn();
+	virtual void			Spawn();
 	void					HeardSound( idEntity* ent, const char* action );
 	idActor*					GetEnemy() const;
 	void					TalkTo( idActor* actor );
