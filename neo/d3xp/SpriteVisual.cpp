@@ -220,7 +220,8 @@ void idSpriteVisual::StopMappedAnimation( int channel )
 
 bool idSpriteVisual::SetAnimationMapping( const char* animationName, const char* spriteDeclName, int channel )
 {
-	if( animationName == NULL || animationName[0] == '\0' || channel < -1 || channel >= ANIM_NumAnimChannels )
+	if( animationName == NULL || animationName[0] == '\0' || defaultSpriteDecl == NULL ||
+		channel < -1 || channel >= ANIM_NumAnimChannels )
 	{
 		return false;
 	}
@@ -398,15 +399,17 @@ bool idSpriteVisual::ConfigureFromSpawnArgs( const idDict& args, const char* dec
 	LoadAnimationMappings( args, declKey );
 	defaultAutoPlay = args.GetBool( va( "%s_startOnSpawn", declKey ), "1" );
 
-	if( defaultSpriteDecl == NULL && animationMappings.Num() == 0 && stateMappings.Num() == 0 )
+	if( defaultSpriteDecl == NULL )
 	{
+		if( animationMappings.Num() > 0 || stateMappings.Num() > 0 )
+		{
+			gameLocal.Warning( "Entity '%s' defines sprite animation mappings but has no '%s' default sprite declaration",
+				owner != NULL ? owner->name.c_str() : "<no owner>", declKey );
+		}
 		return false;
 	}
 
-	if( defaultSpriteDecl != NULL )
-	{
-		ActivateSprite( defaultSpriteDecl );
-	}
+	ActivateSprite( defaultSpriteDecl );
 
 	idStr key = va( "%s_width", declKey );
 	spriteWidth = args.GetFloat( key, "0" );
