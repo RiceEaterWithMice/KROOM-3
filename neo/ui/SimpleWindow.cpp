@@ -34,10 +34,12 @@ If you have questions concerning this license or the applicable additional terms
 #include "Window.h"
 #include "UserInterfaceLocal.h"
 #include "SimpleWindow.h"
+#include "DemoState.h"
 
 
 idSimpleWindow::idSimpleWindow( idWindow* win )
 {
+	demoState = NULL;
 	gui = win->GetGui();
 	drawRect = win->drawRect;
 	clientRect = win->clientRect;
@@ -147,7 +149,98 @@ idSimpleWindow::idSimpleWindow( idWindow* win )
 
 idSimpleWindow::~idSimpleWindow()
 {
+	delete demoState;
+}
 
+/*
+================
+idSimpleWindow::StartWritingDemo
+
+HUMANHEAD: retail, forget the last recorded state so the next write is a full one
+================
+*/
+void idSimpleWindow::StartWritingDemo( idDemoFile* demo )
+{
+	delete demoState;
+	demoState = NULL;
+}
+
+/*
+================
+idSimpleWindow::WriteToDemoFile
+
+HUMANHEAD: retail, same bitmask delta scheme as idWindow::WriteToDemoFile, without children
+================
+*/
+void idSimpleWindow::WriteToDemoFile( idDemoFile* f )
+{
+	visible.Update();
+	backGroundName.Update();
+	text.Update();
+	rect.Update();
+	backColor.Update();
+	matColor.Update();
+	foreColor.Update();
+	borderColor.Update();
+	textScale.Update();
+	rotate.Update();
+	shear.Update();
+
+	hhDemoState cur;
+	cur.InitFromSimple( this );
+
+	bool unchanged = false;
+	if( demoState == NULL )
+	{
+		demoState = new hhDemoState;
+	}
+	else
+	{
+		unchanged = ( *demoState == cur );
+	}
+	*demoState = cur;
+
+	int mask;
+	if( unchanged )
+	{
+		f->Log( "no change\n" );
+		mask = HHDEMO_UNCHANGED;
+	}
+	else
+	{
+		mask = cur.BuildMask();
+	}
+
+	f->SetLog( true, "bitmask" );
+	f->WriteInt( mask );
+	if( !( mask & HHDEMO_UNCHANGED ) )
+	{
+		cur.WriteFields( f, mask );
+	}
+}
+
+/*
+================
+idSimpleWindow::ReadFromDemoFile
+
+HUMANHEAD: retail
+================
+*/
+void idSimpleWindow::ReadFromDemoFile( idDemoFile* f, bool rebuild )
+{
+	f->Log( "simple window\n" );
+
+	int mask = 0;
+	f->SetLog( true, "bitmask" );
+	f->ReadInt( mask );
+	if( mask & HHDEMO_UNCHANGED )
+	{
+		return;
+	}
+
+	hhDemoState state;
+	state.ReadFields( f, mask );
+	state.ApplyToSimple( this );
 }
 
 void idSimpleWindow::StateChanged( bool redraw )

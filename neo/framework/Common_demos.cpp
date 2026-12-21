@@ -126,6 +126,7 @@ void idCommonLocal::StartRecordingRenderDemo( const char* demoName )
 	// if we are in a map already, dump the current state
 	soundWorld->StartWritingDemo( writeDemo );
 	renderWorld->StartWritingDemo( writeDemo );
+	uiManager->StartWritingDemo( writeDemo );	// HUMANHEAD: retail
 }
 
 /*
@@ -261,6 +262,9 @@ void idCommonLocal::StartPlayingRenderDemo( idStr demoName )
 		StartMenu();
 		return;
 	}
+
+	// HUMANHEAD: the guis of a previous demo are dropped (call site inferred, retail only shows the manager side)
+	uiManager->StartReadingDemo( readDemo );
 
 	int opcode = -1, demoVersion = -1;
 	readDemo->ReadInt( opcode );

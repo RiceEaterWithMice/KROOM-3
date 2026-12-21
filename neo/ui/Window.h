@@ -179,6 +179,7 @@ struct idTransitionData
 
 
 class idUserInterfaceLocal;
+class hhDemoState;
 class idWindow
 {
 public:
@@ -326,6 +327,8 @@ public:
 	virtual void StateChanged( bool redraw );
 	virtual void ReadFromDemoFile( class idDemoFile* f, bool rebuild = true );
 	virtual void WriteToDemoFile( class idDemoFile* f );
+	// HUMANHEAD: retail, drops the recorded demo state of this window and its children
+	void StartWritingDemo( class idDemoFile* demo );
 
 	// SaveGame support
 	void			WriteSaveGameString( const char* string, idFile* savefile );
@@ -409,6 +412,7 @@ protected:
 	virtual void	SetDefaults();
 
 	friend class idSimpleWindow;
+	friend class hhDemoState;
 	friend class idUserInterfaceLocal;
 	bool IsSimple();
 	void UpdateWinVars();
@@ -496,6 +500,7 @@ protected:
 	idWindow* parent;				// parent window
 	idList<idWindow*, TAG_OLD_UI> children;		// child windows
 	idList<drawWin_t, TAG_OLD_UI> drawWindows;
+	hhDemoState* demoState;				// HUMANHEAD: last state written to a render demo
 
 	idWindow* focusedChild;			// if a child window has the focus
 	idWindow* captureChild;			// if a child window has mouse capture

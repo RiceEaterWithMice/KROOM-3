@@ -281,9 +281,12 @@ void idRenderEntityCommitted::ReadFromDemoFile( class idDemoFile* f )
 	{
 		f->ReadFloat( ent.shaderParms[ i ] );
 	}
+	bool hasGui[ MAX_RENDERENTITY_GUI ];
 	for( i = 0; i < MAX_RENDERENTITY_GUI; i++ )
 	{
-		f->ReadInt( ( int& )ent.gui[ i ] );
+		int guiFlag = 0;
+		f->ReadInt( guiFlag );
+		hasGui[ i ] = ( guiFlag != 0 );
 		ent.gui[ i ] = NULL;
 	}
 	f->ReadInt( i ); //( int& )ent.remoteRenderView
@@ -341,6 +344,22 @@ void idRenderEntityCommitted::ReadFromDemoFile( class idDemoFile* f )
 	f->ReadInt( ent.timeGroup );
 	f->ReadInt( ent.xrayIndex );
 
+	// HUMANHEAD: retail, a gui is recorded by name and shared between the frames of a demo
+	for( i = 0; i < MAX_RENDERENTITY_GUI; i++ )
+	{
+		if( hasGui[ i ] )
+		{
+			const char* guiName = f->ReadHashString();
+			ent.gui[ i ] = uiManager->FindDemoGui( guiName );
+			if( ent.gui[ i ] == NULL )
+			{
+				ent.gui[ i ] = uiManager->Alloc();
+			}
+			ent.gui[ i ]->SetDemoGuiSource( guiName );
+			ent.gui[ i ]->ReadFromDemoFile( f );
+		}
+	}
+
 	/*
 	f->ReadInt( i );
 	if( i ) {
@@ -350,16 +369,6 @@ void idRenderEntityCommitted::ReadFromDemoFile( class idDemoFile* f )
 	*/
 
 	world->UpdateEntityDef( index, &ent );
-	for( i = 0; i < MAX_RENDERENTITY_GUI; i++ )
-	{
-		if( parms.gui[ i ] )
-		{
-			parms.gui[ i ] = uiManager->Alloc();
-#ifdef WRITE_GUIS
-			parms.gui[ i ]->ReadFromDemoFile( f->Read );
-#endif
-		}
-	}
 	if( r_showDemo.GetBool() )
 	{
 		common->Printf( "DC_UPDATE_ENTITYDEF: %i = %s\n", index, parms.hModel ? parms.hModel->Name() : "NULL" );
@@ -386,7 +395,7 @@ void idRenderEntityCommitted::WriteToDemoFile( class idDemoFile* f ) const
 	}
 	for( int i = 0; i < MAX_RENDERENTITY_GUI; i++ )
 	{
-		f->WriteInt( ( int& )parms.gui[ i ] );
+		f->WriteInt( parms.gui[ i ] ? 1 : 0 );
 	}
 	f->WriteInt( ( int& )parms.remoteRenderView );
 	f->WriteInt( parms.numJoints );
@@ -426,20 +435,15 @@ void idRenderEntityCommitted::WriteToDemoFile( class idDemoFile* f ) const
 	f->WriteInt( parms.timeGroup );
 	f->WriteInt( parms.xrayIndex );
 
-#ifdef WRITE_GUIS
-	for( i = 0; i < MAX_RENDERENTITY_GUI; i++ )
+	// HUMANHEAD: retail records the guis, by name, then their window states
+	for( int i = 0; i < MAX_RENDERENTITY_GUI; i++ )
 	{
 		if( parms.gui[ i ] )
 		{
-			f->WriteInt( 1 );
+			f->WriteHashString( parms.gui[ i ]->Name() );
 			parms.gui[ i ]->WriteToDemoFile( f );
 		}
-		else
-		{
-			f->WriteInt( 0 );
-		}
 	}
-#endif
 
 	if( r_showDemo.GetBool() )
 	{

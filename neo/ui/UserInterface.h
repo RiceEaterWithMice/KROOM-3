@@ -104,6 +104,8 @@ public:
 	// Triggers the gui and runs the onTrigger scripts.
 	virtual void				Trigger( int time ) = 0;
 
+	// HUMANHEAD: retail, the name a render demo knows this gui by
+	virtual void				SetDemoGuiSource( const char* sourceName ) = 0;
 	virtual	void				ReadFromDemoFile( class idDemoFile* f ) = 0;
 	virtual	void				WriteToDemoFile( class idDemoFile* f ) = 0;
 
@@ -176,6 +178,8 @@ public:
 	virtual void				GetMouseState( int* x, int* y, int* button, bool* down ) = 0;
 	virtual void				SetDebuggerInteractive( bool interactive ) = 0;
 	virtual bool				DebuggerInteractive() = 0;
+	virtual void				StartWritingDemo( idDemoFile* demo ) = 0;
+	virtual void				StartReadingDemo( idDemoFile* demo ) = 0;
 };
 
 extern idUserInterfaceManager* 	uiManager;

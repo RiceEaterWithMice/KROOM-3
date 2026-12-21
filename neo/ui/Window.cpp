@@ -33,6 +33,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "DeviceContext.h"
 #include "Window.h"
 #include "UserInterfaceLocal.h"
+#include "DemoState.h"
 #include "EditWindow.h"
 #include "ChoiceWindow.h"
 #include "SliderWindow.h"
@@ -314,6 +315,7 @@ idWindow::idWindow
 */
 idWindow::idWindow( idUserInterfaceLocal* ui )
 {
+	demoState = NULL;
 	gui = ui;
 	CommonInit();
 }
@@ -357,6 +359,7 @@ idWindow::~idWindow
 idWindow::~idWindow()
 {
 	CleanUp();
+	delete demoState;
 }
 
 /*
@@ -5410,277 +5413,206 @@ void idWindow::EvaluateRegisters( float* registers )
 
 /*
 ================
+idWindow::StartWritingDemo
+
+HUMANHEAD: retail, forget the recorded demo state of this window and all of its children so the
+next write is a full one
+================
+*/
+void idWindow::StartWritingDemo( idDemoFile* demo )
+{
+	delete demoState;
+	demoState = NULL;
+
+	int c = drawWindows.Num();
+	for( int i = 0; i < c; i++ )
+	{
+		if( drawWindows[i].win )
+		{
+			drawWindows[i].win->StartWritingDemo( demo );
+		}
+		else if( drawWindows[i].simp )
+		{
+			drawWindows[i].simp->StartWritingDemo( demo );
+		}
+	}
+}
+
+/*
+================
 idWindow::ReadFromDemoFile
+
+HUMANHEAD: retail format. Doom 3's WRITE_GUIS recording is replaced by a per window bitmask delta,
+see hhDemoState. Windows that did not change since the last frame only write the "unchanged"
+bit and their children.
+
+Retail runs CommonInit() before every changed read and writes the winvars through the gui
+dictionary; here CommonInit() only runs for a window that is rebuilt, the demo fields are then
+assigned through the winvar operators (which write the dictionary the same way). The two differ only
+in state that is not part of a demo.
 ================
 */
 void idWindow::ReadFromDemoFile( class idDemoFile* f, bool rebuild )
 {
-
-	// should never hit unless we re-enable WRITE_GUIS
-#ifndef WRITE_GUIS
-	assert( false );
-#else
+	f->Log( "window\n" );
 
 	if( rebuild )
 	{
 		CommonInit();
 	}
 
-	f->SetLog( true, "window1" );
-	backGroundName = f->ReadHashString();
-	f->SetLog( true, backGroundName );
-	if( backGroundName[0] )
+	int mask = 0;
+	f->SetLog( true, "bitmask" );
+	f->ReadInt( mask );
+
+	if( !( mask & HHDEMO_UNCHANGED ) )
 	{
-		background = declManager->FindMaterial( backGroundName );
+		hhDemoState state;
+		state.ReadFields( f, mask );
+		state.ApplyToWin( this );
 	}
 	else
 	{
-		background = NULL;
+		f->Log( "no change\n" );
 	}
-	f->ReadUnsignedChar( cursor );
-	f->ReadUnsignedInt( flags );
-	f->ReadInt( timeLine );
-	f->ReadInt( lastTimeRun );
-	idRectangle rct = rect;
-	f->ReadFloat( rct.x );
-	f->ReadFloat( rct.y );
-	f->ReadFloat( rct.w );
-	f->ReadFloat( rct.h );
-	f->ReadFloat( drawRect.x );
-	f->ReadFloat( drawRect.y );
-	f->ReadFloat( drawRect.w );
-	f->ReadFloat( drawRect.h );
-	f->ReadFloat( clientRect.x );
-	f->ReadFloat( clientRect.y );
-	f->ReadFloat( clientRect.w );
-	f->ReadFloat( clientRect.h );
-	f->ReadFloat( textRect.x );
-	f->ReadFloat( textRect.y );
-	f->ReadFloat( textRect.w );
-	f->ReadFloat( textRect.h );
-	f->ReadFloat( xOffset );
-	f->ReadFloat( yOffset );
-	int i, c;
 
-	idStr work;
-	if( rebuild )
+	int c = 0;
+	f->SetLog( true, "numdrawwindows" );
+	f->ReadInt( c );
+
+	for( int i = 0; i < c; i++ )
 	{
-		f->SetLog( true, ( work + "-scripts" ) );
-		for( i = 0; i < SCRIPT_COUNT; i++ )
-		{
-			bool b;
-			f->ReadBool( b );
-			if( b )
-			{
-				delete scripts[i];
-				scripts[i] = new( TAG_OLD_UI ) idGuiScriptList;
-				scripts[i]->ReadFromDemoFile( f );
-			}
-		}
+		idStr work = va( "drawwindow %d/%d", i, c );
+		f->SetLog( true, work.c_str() );
 
-		f->SetLog( true, ( work + "-timelines" ) );
-		f->ReadInt( c );
-		for( i = 0; i < c; i++ )
+		// the retail file holds the two drawWin_t pointers, only whether they are set matters
+		int hasWin = 0, hasSimp = 0;
+		f->ReadInt( hasWin );
+		f->ReadInt( hasSimp );
+
+		if( hasWin )
 		{
-			idTimeLineEvent* tl = new( TAG_OLD_UI ) idTimeLineEvent;
-			f->ReadInt( tl->time );
-			f->ReadBool( tl->pending );
-			tl->event->ReadFromDemoFile( f );
 			if( rebuild )
 			{
-				timeLineEvents.Append( tl );
+				idWindow* win = new( TAG_OLD_UI ) idWindow( gui );
+				win->ReadFromDemoFile( f, true );
+				AddChild( win );
+				win->SetParent( this );
+				drawWin_t dwt;
+				dwt.win = win;
+				dwt.simp = NULL;
+				drawWindows.Append( dwt );
 			}
 			else
 			{
-				assert( i < timeLineEvents.Num() );
-				timeLineEvents[i]->time = tl->time;
-				timeLineEvents[i]->pending = tl->pending;
+				if( i >= drawWindows.Num() || drawWindows[i].win == NULL )
+				{
+					common->Error( "idWindow::ReadFromDemoFile: draw window %d does not match the recorded gui", i );
+				}
+				drawWindows[i].win->ReadFromDemoFile( f, false );
 			}
-		}
-	}
-
-	f->SetLog( true, ( work + "-transitions" ) );
-	f->ReadInt( c );
-	for( i = 0; i < c; i++ )
-	{
-		idTransitionData td;
-		td.data = NULL;
-		f->ReadInt( td.offset );
-
-		float startTime, accelTime, linearTime, decelTime;
-		idVec4 startValue, endValue;
-		f->ReadFloat( startTime );
-		f->ReadFloat( accelTime );
-		f->ReadFloat( linearTime );
-		f->ReadFloat( decelTime );
-		f->ReadVec4( startValue );
-		f->ReadVec4( endValue );
-		td.interp.Init( startTime, accelTime, decelTime, accelTime + linearTime + decelTime, startValue, endValue );
-
-		// read this for correct data padding with the win32 savegames
-		// the extrapolate is correctly initialized through the above Init call
-		int extrapolationType;
-		float duration;
-		idVec4 baseSpeed, speed;
-		float currentTime;
-		idVec4 currentValue;
-		f->ReadInt( extrapolationType );
-		f->ReadFloat( startTime );
-		f->ReadFloat( duration );
-		f->ReadVec4( startValue );
-		f->ReadVec4( baseSpeed );
-		f->ReadVec4( speed );
-		f->ReadFloat( currentTime );
-		f->ReadVec4( currentValue );
-
-		transitions.Append( td );
-	}
-
-	f->SetLog( true, ( work + "-regstuff" ) );
-	if( rebuild )
-	{
-		f->ReadInt( c );
-		for( i = 0; i < c; i++ )
-		{
-			wexpOp_t w;
-			f->ReadInt( ( int& )w.opType );
-			f->ReadInt( w.a );
-			f->ReadInt( w.b );
-			f->ReadInt( w.c );
-			f->ReadInt( w.d );
-			ops.Append( w );
-		}
-
-		f->ReadInt( c );
-		for( i = 0; i < c; i++ )
-		{
-			float ff;
-			f->ReadFloat( ff );
-			expressionRegisters.Append( ff );
-		}
-
-		regList.ReadFromDemoFile( f );
-
-	}
-	f->SetLog( true, ( work + "-children" ) );
-	f->ReadInt( c );
-	for( i = 0; i < c; i++ )
-	{
-		if( rebuild )
-		{
-			idWindow* win = new( TAG_OLD_UI ) idWindow( dc, gui );
-			win->ReadFromDemoFile( f );
-			AddChild( win );
 		}
 		else
 		{
-			for( int j = 0; j < c; j++ )
+			if( rebuild )
 			{
-				if( children[j]->childID == i )
+				idWindow tmp( gui );
+				idSimpleWindow* simp = new( TAG_OLD_UI ) idSimpleWindow( &tmp );
+				simp->ReadFromDemoFile( f, true );
+				drawWin_t dwt;
+				dwt.win = NULL;
+				dwt.simp = simp;
+				drawWindows.Append( dwt );
+			}
+			else
+			{
+				if( i >= drawWindows.Num() || drawWindows[i].simp == NULL )
 				{
-					children[j]->ReadFromDemoFile( f, rebuild );
-					break;
+					common->Error( "idWindow::ReadFromDemoFile: draw window %d does not match the recorded gui", i );
 				}
-				else
-				{
-					continue;
-				}
+				drawWindows[i].simp->ReadFromDemoFile( f, false );
 			}
 		}
 	}
-#endif /* WRITE_GUIS */
+
+	f->Log( "window done\n" );
 }
 
 /*
 ================
 idWindow::WriteToDemoFile
+
+HUMANHEAD: retail format, see ReadFromDemoFile
 ================
 */
 void idWindow::WriteToDemoFile( class idDemoFile* f )
 {
-	// should never hit unless we re-enable WRITE_GUIS
-#ifndef WRITE_GUIS
-	assert( false );
-#else
+	visible.Update();
+	backGroundName.Update();
+	text.Update();
+	rect.Update();
+	backColor.Update();
+	matColor.Update();
+	foreColor.Update();
+	borderColor.Update();
+	textScale.Update();
+	rotate.Update();
+	shear.Update();
 
-	f->SetLog( true, "window" );
-	f->WriteHashString( backGroundName );
-	f->SetLog( true, backGroundName );
-	f->WriteUnsignedChar( cursor );
-	f->WriteUnsignedInt( flags );
-	f->WriteInt( timeLine );
-	f->WriteInt( lastTimeRun );
-	idRectangle rct = rect;
-	f->WriteFloat( rct.x );
-	f->WriteFloat( rct.y );
-	f->WriteFloat( rct.w );
-	f->WriteFloat( rct.h );
-	f->WriteFloat( drawRect.x );
-	f->WriteFloat( drawRect.y );
-	f->WriteFloat( drawRect.w );
-	f->WriteFloat( drawRect.h );
-	f->WriteFloat( clientRect.x );
-	f->WriteFloat( clientRect.y );
-	f->WriteFloat( clientRect.w );
-	f->WriteFloat( clientRect.h );
-	f->WriteFloat( textRect.x );
-	f->WriteFloat( textRect.y );
-	f->WriteFloat( textRect.w );
-	f->WriteFloat( textRect.h );
-	f->WriteFloat( xOffset );
-	f->WriteFloat( yOffset );
-	idStr work;
-	f->SetLog( true, work );
+	hhDemoState cur;
+	cur.InitFromWin( this );
 
-	int i, c;
-
-	f->SetLog( true, ( work + "-transitions" ) );
-	c = transitions.Num();
-	f->WriteInt( c );
-	for( i = 0; i < c; i++ )
+	bool unchanged = false;
+	if( demoState == NULL )
 	{
-		f->WriteInt( 0 );
-		f->WriteInt( transitions[i].offset );
+		demoState = new hhDemoState;
+	}
+	else
+	{
+		unchanged = ( *demoState == cur );
+	}
+	*demoState = cur;
 
-		f->WriteFloat( transitions[i].interp.GetStartTime() );
-		f->WriteFloat( transitions[i].interp.GetAccelTime() );
-		f->WriteFloat( transitions[i].interp.GetLinearTime() );
-		f->WriteFloat( transitions[i].interp.GetDecelTime() );
-		f->WriteVec4( transitions[i].interp.GetStartValue() );
-		f->WriteVec4( transitions[i].interp.GetEndValue() );
-
-		// write to keep win32 render demo format compatiblity - we don't actually read them back anymore
-		f->WriteInt( transitions[i].interp.GetExtrapolate()->GetExtrapolationType() );
-		f->WriteFloat( transitions[i].interp.GetExtrapolate()->GetStartTime() );
-		f->WriteFloat( transitions[i].interp.GetExtrapolate()->GetDuration() );
-		f->WriteVec4( transitions[i].interp.GetExtrapolate()->GetStartValue() );
-		f->WriteVec4( transitions[i].interp.GetExtrapolate()->GetBaseSpeed() );
-		f->WriteVec4( transitions[i].interp.GetExtrapolate()->GetSpeed() );
-		f->WriteFloat( transitions[i].interp.GetExtrapolate()->GetCurrentTime() );
-		f->WriteVec4( transitions[i].interp.GetExtrapolate()->GetCurrentValue() );
+	int mask;
+	if( unchanged )
+	{
+		f->Log( "no change\n" );
+		mask = HHDEMO_UNCHANGED;
+	}
+	else
+	{
+		mask = cur.BuildMask();
 	}
 
-	f->SetLog( true, ( work + "-regstuff" ) );
-
-	f->SetLog( true, ( work + "-children" ) );
-	c = children.Num();
-	f->WriteInt( c );
-	for( i = 0; i < c; i++ )
+	f->SetLog( true, "bitmask" );
+	f->WriteInt( mask );
+	if( !( mask & HHDEMO_UNCHANGED ) )
 	{
-		for( int j = 0; j < c; j++ )
+		cur.WriteFields( f, mask );
+	}
+
+	int c = drawWindows.Num();
+	f->SetLog( true, "numDrawWindows" );
+	f->WriteInt( c );
+
+	for( int i = 0; i < c; i++ )
+	{
+		idStr work = va( "drawwindow %d/%d", i, c );
+		f->SetLog( true, work.c_str() );
+
+		// retail writes the raw drawWin_t, a pointer is not portable so only whether it is set is kept
+		f->WriteInt( drawWindows[i].win ? 1 : 0 );
+		f->WriteInt( drawWindows[i].simp ? 1 : 0 );
+
+		if( drawWindows[i].win )
 		{
-			if( children[j]->childID == i )
-			{
-				children[j]->WriteToDemoFile( f );
-				break;
-			}
-			else
-			{
-				continue;
-			}
+			drawWindows[i].win->WriteToDemoFile( f );
+		}
+		else if( drawWindows[i].simp )
+		{
+			drawWindows[i].simp->WriteToDemoFile( f );
 		}
 	}
-#endif /* WRITE_GUIS */
 }
 
 /*

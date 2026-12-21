@@ -32,6 +32,8 @@ If you have questions concerning this license or the applicable additional terms
 class idUserInterfaceLocal;
 class idDeviceContext;
 class idSimpleWindow;
+class hhDemoState;
+class idDemoFile;
 
 typedef struct
 {
@@ -42,6 +44,7 @@ typedef struct
 class idSimpleWindow
 {
 	friend class idWindow;
+	friend class hhDemoState;
 public:
 	idSimpleWindow( idWindow* win );
 	virtual			~idSimpleWindow();
@@ -61,6 +64,11 @@ public:
 
 	virtual void	WriteToSaveGame( idFile* savefile );
 	virtual void	ReadFromSaveGame( idFile* savefile );
+
+	// HUMANHEAD: retail render demo recording, see DemoState.h
+	void			WriteToDemoFile( idDemoFile* f );
+	void			ReadFromDemoFile( idDemoFile* f, bool rebuild );
+	void			StartWritingDemo( idDemoFile* demo );
 
 	// HUMANHEAD: alien translation
 	void			SetFontForAllChildren( const char* name );
@@ -103,6 +111,7 @@ protected:
 	const idMaterial* background;
 
 	idWindow* 		mParent;
+	hhDemoState* 	demoState;
 
 	idWinBool	hideCursor;
 	idWinInt	anchor;			// HUMANHEAD: widescreen anchors

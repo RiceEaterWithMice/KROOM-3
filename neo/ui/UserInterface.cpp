@@ -313,7 +313,7 @@ idUserInterface* idUserInterfaceManagerLocal::FindDemoGui( const char* qpath )
 	int c = demoGuis.Num();
 	for( int i = 0; i < c; i++ )
 	{
-		if( !idStr::Icmp( demoGuis[i]->GetSourceFile(), qpath ) )
+		if( !idStr::Icmp( demoGuis[i]->demoSource.c_str(), qpath ) )
 		{
 			return demoGuis[i];
 		}
@@ -627,22 +627,56 @@ the game's script debugger only gets its buttons through here and sees them rele
 */
 void idUserInterfaceManagerLocal::GetMouseState( int* x, int* y, int* button, bool* down )
 {
+	// HUMANHEAD: retail, the fullscreen mouse state of the user command generator
+	int mx = 0, my = 0, mb = 0;
+	bool md = false;
+	usercmdGen->MouseState( &mx, &my, &mb, &md );
 	if( x != NULL )
 	{
-		*x = 0;
+		*x = mx;
 	}
 	if( y != NULL )
 	{
-		*y = 0;
+		*y = my;
 	}
 	if( button != NULL )
 	{
-		*button = 0;
+		*button = mb;
 	}
 	if( down != NULL )
 	{
-		*down = false;
+		*down = md;
 	}
+}
+
+/*
+==============
+idUserInterfaceManagerLocal::StartWritingDemo
+
+HUMANHEAD: retail, every gui forgets what it last wrote so the demo starts with full states
+==============
+*/
+void idUserInterfaceManagerLocal::StartWritingDemo( idDemoFile* demo )
+{
+	for( int i = 0; i < guis.Num(); i++ )
+	{
+		if( guis[i]->desktop )
+		{
+			guis[i]->desktop->StartWritingDemo( demo );
+		}
+	}
+}
+
+/*
+==============
+idUserInterfaceManagerLocal::StartReadingDemo
+
+HUMANHEAD: retail, the guis of a previous demo are dropped
+==============
+*/
+void idUserInterfaceManagerLocal::StartReadingDemo( idDemoFile* demo )
+{
+	demoGuis.DeleteContents( true );
 }
 
 void idUserInterfaceLocal::DrawCursor()
@@ -753,27 +787,52 @@ void idUserInterfaceLocal::Trigger( int _time )
 	}
 }
 
+/*
+================
+idUserInterfaceLocal::SetDemoGuiSource
+
+HUMANHEAD: retail, the name the render demo knows this gui by, see FindDemoGui
+================
+*/
+void idUserInterfaceLocal::SetDemoGuiSource( const char* sourceName )
+{
+	demoSource = sourceName;
+}
+
+/*
+================
+idUserInterfaceLocal::ReadFromDemoFile
+
+HUMANHEAD: retail format, the gui state dictionary is no longer recorded, the gui is found or
+created by name (see idRenderEntityCommitted::ReadFromDemoFile) and only the desktop windows, the
+cursor and the active flag are in the file.
+================
+*/
 void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile* f )
 {
-	idStr work;
-	f->ReadDict( state );
-	source = state.GetString( "name" );
+	f->Log( "idUserInterfaceLocal::ReadFromDemoFile\n" );
 
-	if( desktop == NULL )
+	if( desktop )
 	{
-		f->Log( "creating new gui\n" );
-		desktop = new( TAG_OLD_UI ) idWindow( this );
-		desktop->SetFlag( WIN_DESKTOP );
-		desktop->ReadFromDemoFile( f );
+		f->Log( va( "re-using gui %s\n", demoSource.c_str() ) );
+		desktop->ReadFromDemoFile( f, false );
 	}
 	else
 	{
-		f->Log( "re-using gui\n" );
-		desktop->ReadFromDemoFile( f, false );
+		f->Log( va( "creating new gui %s\n", demoSource.c_str() ) );
+		desktop = new( TAG_OLD_UI ) idWindow( this );
+		desktop->SetFlag( WIN_DESKTOP );
+		desktop->ReadFromDemoFile( f, true );
 	}
 
+	f->SetLog( true, "cursorx" );
 	f->ReadFloat( cursorX );
+	f->SetLog( true, "cursory" );
 	f->ReadFloat( cursorY );
+	f->SetLog( true, "active" );
+	f->Read( &active, 1 );
+
+	time = 0;
 
 	bool add = true;
 	int c = uiManagerLocal.demoGuis.Num();
@@ -790,12 +849,19 @@ void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile* f )
 	{
 		uiManagerLocal.demoGuis.Append( this );
 	}
+
+	f->SetLog( false, "" );
 }
 
+/*
+================
+idUserInterfaceLocal::WriteToDemoFile
+
+HUMANHEAD: retail format, see ReadFromDemoFile
+================
+*/
 void idUserInterfaceLocal::WriteToDemoFile( class idDemoFile* f )
 {
-	idStr work;
-	f->WriteDict( state );
 	if( desktop )
 	{
 		desktop->WriteToDemoFile( f );
@@ -803,6 +869,7 @@ void idUserInterfaceLocal::WriteToDemoFile( class idDemoFile* f )
 
 	f->WriteFloat( cursorX );
 	f->WriteFloat( cursorY );
+	f->Write( &active, 1 );
 }
 
 bool idUserInterfaceLocal::WriteToSaveGame( idFile* savefile ) const

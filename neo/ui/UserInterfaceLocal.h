@@ -59,6 +59,7 @@ public:
 	virtual void				StateChanged( int time, bool redraw );
 	virtual const char* 		Activate( bool activate, int time );
 	virtual void				Trigger( int time );
+	virtual void				SetDemoGuiSource( const char* sourceName );	// HUMANHEAD: retail
 	virtual void				ReadFromDemoFile( class idDemoFile* f );
 	virtual void				WriteToDemoFile( class idDemoFile* f );
 	virtual bool				WriteToSaveGame( idFile* savefile ) const;
@@ -164,6 +165,7 @@ private:
 	idWindow* 					bindHandler;
 
 	idStr						source;
+	idStr						demoSource;		// HUMANHEAD: retail, name of the gui in a render demo
 	idStr						activateStr;
 	idStr						pendingCmd;
 	idStr						returnCmd;
@@ -214,6 +216,8 @@ public:
 		return debuggerInteractive;
 	}
 	bool						debuggerInteractive = false;
+	virtual void				StartWritingDemo( idDemoFile* demo );
+	virtual void				StartReadingDemo( idDemoFile* demo );
 	idTokenParser& 				GetBinaryParser()
 	{
 		return mapParser;
