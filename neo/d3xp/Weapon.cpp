@@ -957,10 +957,13 @@ void idWeapon::InitWorldModel( const idDeclEntityDef* def )
 	const char* attach = def->dict.GetString( "joint_attach" );
 
 	ent->SetSkin( NULL );
-	if( model[0] && attach[0] )
+	if( ( model[0] || RequiresWorldModelAnchor() ) && attach[0] )
 	{
 		ent->Show();
-		ent->SetModel( model );
+		if( model[0] )
+		{
+			ent->SetModel( model );
+		}
 		if( ent->GetAnimator()->ModelDef() )
 		{
 			ent->SetSkin( ent->GetAnimator()->ModelDef()->GetDefaultSkin() );
@@ -1688,6 +1691,11 @@ void idWeapon::FlashlightOff()
 idWeapon::SetSkin
 ================
 */
+bool idWeapon::RequiresWorldModelAnchor() const
+{
+	return false;
+}
+
 void idWeapon::SetSkin( const idDeclSkin* skin )
 {
 	idEntity::SetSkin( skin );
