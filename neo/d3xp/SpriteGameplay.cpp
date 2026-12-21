@@ -62,6 +62,7 @@ void idSpriteAnimationState::Init( idActor* actor, idSpriteVisual* spriteVisual,
 	idleAnim = true;
 	cycle = true;
 	LoadMappings( args );
+	RefreshVisual();
 }
 
 void idSpriteAnimationState::Shutdown()
@@ -71,6 +72,39 @@ void idSpriteAnimationState::Shutdown()
 		thread->EndThread();
 		delete thread;
 		thread = NULL;
+	}
+}
+
+void idSpriteAnimationState::RefreshVisual()
+{
+	if( !visual || !visual->GetEntity() )
+	{
+		return;
+	}
+
+	if( stateName.Length() )
+	{
+		const char* declaration = GetMappedDeclaration( stateName.c_str(), true );
+		if( declaration )
+		{
+			SelectDeclaration( declaration, false, true );
+			return;
+		}
+	}
+
+	if( animationName.Length() )
+	{
+		const char* declaration = FindMapping( animationMappings, animationName.c_str() );
+		if( declaration )
+		{
+			SelectDeclaration( declaration, cycle, false );
+			return;
+		}
+	}
+
+	if( idleAnim && defaultSpriteDecl.Length() )
+	{
+		SelectDeclaration( defaultSpriteDecl.c_str(), true, true );
 	}
 }
 
@@ -166,7 +200,11 @@ const char* idSpriteAnimationState::GetMappedDeclaration( const char* name, bool
 
 bool idSpriteAnimationState::SelectDeclaration( const char* declaration, bool loop, bool useDeclPlayback )
 {
-	if( !visual || !declaration || !declaration[0] )
+	if( !declaration || !declaration[0] )
+	{
+		return false;
+	}
+	if( !visual )
 	{
 		return false;
 	}
@@ -183,7 +221,6 @@ bool idSpriteAnimationState::SelectDeclaration( const char* declaration, bool lo
 	}
 	sprite->Play( true );
 	cycle = useDeclPlayback ? ( sprite->GetSprite()->GetPlaybackMode() != SPRITE_PLAYBACK_ONCE ) : loop;
-	animationName = declaration;
 	return true;
 }
 
@@ -202,6 +239,7 @@ bool idSpriteAnimationState::SetState( const char* newStateName, int blendFrames
 	}
 
 	stateName = newStateName;
+	animationName.Clear();
 	animBlendFrames = blendFrames;
 	lastAnimBlendFrames = blendFrames;
 	disabled = false;
@@ -248,6 +286,7 @@ bool idSpriteAnimationState::PlayAnimation( const char* animation, bool loop )
 	}
 
 	stateName.Clear();
+	animationName = animation;
 	animBlendFrames = 0;
 	lastAnimBlendFrames = 0;
 	idleAnim = false;
@@ -266,6 +305,7 @@ bool idSpriteAnimationState::PlayIdleAnimation( const char* animation )
 	if( declaration )
 	{
 		stateName.Clear();
+		animationName = animation;
 		idleAnim = true;
 		disabled = false;
 		animBlendFrames = 0;
@@ -282,6 +322,7 @@ void idSpriteAnimationState::Stop( int blendFrames )
 	animBlendFrames = 0;
 	lastAnimBlendFrames = blendFrames;
 	cycle = false;
+	animationName.Clear();
 	if( visual && visual->GetEntity() )
 	{
 		visual->GetEntity()->Stop();
@@ -513,7 +554,7 @@ static bool InitSpriteBodyVisual( idActor* actor, idSpriteVisual& visual, idSpri
 		visual.GetEntity()->SetSkin( actor->GetSkin() );
 	}
 
-	animationState.Init( actor, &visual, actor->spawnArgs );
+	animationState.RefreshVisual();
 	return true;
 }
 
@@ -557,6 +598,7 @@ idSpriteActor::~idSpriteActor()
 
 void idSpriteActor::Spawn()
 {
+	spriteAnimationState.Init( this, &spriteVisual, spawnArgs );
 	idActor::Spawn();
 	InitSpriteVisual();
 }
@@ -654,6 +696,7 @@ idSpriteAI::~idSpriteAI()
 
 void idSpriteAI::Spawn()
 {
+	spriteAnimationState.Init( this, &spriteVisual, spawnArgs );
 	idAI::Spawn();
 	InitSpriteVisual();
 }
@@ -751,6 +794,7 @@ idSpritePlayer::~idSpritePlayer()
 
 void idSpritePlayer::Spawn()
 {
+	spriteAnimationState.Init( this, &spriteVisual, spawnArgs );
 	idPlayer::Spawn();
 	InitSpriteVisual();
 }
