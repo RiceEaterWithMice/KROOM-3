@@ -1175,6 +1175,20 @@ void idAnimatedEntity::Event_ClearBillboardSprite()
 	spriteVisual.ClearSprite( true );
 }
 
+void idAnimatedEntity::Event_SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName )
+{
+	if( !spriteVisual.SetAnimationMapping( animationName, spriteDeclName ) )
+	{
+		gameLocal.Warning( "Entity '%s' could not add billboard animation mapping '%s' -> '%s'",
+			name.c_str(), animationName, spriteDeclName );
+	}
+}
+
+void idAnimatedEntity::Event_ClearBillboardSpriteAnimationMappings()
+{
+	spriteVisual.ClearAnimationMappings();
+}
+
 void idAnimatedEntity::Event_SetBillboardSpriteDecl( const char* declName )
 {
 	spriteVisual.SetSprite( declName );
