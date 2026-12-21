@@ -151,7 +151,8 @@ bool idSpriteVisual::Init( idEntity* parent, const idDict& sourceArgs, const cha
 		{ "facing", NULL, "facing" }
 	};
 
-	for( int i = 0; i < sizeof( spriteArgs ) / sizeof( spriteArgs[0] ); i++ )
+	const int numSpriteArgs = sizeof( spriteArgs ) / sizeof( spriteArgs[0] );
+	for( int i = 0; i < numSpriteArgs; i++ )
 	{
 		idStr sourceKey = va( "%s_%s", prefix, spriteArgs[i].source );
 		const idKeyValue* value = sourceArgs.FindKey( sourceKey );
