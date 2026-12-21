@@ -45,6 +45,7 @@ public:
 	void				Init( idActor* actor, idSpriteVisual* visual, const idDict& args );
 	void				Shutdown();
 	void				RefreshVisual();
+	void				SetVisual( idActor* actor, idSpriteVisual* visual );
 	void				Save( idSaveGame* savefile ) const;
 	void				Restore( idRestoreGame* savefile );
 
@@ -134,6 +135,7 @@ public:
 	virtual void			SetColor( const idVec4& color );
 
 	virtual idActorAnimationState* GetAnimationStateAdapter();
+	virtual bool			UsesSkeletalAnimationChannels() const;
 
 protected:
 	idSpriteVisual			spriteVisual;
