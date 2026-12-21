@@ -435,10 +435,27 @@ bool idSpriteVisual::ConfigureFromSpawnArgs( const idDict& args, const char* dec
 	}
 
 	const char* declName = args.GetString( declKey, "" );
-	if( declName[0] != '\0' && !SetSprite( declName ) )
+	if( declName[0] == '\0' )
+	{
+		ClearSprite( true );
+		return false;
+	}
+
+	ResetAnimationChannels();
+	frameRateOverridden = false;
+	playbackModeOverridden = false;
+	facingModeOverridden = false;
+	frameRate = 0.0f;
+	playbackMode = SPRITE_PLAYBACK_LOOP;
+	facingMode = SPRITE_DECL_FACING_CAMERA;
+	spriteWidth = 0.0f;
+	spriteHeight = 0.0f;
+
+	if( !SetSprite( declName ) )
 	{
 		gameLocal.Warning( "Entity '%s' could not load sprite declaration '%s' from '%s'",
 			owner != NULL ? owner->name.c_str() : "<no owner>", declName, declKey );
+		ClearSprite( true );
 		return false;
 	}
 
@@ -558,11 +575,6 @@ void idSpriteVisual::ActivateSprite( const idDeclSprite* decl )
 	if( !enabled )
 	{
 		CaptureBaseRenderState();
-	}
-
-	if( spriteDecl == decl && enabled )
-	{
-		return;
 	}
 
 	spriteDecl = decl;
