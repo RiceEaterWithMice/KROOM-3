@@ -274,13 +274,11 @@ void idSpriteVisual::SuppressEntityModel( idEntity* entity )
 		return;
 	}
 
-	// Keep the entity and its animator alive for gameplay/joint queries, but
-	// stop submitting its original skeletal or static model to the renderer.
+	// FreeModelDef has already detached the render-world model. Keep the
+	// render entity's animator callback, joint array, and bounds intact:
+	// damage effects, attachments, and weapon joint queries still use them.
+	// A NULL hModel prevents the host mesh from being submitted.
 	render->hModel = NULL;
-	render->callback = NULL;
-	render->numJoints = 0;
-	render->joints = NULL;
-	render->bounds.Zero();
 	entity->UpdateVisuals();
 }
 
