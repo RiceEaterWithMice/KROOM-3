@@ -307,6 +307,6 @@ Keep `idSpriteEntity : idEntity` as the generic non-skeletal sprite entity. The 
 - `idActor`, `idAI`, and `idPlayer` each configure their body visual from the `sprite` spawn argument.
 - `idWeapon` configures independent `sprite_view` and `sprite_world` visuals for the viewmodel and joint-attached world model.
 
-The component preserves their native gameplay and animation systems. Mapping named AI/player/weapon animation states to different sprite declarations remains a separate extension.
+The component preserves their native gameplay and animation systems while mapping is handled in the existing animation pipeline: `idAnimState::SetState`, plus `idAnimator::PlayAnim`, `CycleAnim`, `SetFrame`, `Clear`, and `SyncAnimChannels`. A native model replacement resets stale channel mappings and returns the visual to its configured default clip. The mapping layer selects a sprite declaration; it does not replace AI or player state machines.
 
 Do not change the generic sprite entity's base class merely to expose actor APIs. Reuse the sprite controller at the visual layer and integrate each gameplay role deliberately.
