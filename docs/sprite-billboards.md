@@ -87,6 +87,61 @@ When `networkSync` is enabled, `idSpriteEntity` snapshots:
 
 The client reconstructs the material and pivot from the sprite declaration, then advances animation from the synchronized server-game-time value passed to `ClientThink`. This avoids relying on independently started client timers. The current game network declaration remapping functions are identity mappings, so multiplayer peers must use matching sprite declaration content/order.
 
+## Gameplay-hosted billboard visuals
+
+The reusable `idSpriteVisual` component is the host integration layer. It creates and owns a bound `idSpriteEntity`, while the existing gameplay entity retains its physics, animator, AI, player prediction, scripting, and networking responsibilities. When configured, the original host model is no longer submitted to the renderer; the host animator remains alive for gameplay and joint queries.
+
+The integration points are:
+
+- `idActor`: set `sprite` on the entityDef. This also enables billboard bodies for `idAI` and `idPlayer`, which inherit from `idActor`. AI and player have custom spawn paths, so those paths initialize the component explicitly.
+- `idWeapon`: set `sprite_view` for the local first-person weapon, `sprite_world` for the third-person joint-attached world weapon, or both. The world sprite is a networked child of the existing world-model anchor. A valid `joint_attach` is required for `sprite_world`.
+- Actor/player render flags are copied to the sprite child so first-person surface suppression and shadow behavior are preserved. First-person weapon sprites inherit `allowSurfaceInViewID` and `weaponDepthHack`; world sprites inherit the world-model view and shadow filters.
+
+Actor example:
+
+```text
+entityDef monster_sprite_imp
+{
+    "spawnclass"        "idAI"
+    "sprite"            "sprites/imp"
+    "sprite_width"      "64"
+    "sprite_height"     "96"
+    "sprite_offset"     "0 0 0"
+    "sprite_frame_rate" "10"
+    "sprite_playback"   "loop"
+    "sprite_facing"     "directional"
+    "networkSync"       "1"
+}
+```
+
+Weapon example:
+
+```text
+entityDef weapon_sprite_pistol
+{
+    "spawnclass"       "idWeapon"
+    "model_view"       "models/weapons/pistol_view"
+    "model_world"      "models/weapons/pistol_world"
+    "joint_attach"     "hand_r"
+
+    "sprite_view"              "sprites/weapons/pistol_view"
+    "sprite_view_width"        "18"
+    "sprite_view_height"       "24"
+    "sprite_view_offset"       "0 0 0"
+
+    "sprite_world"             "sprites/weapons/pistol_world"
+    "sprite_world_width"       "14"
+    "sprite_world_height"      "20"
+    "sprite_world_frame_rate"  "8"
+    "sprite_world_playback"    "loop"
+    "networkSync"              "1"
+}
+```
+
+The supported option suffixes are `width`, `height`, `offset`, `start_frame`, `start_on_spawn`, `frame_rate`, `playback`, and `facing`. The camel-case spellings `startFrame`, `startOnSpawn`, and `frameRate` are also accepted. Prefix them with `sprite_` for actor bodies, `sprite_view_` for first-person weapon sprites, or `sprite_world_` for third-person weapon sprites.
+
+The component does not yet translate AI animation/state names into sprite clips. The existing AI animation, joint, head, and IK code continues to run internally; the billboard becomes the visible body. A future AI animation adapter can map script/AI state changes to sprite declarations without changing this host/component boundary. Weapon muzzle and joint effects likewise continue to use the existing animator as a transform source. Sprite-only world weapons should still configure `joint_attach`.
+
 ## Why this is not an idActor
 
 The inheritance chain in this codebase is:
