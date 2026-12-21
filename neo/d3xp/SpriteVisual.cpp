@@ -178,10 +178,22 @@ void idSpriteVisual::SetAnimationState( int channel, const char* stateName )
 		return;
 	}
 
-	animationChannels[channel].stateName = stateName != NULL ? stateName : "";
+	const char* name = stateName != NULL ? stateName : "";
+	const idDeclSprite* mappedDecl = FindMapping( stateMappings, name, channel );
+	const bool sameActiveMapping = mappedDecl != NULL && activeMappedChannel == channel &&
+		!activeMappedCycle && spriteDecl == mappedDecl &&
+		!idStr::Icmp( activeMappedAnimation, name );
+
+	animationChannels[channel].stateName = name;
 	animationChannels[channel].animationName.Clear();
 	animationChannels[channel].cycle = false;
 	RefreshMappedAnimation();
+
+	if( sameActiveMapping && activeMappedChannel == channel && !activeMappedCycle &&
+		!idStr::Icmp( activeMappedAnimation, name ) )
+	{
+		Play( true );
+	}
 }
 
 void idSpriteVisual::PlayMappedAnimation( int channel, const char* animationName, bool cycle )
