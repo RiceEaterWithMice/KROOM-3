@@ -197,7 +197,7 @@ A billboard is one full-body image, so simultaneous skeletal channels must be re
 
 This means a mapped torso attack can override a mapped legs walk cycle. When the higher-priority action is cleared or changes to an unmapped state, the controller falls back to the next applicable mapping. When no mapping matches, it returns to the default `sprite` declaration and its configured playback behavior.
 
-A native `CycleAnim` call selects looping playback. `PlayAnim` and `SetFrame` select one-shot playback. State-name mappings use the playback mode in their target `.sprite` declaration. The underlying animator still runs normally; this mapping only chooses the billboard's visible clip.
+A native `CycleAnim` call selects looping playback. `PlayAnim` and `SetFrame` select one-shot playback. State-name mappings use the playback mode in their target `.sprite` declaration. The underlying animator still runs normally; this mapping only chooses the billboard's visible clip. Unless overridden, each clip uses its own `.sprite` declaration's frame rate, playback mode, and facing mode. The entity-level `sprite_frameRate`, `sprite_playback`, and `sprite_facing` spawnargs (and the corresponding `setBillboardSpriteFrameRate`, `setBillboardSpritePlayback`, and `setBillboardSpriteFacing` events) are explicit overrides that persist across clip switches.
 
 The same naming convention applies to weapon definitions using `sprite_view_anim_*`, `sprite_view_state_*`, `sprite_world_anim_*`, and `sprite_world_state_*`. Player and AI state transitions use the same component automatically because the player and AI animation code reaches the shared `idAnimState` / `idAnimator` hooks.
 
