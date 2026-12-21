@@ -20,7 +20,6 @@ or (at your option) any later version.
 
 #include "Game_local.h"
 #include "SpriteGameplay.h"
-#include "framework/DeclSprite.h"
 
 
 /*
@@ -198,7 +197,7 @@ bool idSpriteAnimationState::SetState( const char* newStateName, int blendFrames
 	const function_t* function = owner->GetScriptFunction( newStateName );
 	if( !function )
 	{
-		gameLocal.Error( "Can't find function '%s' in object '%s'", newStateName, owner->scriptObject.GetTypeName() );
+		gameLocal.Error( "Can't find sprite state '%s' on '%s'", newStateName, owner->GetName() );
 		return false;
 	}
 
