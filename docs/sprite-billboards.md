@@ -172,6 +172,8 @@ entityDef monster_imp_billboard
 }
 ```
 
+A default `sprite` declaration is required when using automatic clip mappings. It provides the visible idle/fallback clip whenever no mapped animation or state is active. Runtime calls to `setBillboardSpriteAnimationMapping` also require a default sprite to have been selected first.
+
 The prefixes are parsed as follows:
 
 | Spawnarg prefix | Matches |
