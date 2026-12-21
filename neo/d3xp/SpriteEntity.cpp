@@ -343,13 +343,15 @@ void idSpriteEntity::SetFrameRate( float framesPerSecond )
 {
 	frameRate = ( framesPerSecond >= 0.0f && framesPerSecond <= 10000.0f ) ? framesPerSecond : 0.0f;
 
-	if( playing && !paused )
+	if( playing )
 	{
+		// Rebase playback at the current frame so a rate change while paused
+		// does not reinterpret elapsed time using the new frame rate.
 		frameOffset = currentFrame;
 		animationStartTime = gameLocal.time;
 		pausedElapsedTime = 0;
 
-		if( frameRate > 0.0f && GetPlaybackFrameCount() > 1 )
+		if( !paused && frameRate > 0.0f && GetPlaybackFrameCount() > 1 )
 		{
 			BecomeActive( TH_THINK );
 		}
