@@ -4079,16 +4079,7 @@ void idAI::PlayCinematic()
 		gameLocal.Printf( "%d: '%s' start '%s'\n", gameLocal.framenum, GetName(), animname );
 	}
 
-	headAnim.animBlendFrames = 0;
-	headAnim.lastAnimBlendFrames = 0;
-	headAnim.BecomeIdle();
-
-	legsAnim.animBlendFrames = 0;
-	legsAnim.lastAnimBlendFrames = 0;
-	legsAnim.BecomeIdle();
-
-	torsoAnim.animBlendFrames = 0;
-	torsoAnim.lastAnimBlendFrames = 0;
+	ResetAnimStates();
 	ProcessEvent( &AI_PlayAnim, ANIMCHANNEL_TORSO, animname );
 
 	// make sure our model gets updated
