@@ -52,7 +52,7 @@ idSpriteEntity* idSpriteVisual::GetEntity() const
 		}
 	}
 
-	if( !owner || !spriteEntityName.Length() )
+	if( !owner )
 	{
 		return NULL;
 	}
@@ -60,7 +60,7 @@ idSpriteEntity* idSpriteVisual::GetEntity() const
 	for( idEntity* ent = owner->GetNextTeamEntity(); ent != NULL; ent = ent->GetNextTeamEntity() )
 	{
 		if( ent->GetBindMaster() == owner && ent->IsType( idSpriteEntity::Type ) &&
-			ent->GetName() == spriteEntityName )
+			( !spriteEntityName.Length() || idStr::Icmp( ent->GetName(), spriteEntityName.c_str() ) == 0 ) )
 		{
 			return static_cast<idSpriteEntity*>( ent );
 		}
