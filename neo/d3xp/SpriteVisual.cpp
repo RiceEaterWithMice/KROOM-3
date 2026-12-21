@@ -682,6 +682,11 @@ void idSpriteVisual::ReadFromSnapshot( const idBitMsg& msg )
 }
 
 
+void idAnimatedEntity::Event_ClearBillboardSprite()
+{
+	spriteVisual.ClearSprite( true );
+}
+
 void idAnimatedEntity::Event_SetBillboardSpriteDecl( const char* declName )
 {
 	spriteVisual.SetSprite( declName );
