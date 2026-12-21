@@ -190,8 +190,10 @@ void idSpriteVisual::ClearSprite( bool restoreModel )
 	spriteDecl = NULL;
 	spriteDeclName.Clear();
 
-	if( restoreModel && owner != NULL && baseModelName.Length() > 0 )
+	if( restoreModel && owner != NULL )
 	{
+		// Restore even an empty model name: an entity may have had no native
+		// render model before the sprite was selected.
 		const idStr restoreName = baseModelName;
 		baseModelName.Clear();
 		owner->SetModel( restoreName.c_str() );
