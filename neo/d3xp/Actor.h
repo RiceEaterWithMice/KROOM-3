@@ -56,6 +56,7 @@ extern const idEventDef AI_GetBlendFrames;
 extern const idEventDef AI_SetState;
 
 class idDeclParticle;
+class idSpriteAnimationState;
 
 class idAnimState
 {
@@ -201,13 +202,17 @@ public:
 
 	// animation state control
 	int						GetAnim( int channel, const char* name );
-	void					UpdateAnimState();
-	void					SetAnimState( int channel, const char* name, int blendFrames );
-	const char* 			GetAnimState( int channel ) const;
-	bool					InAnimState( int channel, const char* name ) const;
+	virtual void			UpdateAnimState();
+	virtual void			SetAnimState( int channel, const char* name, int blendFrames );
+	virtual const char* 	GetAnimState( int channel ) const;
+	virtual bool			InAnimState( int channel, const char* name ) const;
+	virtual bool			AnimDone( int channel, int blendFrames ) const;
+	virtual bool			IsAnimStateDisabled( int channel ) const;
+	virtual animFlags_t	GetAnimFlags( int channel ) const;
+	virtual void			ResetAnimStates();
+	virtual idSpriteAnimationState* GetSpriteAnimationState();
 	const char* 			WaitState() const;
 	void					SetWaitState( const char* _waitstate );
-	bool					AnimDone( int channel, int blendFrames ) const;
 	virtual void			SpawnGibs( const idVec3& dir, const char* damageDefName );
 
 	idEntity*				GetHeadEntity()
