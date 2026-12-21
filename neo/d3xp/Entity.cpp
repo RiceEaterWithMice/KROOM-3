@@ -5998,6 +5998,7 @@ const idEventDef EV_GetJointPos( "getJointPos", "d", 'v' );
 const idEventDef EV_GetJointAngle( "getJointAngle", "d", 'v' );
 
 const idEventDef EV_BillboardSprite_SetDecl( "setBillboardSpriteDecl", "s" );
+const idEventDef EV_BillboardSprite_Clear( "clearBillboardSprite" );
 const idEventDef EV_BillboardSprite_Play( "playBillboardSprite" );
 const idEventDef EV_BillboardSprite_Pause( "pauseBillboardSprite" );
 const idEventDef EV_BillboardSprite_Resume( "resumeBillboardSprite" );
@@ -6019,6 +6020,7 @@ EVENT( EV_SetJointAngle,		idAnimatedEntity::Event_SetJointAngle )
 EVENT( EV_GetJointPos,			idAnimatedEntity::Event_GetJointPos )
 EVENT( EV_GetJointAngle,		idAnimatedEntity::Event_GetJointAngle )
 EVENT( EV_BillboardSprite_SetDecl, idAnimatedEntity::Event_SetBillboardSpriteDecl )
+EVENT( EV_BillboardSprite_Clear, idAnimatedEntity::Event_ClearBillboardSprite )
 EVENT( EV_BillboardSprite_Play, idAnimatedEntity::Event_PlayBillboardSprite )
 EVENT( EV_BillboardSprite_Pause, idAnimatedEntity::Event_PauseBillboardSprite )
 EVENT( EV_BillboardSprite_Resume, idAnimatedEntity::Event_ResumeBillboardSprite )
