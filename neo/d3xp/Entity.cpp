@@ -6201,8 +6201,16 @@ void idAnimatedEntity::UpdateAnimation()
 		return;
 	}
 
-	// get the latest frame bounds
-	animator.GetBounds( gameLocal.time, renderEntity->bounds );
+	// Keep the billboard's material-derived bounds while continuing to run
+	// the native animator for joints and gameplay animation state.
+	if( spriteVisual.IsEnabled() )
+	{
+		spriteVisual.UpdateBounds();
+	}
+	else
+	{
+		animator.GetBounds( gameLocal.time, renderEntity->bounds );
+	}
 	if( renderEntity->bounds.IsCleared() && !fl.hidden )
 	{
 		gameLocal.DPrintf( "%d: inside out bounds\n", gameLocal.time );
