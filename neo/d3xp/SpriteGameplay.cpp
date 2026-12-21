@@ -626,7 +626,7 @@ void idSpriteActor::SetShaderParm( int parmnum, float value )
 	}
 }
 
-idSpriteAnimationState* idSpriteActor::GetSpriteAnimationState()
+idActorAnimationState* idSpriteActor::GetAnimationStateAdapter()
 {
 	return &spriteAnimationState;
 }
@@ -723,7 +723,7 @@ void idSpriteAI::SetShaderParm( int parmnum, float value )
 	}
 }
 
-idSpriteAnimationState* idSpriteAI::GetSpriteAnimationState()
+idActorAnimationState* idSpriteAI::GetAnimationStateAdapter()
 {
 	return &spriteAnimationState;
 }
@@ -820,7 +820,7 @@ void idSpritePlayer::SetShaderParm( int parmnum, float value )
 	}
 }
 
-idSpriteAnimationState* idSpritePlayer::GetSpriteAnimationState()
+idActorAnimationState* idSpritePlayer::GetAnimationStateAdapter()
 {
 	return &spriteAnimationState;
 }
