@@ -1052,6 +1052,7 @@ void idAI::Spawn()
 
 
 	spawnArgs.GetBool( "spawnClearMoveables", "0", spawnClearMoveables );
+	InitSpriteVisual();
 }
 
 
