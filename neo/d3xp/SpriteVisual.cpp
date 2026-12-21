@@ -191,9 +191,24 @@ void idSpriteVisual::PlayMappedAnimation( int channel, const char* animationName
 		return;
 	}
 
-	animationChannels[channel].animationName = animationName != NULL ? animationName : "";
+	const char* name = animationName != NULL ? animationName : "";
+	const idDeclSprite* mappedDecl = FindMapping( animationMappings, name, channel );
+	const bool sameActiveMapping = mappedDecl != NULL && activeMappedChannel == channel &&
+		activeMappedCycle == cycle && spriteDecl == mappedDecl &&
+		!idStr::Icmp( activeMappedAnimation, name );
+
+	animationChannels[channel].animationName = name;
 	animationChannels[channel].cycle = cycle;
 	RefreshMappedAnimation();
+
+	// The native animator restarts an explicitly requested PlayAnim even if the
+	// same animation was already active. Match that behavior without letting a
+	// lower-priority channel restart a currently visible higher-priority clip.
+	if( sameActiveMapping && activeMappedChannel == channel && activeMappedCycle == cycle &&
+		!idStr::Icmp( activeMappedAnimation, name ) )
+	{
+		Play( true );
+	}
 }
 
 void idSpriteVisual::ClearMappedAnimation( int channel )
