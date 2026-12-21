@@ -1685,6 +1685,20 @@ void idWeapon::FlashlightOff()
 
 /*
 ================
+idWeapon::SetSkin
+================
+*/
+void idWeapon::SetSkin( const idDeclSkin* skin )
+{
+	idEntity::SetSkin( skin );
+	if( worldModel.GetEntity() )
+	{
+		worldModel.GetEntity()->SetSkin( skin );
+	}
+}
+
+/*
+================
 idWeapon::SetModel
 ================
 */
@@ -3709,13 +3723,7 @@ void idWeapon::Event_SetSkin( const char* skinname )
 		return;
 	}
 
-	renderEntity->customSkin = skinDecl;
-	UpdateVisuals();
-
-	if( worldModel.GetEntity() )
-	{
-		worldModel.GetEntity()->SetSkin( skinDecl );
-	}
+	SetSkin( skinDecl );
 
 	// Hack, don't send message if flashlight, because clients process the flashlight instantly.
 	if( common->IsServer() && !isPlayerFlashlight && owner && owner->GetCurrentWeaponSlot() != owner->weapon_flashlight )
