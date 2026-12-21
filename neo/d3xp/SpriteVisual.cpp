@@ -285,6 +285,17 @@ void idSpriteVisual::SuppressEntityModel( idEntity* entity )
 	entity->UpdateVisuals();
 }
 
+void idSpriteVisual::CaptureOwnerModel()
+{
+	if( !owner )
+	{
+		return;
+	}
+
+	renderEntity_t* render = owner->GetRenderEntity();
+	baseModel = render ? render->hModel : NULL;
+}
+
 void idSpriteVisual::SuppressOwnerModel()
 {
 	if( !owner )
