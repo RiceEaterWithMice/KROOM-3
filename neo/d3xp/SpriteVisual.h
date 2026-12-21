@@ -51,6 +51,7 @@ public:
 
 	void					SetHidden( bool hidden );
 	void					SyncRenderFlags();
+	void					CaptureOwnerModel();
 	void					SuppressOwnerModel();
 	void					RestoreOwnerModel();
 	static void				SuppressEntityModel( idEntity* entity );
