@@ -84,6 +84,7 @@ typedef enum
 
 	// new decl types can be added here
 	DECL_ATMOS,		// procedural sky
+	DECL_SPRITE,	// animated billboard sprite
 
 	DECL_MAX_TYPES			= 32
 } declType_t;

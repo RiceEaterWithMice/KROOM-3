@@ -909,9 +909,11 @@ void idDeclManagerLocal::Init()
 	RegisterDeclType( "articulatedFigure",	DECL_AF,			idDeclAllocator<idDeclAF> );
 
 	RegisterDeclType( "atmos",				DECL_ATMOS,			idDeclAllocator<idDeclAtmos> );
+	RegisterDeclType( "sprite",			DECL_SPRITE,		idDeclAllocator<idDeclSprite> );
 
 	RegisterDeclFolder( "materials",		".mtr",				DECL_MATERIAL );
 	RegisterDeclFolder( "atmos",			".atmos",			DECL_ATMOS );
+	RegisterDeclFolder( "sprites",		".sprite",			DECL_SPRITE );
 
 	// add console commands
 	cmdSystem->AddCommand( "listDecls", ListDecls_f, CMD_FL_SYSTEM, "lists all decls" );
@@ -929,6 +931,7 @@ void idDeclManagerLocal::Init()
 	cmdSystem->AddCommand( "listParticles", idListDecls_f<DECL_PARTICLE>, CMD_FL_SYSTEM, "lists particle systems", idCmdSystem::ArgCompletion_String<listDeclStrings> );
 	cmdSystem->AddCommand( "listAF", idListDecls_f<DECL_AF>, CMD_FL_SYSTEM, "lists articulated figures", idCmdSystem::ArgCompletion_String<listDeclStrings> );
 	cmdSystem->AddCommand( "listAtmos", idListDecls_f<DECL_ATMOS>, CMD_FL_SYSTEM, "lists atmos decls", idCmdSystem::ArgCompletion_String<listDeclStrings> );
+	cmdSystem->AddCommand( "listSprites", idListDecls_f<DECL_SPRITE>, CMD_FL_SYSTEM, "lists sprite declarations", idCmdSystem::ArgCompletion_String<listDeclStrings> );
 
 	cmdSystem->AddCommand( "printTable", idPrintDecls_f<DECL_TABLE>, CMD_FL_SYSTEM, "prints a table", idCmdSystem::ArgCompletion_Decl<DECL_TABLE> );
 	cmdSystem->AddCommand( "printMaterial", idPrintDecls_f<DECL_MATERIAL>, CMD_FL_SYSTEM, "prints a material", idCmdSystem::ArgCompletion_Decl<DECL_MATERIAL> );
@@ -940,6 +943,7 @@ void idDeclManagerLocal::Init()
 	cmdSystem->AddCommand( "printParticle", idPrintDecls_f<DECL_PARTICLE>, CMD_FL_SYSTEM, "prints a particle system", idCmdSystem::ArgCompletion_Decl<DECL_PARTICLE> );
 	cmdSystem->AddCommand( "printAF", idPrintDecls_f<DECL_AF>, CMD_FL_SYSTEM, "prints an articulated figure", idCmdSystem::ArgCompletion_Decl<DECL_AF> );
 	cmdSystem->AddCommand( "printAtmos", idPrintDecls_f<DECL_ATMOS>, CMD_FL_SYSTEM, "prints an atmosphere", idCmdSystem::ArgCompletion_Decl<DECL_ATMOS> );
+	cmdSystem->AddCommand( "printSprite", idPrintDecls_f<DECL_SPRITE>, CMD_FL_SYSTEM, "prints a sprite declaration", idCmdSystem::ArgCompletion_Decl<DECL_SPRITE> );
 
 	cmdSystem->AddCommand( "listHuffmanFrequencies", ListHuffmanFrequencies_f, CMD_FL_SYSTEM, "lists decl text character frequencies" );
 

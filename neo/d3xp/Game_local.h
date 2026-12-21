@@ -879,6 +879,7 @@ extern const int	CINEMATIC_SKIP_DELAY;
 #include "SmokeParticles.h"
 
 #include "Entity.h"
+#include "SpriteEntity.h"
 #include "EditorEntity.h"
 #include "Grabber.h"
 #include "AF.h"

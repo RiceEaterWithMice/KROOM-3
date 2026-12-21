@@ -33,14 +33,160 @@ If you have questions concerning this license or the applicable additional terms
 #include "Model_local.h"
 #include "GLMatrix.h"
 
-
 /*
-
-A simple sprite model that always faces the view axis.
-
+A simple billboard model. Geometry is generated per view, while atlas layout
+and placement metadata are read from the entity's material.
 */
 
 static const char* sprite_SnapshotName = "_sprite_Snapshot_";
+static const float SPRITE_FALLBACK_SIZE = 16.0f;
+static const float SPRITE_EPSILON = 0.001f;
+static const float SPRITE_TWO_PI = 6.28318530717958647692f;
+
+static const idMaterial* R_GetSpriteMaterial( const renderEntity_t* renderEntity )
+{
+	if( renderEntity != NULL && renderEntity->customShader != NULL )
+	{
+		return renderEntity->customShader;
+	}
+	return tr.defaultMaterial;
+}
+
+static void R_GetSpriteDimensions( const renderEntity_t* renderEntity, const idMaterial* material, float& width, float& height )
+{
+	int pixelWidth = ( int )SPRITE_FALLBACK_SIZE;
+	int pixelHeight = ( int )SPRITE_FALLBACK_SIZE;
+
+	if( material != NULL )
+	{
+		int materialPixelWidth = 0;
+		int materialPixelHeight = 0;
+		if( material->GetSpriteFrameSize( materialPixelWidth, materialPixelHeight ) )
+		{
+			pixelWidth = materialPixelWidth;
+			pixelHeight = materialPixelHeight;
+		}
+	}
+
+	float unitsPerPixel = material != NULL ? material->GetSpriteUnitsPerPixel() : 1.0f;
+	if( unitsPerPixel <= 0.0f )
+	{
+		unitsPerPixel = 1.0f;
+	}
+
+	width = pixelWidth * unitsPerPixel;
+	height = pixelHeight * unitsPerPixel;
+
+	if( renderEntity != NULL )
+	{
+		const float explicitWidth = renderEntity->shaderParms[ SHADERPARM_SPRITE_WIDTH ];
+		const float explicitHeight = renderEntity->shaderParms[ SHADERPARM_SPRITE_HEIGHT ];
+
+		if( explicitWidth > 0.0f && explicitHeight > 0.0f )
+		{
+			width = explicitWidth;
+			height = explicitHeight;
+		}
+		else if( explicitWidth > 0.0f )
+		{
+			height *= explicitWidth / width;
+			width = explicitWidth;
+		}
+		else if( explicitHeight > 0.0f )
+		{
+			width *= explicitHeight / height;
+			height = explicitHeight;
+		}
+	}
+
+	width = Max( width, SPRITE_EPSILON );
+	height = Max( height, SPRITE_EPSILON );
+}
+
+static idVec2 R_GetSpritePivot( const renderEntity_t* renderEntity, const idMaterial* material )
+{
+	idVec2 pivot( 0.5f, 0.5f );
+	if( renderEntity != NULL && renderEntity->spritePivotOverride )
+	{
+		pivot = renderEntity->spritePivot;
+	}
+	else if( material != NULL )
+	{
+		pivot = material->GetSpritePivot();
+	}
+	pivot.x = Max( 0.0f, Min( 1.0f, pivot.x ) );
+	pivot.y = Max( 0.0f, Min( 1.0f, pivot.y ) );
+	return pivot;
+}
+
+static idVec3 R_GetSpriteWorldUp( const renderEntity_t* renderEntity )
+{
+	idVec3 worldUp = renderEntity->axis[2];
+	if( worldUp.Normalize() <= SPRITE_EPSILON )
+	{
+		worldUp.Set( 0.0f, 0.0f, 1.0f );
+	}
+	return worldUp;
+}
+
+static idVec3 R_GetSpriteWorldRight( const renderEntity_t* renderEntity, const viewDef_t* viewDef, const idVec3& worldUp )
+{
+	idVec3 worldRight = viewDef->renderView.viewaxis[1] - worldUp * ( viewDef->renderView.viewaxis[1] * worldUp );
+	if( worldRight.Normalize() <= SPRITE_EPSILON )
+	{
+		worldRight = renderEntity->axis[1] - worldUp * ( renderEntity->axis[1] * worldUp );
+	}
+	if( worldRight.Normalize() <= SPRITE_EPSILON )
+	{
+		worldRight = worldUp.Cross( renderEntity->axis[0] );
+	}
+	if( worldRight.Normalize() <= SPRITE_EPSILON )
+	{
+		worldRight.Set( 1.0f, 0.0f, 0.0f );
+	}
+	return worldRight;
+}
+
+static int R_GetSpriteDirectionalRow( const renderEntity_t* renderEntity, const viewDef_t* viewDef, const idVec3& worldUp, int rows )
+{
+	if( rows <= 1 )
+	{
+		return 0;
+	}
+
+	idVec3 toViewer = viewDef->renderView.vieworg - renderEntity->origin;
+	toViewer -= worldUp * ( toViewer * worldUp );
+	if( toViewer.Normalize() <= SPRITE_EPSILON )
+	{
+		return 0;
+	}
+
+	idVec3 forward = renderEntity->axis[0] - worldUp * ( renderEntity->axis[0] * worldUp );
+	if( forward.Normalize() <= SPRITE_EPSILON )
+	{
+		return 0;
+	}
+
+	idVec3 side = renderEntity->axis[1] - worldUp * ( renderEntity->axis[1] * worldUp );
+	if( side.Normalize() <= SPRITE_EPSILON )
+	{
+		side = worldUp.Cross( forward );
+	}
+	if( side.Normalize() <= SPRITE_EPSILON )
+	{
+		return 0;
+	}
+
+	const float forwardDot = Max( -1.0f, Min( 1.0f, toViewer * forward ) );
+	float angle = idMath::ACos( forwardDot );
+	if( ( toViewer * side ) < 0.0f )
+	{
+		angle = SPRITE_TWO_PI - angle;
+	}
+
+	const int row = ( int )( angle * rows / SPRITE_TWO_PI + 0.5f ) % rows;
+	return row;
+}
 
 /*
 ===============
@@ -67,7 +213,7 @@ bool idRenderModelSprite::IsLoaded() const
 idRenderModelSprite::InstantiateDynamicModel
 ===============
 */
-idRenderModel* 	idRenderModelSprite::InstantiateDynamicModel( const struct renderEntity_s* renderEntity, const viewDef_t* viewDef, idRenderModel* cachedModel )
+idRenderModel* idRenderModelSprite::InstantiateDynamicModel( const struct renderEntity_s* renderEntity, const viewDef_t* viewDef, idRenderModel* cachedModel )
 {
 	idRenderModelStatic* staticModel;
 	srfTriangles_t* tri;
@@ -87,18 +233,15 @@ idRenderModel* 	idRenderModelSprite::InstantiateDynamicModel( const struct rende
 
 	if( cachedModel != NULL )
 	{
-
 		assert( dynamic_cast<idRenderModelStatic*>( cachedModel ) != NULL );
 		assert( idStr::Icmp( cachedModel->Name(), sprite_SnapshotName ) == 0 );
 
 		staticModel = static_cast<idRenderModelStatic*>( cachedModel );
 		surf = *staticModel->Surface( 0 );
 		tri = surf.geometry;
-
 	}
 	else
 	{
-
 		staticModel = new( TAG_MODEL ) idRenderModelStatic;
 		staticModel->InitEmpty( sprite_SnapshotName );
 
@@ -106,37 +249,20 @@ idRenderModel* 	idRenderModelSprite::InstantiateDynamicModel( const struct rende
 		R_AllocStaticTriSurfVerts( tri, 4 );
 		R_AllocStaticTriSurfIndexes( tri, 6 );
 
-		tri->verts[ 0 ].Clear();
-		tri->verts[ 0 ].SetNormal( 1.0f, 0.0f, 0.0f );
-		tri->verts[ 0 ].SetTangent( 0.0f, 1.0f, 0.0f );
-		tri->verts[ 0 ].SetBiTangent( 0.0f, 0.0f, 1.0f );
-		tri->verts[ 0 ].SetTexCoord( 0.0f, 0.0f );
+		for( int i = 0; i < 4; i++ )
+		{
+			tri->verts[i].Clear();
+			tri->verts[i].SetNormal( 1.0f, 0.0f, 0.0f );
+			tri->verts[i].SetTangent( 0.0f, 1.0f, 0.0f );
+			tri->verts[i].SetBiTangent( 0.0f, 0.0f, 1.0f );
+		}
 
-		tri->verts[ 1 ].Clear();
-		tri->verts[ 1 ].SetNormal( 1.0f, 0.0f, 0.0f );
-		tri->verts[ 1 ].SetTangent( 0.0f, 1.0f, 0.0f );
-		tri->verts[ 1 ].SetBiTangent( 0.0f, 0.0f, 1.0f );
-		tri->verts[ 1 ].SetTexCoord( 1.0f, 0.0f );
-
-		tri->verts[ 2 ].Clear();
-		tri->verts[ 2 ].SetNormal( 1.0f, 0.0f, 0.0f );
-		tri->verts[ 2 ].SetTangent( 0.0f, 1.0f, 0.0f );
-		tri->verts[ 2 ].SetBiTangent( 0.0f, 0.0f, 1.0f );
-		tri->verts[ 2 ].SetTexCoord( 1.0f, 1.0f );
-
-		tri->verts[ 3 ].Clear();
-		tri->verts[ 3 ].SetNormal( 1.0f, 0.0f, 0.0f );
-		tri->verts[ 3 ].SetTangent( 0.0f, 1.0f, 0.0f );
-		tri->verts[ 3 ].SetBiTangent( 0.0f, 0.0f, 1.0f );
-		tri->verts[ 3 ].SetTexCoord( 0.0f, 1.0f );
-
-		tri->indexes[ 0 ] = 0;
-		tri->indexes[ 1 ] = 1;
-		tri->indexes[ 2 ] = 3;
-		tri->indexes[ 3 ] = 1;
-		tri->indexes[ 4 ] = 2;
-		tri->indexes[ 5 ] = 3;
-
+		tri->indexes[0] = 0;
+		tri->indexes[1] = 1;
+		tri->indexes[2] = 3;
+		tri->indexes[3] = 1;
+		tri->indexes[4] = 2;
+		tri->indexes[5] = 3;
 		tri->numVerts = 4;
 		tri->numIndexes = 6;
 
@@ -146,52 +272,99 @@ idRenderModel* 	idRenderModelSprite::InstantiateDynamicModel( const struct rende
 		staticModel->AddSurface( surf );
 	}
 
-	int	red			= idMath::Ftoi( renderEntity->shaderParms[ SHADERPARM_RED ] * 255.0f );
-	int green		= idMath::Ftoi( renderEntity->shaderParms[ SHADERPARM_GREEN ] * 255.0f );
-	int	blue		= idMath::Ftoi( renderEntity->shaderParms[ SHADERPARM_BLUE ] * 255.0f );
-	int	alpha		= idMath::Ftoi( renderEntity->shaderParms[ SHADERPARM_ALPHA ] * 255.0f );
+	const idMaterial* spriteMaterial = R_GetSpriteMaterial( renderEntity );
+	float width, height;
+	R_GetSpriteDimensions( renderEntity, spriteMaterial, width, height );
+	const idVec2 pivot = R_GetSpritePivot( renderEntity, spriteMaterial );
+
+	int columns = spriteMaterial != NULL ? spriteMaterial->GetSpriteAtlasColumns() : 1;
+	int rows = spriteMaterial != NULL ? spriteMaterial->GetSpriteAtlasRows() : 1;
+	columns = Max( 1, columns );
+	rows = Max( 1, rows );
+
+	int facingMode = idMath::Ftoi( renderEntity->shaderParms[ SHADERPARM_SPRITE_FACING ] );
+	if( facingMode < SPRITE_FACING_CAMERA || facingMode > SPRITE_FACING_DIRECTIONAL )
+	{
+		facingMode = SPRITE_FACING_CAMERA;
+	}
+	const int frame = Max( 0, ( int )renderEntity->shaderParms[ SHADERPARM_SPRITE_FRAME ] );
+	int frameColumn;
+	int frameRow;
+
+	if( facingMode == SPRITE_FACING_DIRECTIONAL )
+	{
+		frameColumn = Min( frame, columns - 1 );
+		const idVec3 worldUp = R_GetSpriteWorldUp( renderEntity );
+		frameRow = R_GetSpriteDirectionalRow( renderEntity, viewDef, worldUp, rows );
+	}
+	else
+	{
+		const int frameCount = columns * rows;
+		const int clampedFrame = Min( frame, frameCount - 1 );
+		frameColumn = clampedFrame % columns;
+		frameRow = clampedFrame / columns;
+	}
+
+	const float u0 = ( float )frameColumn / columns;
+	const float u1 = ( float )( frameColumn + 1 ) / columns;
+	const float v0 = ( float )frameRow / rows;
+	const float v1 = ( float )( frameRow + 1 ) / rows;
+
+	// Keep the existing vertex/UV winding: vertex zero is the upper-right corner.
+	tri->verts[0].SetTexCoord( u0, v0 );
+	tri->verts[1].SetTexCoord( u1, v0 );
+	tri->verts[2].SetTexCoord( u1, v1 );
+	tri->verts[3].SetTexCoord( u0, v1 );
+
+	int red = idMath::Ftoi( renderEntity->shaderParms[ SHADERPARM_RED ] * 255.0f );
+	int green = idMath::Ftoi( renderEntity->shaderParms[ SHADERPARM_GREEN ] * 255.0f );
+	int blue = idMath::Ftoi( renderEntity->shaderParms[ SHADERPARM_BLUE ] * 255.0f );
+	int alpha = idMath::Ftoi( renderEntity->shaderParms[ SHADERPARM_ALPHA ] * 255.0f );
+
+	idVec3 worldRight;
+	idVec3 worldUp;
+	if( facingMode == SPRITE_FACING_CAMERA )
+	{
+		worldRight = viewDef->renderView.viewaxis[1];
+		worldUp = viewDef->renderView.viewaxis[2];
+	}
+	else
+	{
+		worldUp = R_GetSpriteWorldUp( renderEntity );
+		worldRight = R_GetSpriteWorldRight( renderEntity, viewDef, worldUp );
+	}
+
+	if( viewDef->isMirror )
+	{
+		worldRight = -worldRight;
+	}
 
 	float modelMatrix[16];
 	R_AxisToModelMatrix( renderEntity->axis, renderEntity->origin, modelMatrix );
+
 	idVec3 right;
 	idVec3 up;
-	R_GlobalVectorToLocal( modelMatrix, viewDef->renderView.viewaxis[1], right );
-	R_GlobalVectorToLocal( modelMatrix, viewDef->renderView.viewaxis[2], up );
-	if( viewDef->isMirror )
+	R_GlobalVectorToLocal( modelMatrix, worldRight, right );
+	R_GlobalVectorToLocal( modelMatrix, worldUp, up );
+
+	const idVec3 rightExtent = right * width;
+	const idVec3 upExtent = up * height;
+
+	tri->verts[0].xyz = rightExtent * ( 1.0f - pivot.x ) + upExtent * ( 1.0f - pivot.y );
+	tri->verts[1].xyz = rightExtent * ( -pivot.x ) + upExtent * ( 1.0f - pivot.y );
+	tri->verts[2].xyz = rightExtent * ( -pivot.x ) + upExtent * ( -pivot.y );
+	tri->verts[3].xyz = rightExtent * ( 1.0f - pivot.x ) + upExtent * ( -pivot.y );
+
+	for( int i = 0; i < 4; i++ )
 	{
-		right = vec3_origin - right;
+		tri->verts[i].color[0] = red;
+		tri->verts[i].color[1] = green;
+		tri->verts[i].color[2] = blue;
+		tri->verts[i].color[3] = alpha;
 	}
-	right *= renderEntity->shaderParms[ SHADERPARM_SPRITE_WIDTH ] * 0.5f;
-	up *= renderEntity->shaderParms[ SHADERPARM_SPRITE_HEIGHT ] * 0.5f;
-
-	tri->verts[ 0 ].xyz = up + right;
-	tri->verts[ 0 ].color[ 0 ] = red;
-	tri->verts[ 0 ].color[ 1 ] = green;
-	tri->verts[ 0 ].color[ 2 ] = blue;
-	tri->verts[ 0 ].color[ 3 ] = alpha;
-
-	tri->verts[ 1 ].xyz = up - right;
-	tri->verts[ 1 ].color[ 0 ] = red;
-	tri->verts[ 1 ].color[ 1 ] = green;
-	tri->verts[ 1 ].color[ 2 ] = blue;
-	tri->verts[ 1 ].color[ 3 ] = alpha;
-
-	tri->verts[ 2 ].xyz = - right - up;
-	tri->verts[ 2 ].color[ 0 ] = red;
-	tri->verts[ 2 ].color[ 1 ] = green;
-	tri->verts[ 2 ].color[ 2 ] = blue;
-	tri->verts[ 2 ].color[ 3 ] = alpha;
-
-	tri->verts[ 3 ].xyz = right - up;
-	tri->verts[ 3 ].color[ 0 ] = red;
-	tri->verts[ 3 ].color[ 1 ] = green;
-	tri->verts[ 3 ].color[ 2 ] = blue;
-	tri->verts[ 3 ].color[ 3 ] = alpha;
 
 	R_BoundTriSurf( tri );
-
 	staticModel->bounds = tri->bounds;
-
 	return staticModel;
 }
 
@@ -202,16 +375,17 @@ idRenderModelSprite::Bounds
 */
 idBounds idRenderModelSprite::Bounds( const struct renderEntity_s* renderEntity ) const
 {
-	idBounds b;
+	const idMaterial* spriteMaterial = R_GetSpriteMaterial( renderEntity );
+	float width, height;
+	R_GetSpriteDimensions( renderEntity, spriteMaterial, width, height );
+	const idVec2 pivot = R_GetSpritePivot( renderEntity, spriteMaterial );
 
-	b.Zero();
-	if( renderEntity == NULL )
-	{
-		b.ExpandSelf( 8.0f );
-	}
-	else
-	{
-		b.ExpandSelf( Max( renderEntity->shaderParms[ SHADERPARM_SPRITE_WIDTH ], renderEntity->shaderParms[ SHADERPARM_SPRITE_HEIGHT ] ) * 0.5f );
-	}
-	return b;
+	const float maxHorizontal = Max( pivot.x, 1.0f - pivot.x ) * width;
+	const float maxVertical = Max( pivot.y, 1.0f - pivot.y ) * height;
+	const float radius = idMath::Sqrt( maxHorizontal * maxHorizontal + maxVertical * maxVertical );
+
+	idBounds bounds;
+	bounds.Zero();
+	bounds.ExpandSelf( radius );
+	return bounds;
 }
