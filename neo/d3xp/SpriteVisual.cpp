@@ -331,7 +331,7 @@ void idSpriteVisual::RefreshMappedAnimation()
 {
 	// A full-body billboard has one visible animation. Prefer an explicit
 	// all-body animation, then torso actions, then leg locomotion, then head.
-	const int channelOrder[] = { ANIMCHANNEL_ALL, ANIMCHANNEL_TORSO, ANIMCHANNEL_LEGS, ANIMCHANNEL_HEAD };
+	const int channelOrder[] = { ANIMCHANNEL_ALL, ANIMCHANNEL_TORSO, ANIMCHANNEL_LEGS, ANIMCHANNEL_HEAD, ANIMCHANNEL_EYELIDS };
 	const idDeclSprite* selectedDecl = NULL;
 	const char* selectedName = "";
 	int selectedChannel = -1;
