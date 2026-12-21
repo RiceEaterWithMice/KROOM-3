@@ -4474,14 +4474,7 @@ void idAnimator::SyncAnimChannels( int channelNum, int fromChannelNum, int curre
 	if( entity != NULL && entity->IsType( idAnimatedEntity::Type ) )
 	{
 		idSpriteVisual& spriteVisual = static_cast<idAnimatedEntity*>( entity )->GetSpriteVisual();
-		if( fromBlend.AnimName()[0] != '\0' )
-		{
-			spriteVisual.PlayMappedAnimation( channelNum, fromBlend.AnimName(), fromBlend.GetCycleCount() < 0 );
-		}
-		else
-		{
-			spriteVisual.ClearMappedAnimation( channelNum );
-		}
+		spriteVisual.SyncMappedAnimation( channelNum, fromBlend.AnimName(), fromBlend.GetCycleCount() < 0 );
 	}
 
 	// disable framecommands on the current channel so that commands aren't called twice
