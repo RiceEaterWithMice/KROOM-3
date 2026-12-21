@@ -94,7 +94,7 @@ void idSpriteAnimationState::RefreshVisual()
 
 	if( animationName.Length() )
 	{
-		const char* declaration = FindMapping( animationMappings, animationName.c_str() );
+		const char* declaration = GetMappedDeclaration( animationName.c_str(), true );
 		if( declaration )
 		{
 			SelectDeclaration( declaration, cycle, false );
@@ -326,6 +326,8 @@ bool idSpriteAnimationState::PlayIdleAnimation( const char* animation )
 
 void idSpriteAnimationState::Stop( int blendFrames )
 {
+	stateName.Clear();
+	idleAnim = false;
 	animBlendFrames = 0;
 	lastAnimBlendFrames = blendFrames;
 	cycle = false;
@@ -835,10 +837,6 @@ idActorAnimationState* idSpriteAI::GetAnimationStateAdapter()
 	return &spriteAnimationState;
 }
 
-bool idSpriteAI::UsesSkeletalAnimationChannels() const
-{
-	return false;
-}
 
 
 /*
@@ -968,10 +966,6 @@ idActorAnimationState* idSpritePlayer::GetAnimationStateAdapter()
 	return &spriteAnimationState;
 }
 
-bool idSpritePlayer::UsesSkeletalAnimationChannels() const
-{
-	return false;
-}
 
 
 /*
@@ -1013,10 +1007,12 @@ void idSpriteWeapon::ConfigureSpriteVisuals()
 	if( worldModel )
 	{
 		worldSpriteVisual.SetOwner( worldModel );
-		worldSpriteVisual.Init( worldModel, definition->dict, "sprite_world", "sprite_world", worldModel->fl.networkSync );
-		worldSpriteVisual.SuppressOwnerModel();
-		worldSpriteVisual.SetHidden( worldModel->IsHidden() );
-		worldSpriteVisual.SyncRenderFlags();
+		if( worldSpriteVisual.Init( worldModel, definition->dict, "sprite_world", "sprite_world", worldModel->fl.networkSync ) && worldSpriteVisual.IsConfigured() )
+		{
+			worldSpriteVisual.SuppressOwnerModel();
+			worldSpriteVisual.SetHidden( worldModel->IsHidden() );
+			worldSpriteVisual.SyncRenderFlags();
+		}
 	}
 
 	if( viewSpriteVisual.IsConfigured() )
@@ -1138,7 +1134,6 @@ void idSpriteWeapon::ShowWorldModel()
 
 void idSpriteWeapon::PresentWeapon( bool showViewModel )
 {
-	ConfigureSpriteVisuals();
 	idWeapon::PresentWeapon( showViewModel );
 	SyncSpriteVisuals();
 }
