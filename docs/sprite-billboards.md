@@ -187,13 +187,14 @@ float playing = actor.isBillboardSpritePlaying();
 actor.pauseBillboardSprite();
 actor.resumeBillboardSprite();
 actor.stopBillboardSprite();
+actor.clearBillboardSprite(); // restore the original 3D model and render overrides
 ```
 
-The playback and facing strings are `loop|once|pingpong` and `camera|upright|directional`. Boolean-style results use the engine's float event return convention (1.0 or 0.0).
+The playback and facing strings are `loop|once|pingpong` and `camera|upright|directional`. `clearBillboardSprite` restores the saved native model, custom material, pivot override, and sprite shader parameters. Boolean-style results use the engine's float event return convention (1.0 or 0.0).
 
 ### Save, snapshot, and renderer behavior
 
-- The controller is saved/restored by `idAnimatedEntity`, including declaration, original model name, frame/timing, rate, size, playback, and facing state.
+- The controller is saved/restored by `idAnimatedEntity`, including declaration, original model name, original custom material/pivot/sprite shader parameters, frame/timing, rate, size, playback, and facing state. The save system invokes each superclass serializer automatically, so the same component state is included for `idActor`, `idAI`, `idPlayer`, and `idWeapon` without duplicate derived-class fields.
 - `idAnimatedEntity` snapshots include the controller state. `idAI` and ordinary `idActor` descendants inherit it; the custom `idPlayer` and `idWeapon` snapshot implementations explicitly call the animated-entity base methods.
 - The weapon world model is a separate networked entity and carries its own component snapshot.
 - Runtime sprite changes need `networkSync "1"` on the corresponding entity definition. All peers must have matching sprite declaration content/order because the current declaration remap helpers are identity mappings.
