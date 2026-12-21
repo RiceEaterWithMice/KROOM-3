@@ -516,3 +516,85 @@ void idSpriteVisual::Restore( idRestoreGame* savefile )
 	Apply();
 	SetRenderFrame( currentFrame );
 }
+
+void idAnimatedEntity::Event_SetBillboardSpriteDecl( const char* declName )
+{
+	spriteVisual.SetSprite( declName );
+}
+
+void idAnimatedEntity::Event_PlayBillboardSprite()
+{
+	spriteVisual.Play();
+}
+
+void idAnimatedEntity::Event_PauseBillboardSprite()
+{
+	spriteVisual.Pause();
+}
+
+void idAnimatedEntity::Event_ResumeBillboardSprite()
+{
+	spriteVisual.Resume();
+}
+
+void idAnimatedEntity::Event_StopBillboardSprite()
+{
+	spriteVisual.Stop();
+}
+
+void idAnimatedEntity::Event_SetBillboardSpriteFrame( int frame )
+{
+	spriteVisual.SetFrame( frame );
+}
+
+void idAnimatedEntity::Event_GetBillboardSpriteFrame()
+{
+	ReturnFloat( ( float )spriteVisual.GetCurrentFrame() );
+}
+
+void idAnimatedEntity::Event_SetBillboardSpriteFrameRate( float framesPerSecond )
+{
+	spriteVisual.SetFrameRate( framesPerSecond );
+}
+
+void idAnimatedEntity::Event_SetBillboardSpritePlayback( const char* mode )
+{
+	if( !idStr::Icmp( mode, "loop" ) )
+	{
+		spriteVisual.SetPlaybackMode( SPRITE_PLAYBACK_LOOP );
+	}
+	else if( !idStr::Icmp( mode, "once" ) )
+	{
+		spriteVisual.SetPlaybackMode( SPRITE_PLAYBACK_ONCE );
+	}
+	else if( !idStr::Icmp( mode, "pingpong" ) )
+	{
+		spriteVisual.SetPlaybackMode( SPRITE_PLAYBACK_PINGPONG );
+	}
+}
+
+void idAnimatedEntity::Event_SetBillboardSpriteFacing( const char* mode )
+{
+	if( !idStr::Icmp( mode, "camera" ) )
+	{
+		spriteVisual.SetFacingMode( SPRITE_DECL_FACING_CAMERA );
+	}
+	else if( !idStr::Icmp( mode, "upright" ) )
+	{
+		spriteVisual.SetFacingMode( SPRITE_DECL_FACING_UPRIGHT );
+	}
+	else if( !idStr::Icmp( mode, "directional" ) )
+	{
+		spriteVisual.SetFacingMode( SPRITE_DECL_FACING_DIRECTIONAL );
+	}
+}
+
+void idAnimatedEntity::Event_SetBillboardSpriteSize( float width, float height )
+{
+	spriteVisual.SetSize( width, height );
+}
+
+void idAnimatedEntity::Event_IsBillboardSpritePlaying()
+{
+	ReturnFloat( spriteVisual.IsPlaying() ? 1.0f : 0.0f );
+}
