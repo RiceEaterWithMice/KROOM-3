@@ -6123,6 +6123,7 @@ idAnimatedEntity::ClientPredictionThink
 */
 void idAnimatedEntity::ClientPredictionThink()
 {
+	spriteVisual.Update( gameLocal.time );
 	RunPhysics();
 	UpdateAnimation();
 	Present();
@@ -6135,6 +6136,7 @@ idAnimatedEntity::ClientThink
 */
 void idAnimatedEntity::ClientThink( const int curTime, const float fraction, const bool predict )
 {
+	spriteVisual.Update( curTime );
 	InterpolatePhysics( fraction );
 	UpdateAnimation();
 	Present();
@@ -6149,6 +6151,7 @@ void idAnimatedEntity::Think()
 {
 	RunPhysics();
 	UpdateAnimation();
+	spriteVisual.Update( gameLocal.time );
 	Present();
 	UpdateDamageEffects();
 }
@@ -6160,7 +6163,6 @@ idAnimatedEntity::Present
 */
 void idAnimatedEntity::Present()
 {
-	spriteVisual.Update( gameLocal.time );
 	idEntity::Present();
 }
 
