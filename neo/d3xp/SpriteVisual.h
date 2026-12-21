@@ -81,6 +81,15 @@ public:
 	void			SetPlaybackMode( spritePlaybackMode_t mode );
 	void			SetFacingMode( spriteDeclFacingMode_t mode );
 	void			SetSize( float width, float height );
+	bool			SetShaderParm( int parmnum, float value );
+	void			RefreshMaterial();
+
+	// Existing idAnimator calls and idAnimState transitions feed this mapping layer.
+	void			SetAnimationState( int channel, const char* stateName );
+	void			PlayMappedAnimation( int channel, const char* animationName, bool cycle );
+	void			ClearMappedAnimation( int channel );
+	bool			SetAnimationMapping( const char* animationName, const char* spriteDeclName, int channel = -1 );
+	void			ClearAnimationMappings();
 
 	void			Update( int currentTime );
 	void			Apply();
