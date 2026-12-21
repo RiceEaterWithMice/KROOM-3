@@ -280,9 +280,9 @@ public:
 	virtual renderEntity_t* GetRenderEntity();
 	virtual int				GetModelDefHandle();
 	virtual void			SetModel( const char* modelname );
-	void					SetSkin( const idDeclSkin* skin );
+	virtual void			SetSkin( const idDeclSkin* skin );
 	const idDeclSkin* 		GetSkin() const;
-	void					SetShaderParm( int parmnum, float value );
+	virtual void			SetShaderParm( int parmnum, float value );
 	virtual void			SetColor( float red, float green, float blue );
 	virtual void			SetColor( const idVec3& color );
 	virtual void			GetColor( idVec3& out ) const;
@@ -700,6 +700,8 @@ public:
 
 	virtual idAnimator* 	GetAnimator();
 	virtual void			SetModel( const char* modelname );
+	virtual void			SetSkin( const idDeclSkin* skin );
+	virtual void			SetShaderParm( int parmnum, float value );
 
 	idSpriteVisual& GetSpriteVisual()
 	{
@@ -740,6 +742,8 @@ private:
 	void 					Event_GetJointPos( jointHandle_t jointnum );
 	void 					Event_GetJointAngle( jointHandle_t jointnum );
 	void					Event_SetBillboardSpriteDecl( const char* declName );
+	void					Event_SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName );
+	void					Event_ClearBillboardSpriteAnimationMappings();
 	void					Event_ClearBillboardSprite();
 	void					Event_PlayBillboardSprite();
 	void					Event_PauseBillboardSprite();
