@@ -1,6 +1,6 @@
 # Sprite billboards
 
-This note records the current sprite renderer/entity design and the inheritance investigation.
+This note records the current renderer, declaration, runtime entity, scripting, network snapshot, and inheritance design.
 
 ## Current architecture
 
