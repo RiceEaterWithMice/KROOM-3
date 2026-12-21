@@ -633,11 +633,8 @@ void idSpriteVisual::ApplyRenderState()
 	const idDeclSkin* skin = owner->GetSkin();
 	if( skin != NULL )
 	{
-		const idMaterial* remappedMaterial = skin->RemapShaderBySkin( spriteMaterial );
-		if( remappedMaterial != NULL )
-		{
-			spriteMaterial = remappedMaterial;
-		}
+		// Honor a skin mapping even when it intentionally resolves to no material.
+		spriteMaterial = skin->RemapShaderBySkin( spriteMaterial );
 	}
 	render->customShader = spriteMaterial;
 	render->spritePivot = spriteDecl->GetPivot();
