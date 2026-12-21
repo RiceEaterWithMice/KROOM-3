@@ -581,8 +581,10 @@ void idSpriteEntity::WriteToSnapshot( idBitMsg& msg ) const
 	msg.WriteBits( playing ? 1 : 0, 1 );
 	msg.WriteBits( paused ? 1 : 0, 1 );
 
-	const int elapsed = paused ? pausedElapsedTime : Max( 0, gameLocal.time - animationStartTime );
-	msg.WriteLong( elapsed );
+	// animationStartTime uses the server game-time clock. ClientThink receives
+	// that same clock (serverGameMs), so clients can calculate the same frame.
+	msg.WriteLong( animationStartTime );
+	msg.WriteLong( pausedElapsedTime );
 
 	const renderEntity_t* render = GetRenderEntity();
 	msg.WriteFloat( render != NULL ? render->shaderParms[ SHADERPARM_SPRITE_WIDTH ] : 0.0f );
@@ -610,7 +612,8 @@ void idSpriteEntity::ReadFromSnapshot( const idBitMsg& msg )
 	int snapshotFacingMode = msg.ReadBits( 2 );
 	const bool snapshotPlaying = msg.ReadBits( 1 ) != 0;
 	const bool snapshotPaused = msg.ReadBits( 1 ) != 0;
-	const int elapsed = Max( 0, msg.ReadLong() );
+	const int snapshotAnimationStartTime = msg.ReadLong();
+	const int snapshotPausedElapsedTime = Max( 0, msg.ReadLong() );
 	const float snapshotWidth = msg.ReadFloat();
 	const float snapshotHeight = msg.ReadFloat();
 	const bool snapshotHidden = msg.ReadBits( 1 ) != 0;
@@ -645,10 +648,16 @@ void idSpriteEntity::ReadFromSnapshot( const idBitMsg& msg )
 	facingMode = ( spriteDeclFacingMode_t )snapshotFacingMode;
 	playing = snapshotPlaying && spriteDecl != NULL;
 	paused = snapshotPaused && playing;
-	pausedElapsedTime = paused ? elapsed : 0;
-	animationStartTime = gameLocal.time - elapsed;
+	pausedElapsedTime = snapshotPausedElapsedTime;
+	animationStartTime = snapshotAnimationStartTime;
 
 	BecomeInactive( TH_THINK );
+	if( playing && !paused && frameRate > 0.0f && GetPlaybackFrameCount() > 1 )
+	{
+		// Keep this entity on the client's active list so ClientThink advances
+		// the animation between snapshots using synchronized server time.
+		BecomeActive( TH_THINK );
+	}
 
 	renderEntity_t* render = GetRenderEntity();
 	if( render != NULL )
@@ -675,13 +684,16 @@ void idSpriteEntity::ReadFromSnapshot( const idBitMsg& msg )
 		render->shaderParms[ SHADERPARM_SPRITE_HEIGHT ] = Max( 0.0f, snapshotHeight );
 		render->shaderParms[ SHADERPARM_SPRITE_FACING ] = ( float )facingMode;
 
-		if( snapshotHidden )
+		if( snapshotHidden != IsHidden() )
 		{
-			Hide();
-		}
-		else
-		{
-			Show();
+			if( snapshotHidden )
+			{
+				Hide();
+			}
+			else
+			{
+				Show();
+			}
 		}
 
 		if( spriteDecl != NULL )
