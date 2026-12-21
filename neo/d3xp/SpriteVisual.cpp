@@ -40,6 +40,9 @@ idSpriteVisual::idSpriteVisual()
 	spriteHeight = 0.0f;
 	playbackMode = SPRITE_PLAYBACK_LOOP;
 	facingMode = SPRITE_DECL_FACING_CAMERA;
+	frameRateOverridden = false;
+	playbackModeOverridden = false;
+	facingModeOverridden = false;
 	enabled = false;
 	playing = false;
 	paused = false;
@@ -339,7 +342,10 @@ void idSpriteVisual::RefreshMappedAnimation()
 		if( changed )
 		{
 			ActivateSprite( selectedDecl );
-			SetPlaybackMode( selectedPlayback );
+			if( !playbackModeOverridden )
+			{
+				playbackMode = selectedPlayback;
+			}
 			Play( true );
 		}
 		activeMappedAnimation = selectedName;
@@ -358,7 +364,10 @@ void idSpriteVisual::RefreshMappedAnimation()
 		{
 			ActivateSprite( defaultSpriteDecl );
 		}
-		SetPlaybackMode( defaultSpriteDecl->GetPlaybackMode() );
+		if( !playbackModeOverridden )
+		{
+			playbackMode = defaultSpriteDecl->GetPlaybackMode();
+		}
 		if( hadMappedAnimation )
 		{
 			if( defaultAutoPlay )
@@ -525,9 +534,18 @@ void idSpriteVisual::ActivateSprite( const idDeclSprite* decl )
 	frameOffset = 0;
 	animationStartTime = gameLocal.time;
 	pausedElapsedTime = 0;
-	frameRate = decl->GetFrameRate();
-	playbackMode = decl->GetPlaybackMode();
-	facingMode = decl->GetFacingMode();
+	if( !frameRateOverridden )
+	{
+		frameRate = decl->GetFrameRate();
+	}
+	if( !playbackModeOverridden )
+	{
+		playbackMode = decl->GetPlaybackMode();
+	}
+	if( !facingModeOverridden )
+	{
+		facingMode = decl->GetFacingMode();
+	}
 	// Keep entity size overrides when switching between mapped sprite clips.
 	enabled = true;
 	playing = false;
@@ -810,6 +828,7 @@ void idSpriteVisual::SetFrame( int frame )
 void idSpriteVisual::SetFrameRate( float framesPerSecond )
 {
 	frameRate = ( framesPerSecond >= 0.0f && framesPerSecond <= 10000.0f ) ? framesPerSecond : 0.0f;
+	frameRateOverridden = true;
 	if( playing )
 	{
 		frameOffset = currentFrame;
@@ -822,6 +841,7 @@ void idSpriteVisual::SetPlaybackMode( spritePlaybackMode_t mode )
 {
 	playbackMode = ( mode >= SPRITE_PLAYBACK_LOOP && mode <= SPRITE_PLAYBACK_PINGPONG ) ?
 		mode : SPRITE_PLAYBACK_LOOP;
+	playbackModeOverridden = true;
 }
 
 bool idSpriteVisual::SetShaderParm( int parmnum, float value )
@@ -867,6 +887,7 @@ void idSpriteVisual::SetFacingMode( spriteDeclFacingMode_t mode )
 {
 	facingMode = ( mode >= SPRITE_DECL_FACING_CAMERA && mode <= SPRITE_DECL_FACING_DIRECTIONAL ) ?
 		mode : SPRITE_DECL_FACING_CAMERA;
+	facingModeOverridden = true;
 
 	if( enabled )
 	{
@@ -986,6 +1007,9 @@ void idSpriteVisual::Save( idSaveGame* savefile ) const
 	savefile->WriteFloat( spriteHeight );
 	savefile->WriteInt( ( int )playbackMode );
 	savefile->WriteInt( ( int )facingMode );
+	savefile->WriteBool( frameRateOverridden );
+	savefile->WriteBool( playbackModeOverridden );
+	savefile->WriteBool( facingModeOverridden );
 	savefile->WriteBool( playing );
 	savefile->WriteBool( paused );
 }
@@ -1075,6 +1099,10 @@ void idSpriteVisual::Restore( idRestoreGame* savefile )
 	facingMode = mode >= SPRITE_DECL_FACING_CAMERA && mode <= SPRITE_DECL_FACING_DIRECTIONAL ?
 		( spriteDeclFacingMode_t )mode : SPRITE_DECL_FACING_CAMERA;
 
+	savefile->ReadBool( frameRateOverridden );
+	savefile->ReadBool( playbackModeOverridden );
+	savefile->ReadBool( facingModeOverridden );
+
 	savefile->ReadBool( playing );
 	savefile->ReadBool( paused );
 
@@ -1132,6 +1160,9 @@ void idSpriteVisual::WriteToSnapshot( idBitMsg& msg ) const
 	msg.WriteBits( ( int )facingMode, 2 );
 	msg.WriteBits( playing ? 1 : 0, 1 );
 	msg.WriteBits( paused ? 1 : 0, 1 );
+	msg.WriteBits( frameRateOverridden ? 1 : 0, 1 );
+	msg.WriteBits( playbackModeOverridden ? 1 : 0, 1 );
+	msg.WriteBits( facingModeOverridden ? 1 : 0, 1 );
 }
 
 void idSpriteVisual::ReadFromSnapshot( const idBitMsg& msg )
@@ -1156,6 +1187,9 @@ void idSpriteVisual::ReadFromSnapshot( const idBitMsg& msg )
 	int snapshotFacingMode = msg.ReadBits( 2 );
 	const bool snapshotPlaying = msg.ReadBits( 1 ) != 0;
 	const bool snapshotPaused = msg.ReadBits( 1 ) != 0;
+	const bool snapshotFrameRateOverridden = msg.ReadBits( 1 ) != 0;
+	const bool snapshotPlaybackModeOverridden = msg.ReadBits( 1 ) != 0;
+	const bool snapshotFacingModeOverridden = msg.ReadBits( 1 ) != 0;
 
 	if( !( snapshotFrameRate >= 0.0f && snapshotFrameRate <= 10000.0f ) )
 	{
@@ -1206,6 +1240,9 @@ void idSpriteVisual::ReadFromSnapshot( const idBitMsg& msg )
 	spriteHeight = snapshotHeight > 0.0f ? snapshotHeight : 0.0f;
 	playbackMode = ( spritePlaybackMode_t )snapshotPlaybackMode;
 	facingMode = ( spriteDeclFacingMode_t )snapshotFacingMode;
+	frameRateOverridden = snapshotFrameRateOverridden;
+	playbackModeOverridden = snapshotPlaybackModeOverridden;
+	facingModeOverridden = snapshotFacingModeOverridden;
 	playing = snapshotPlaying;
 	paused = snapshotPaused && playing;
 
