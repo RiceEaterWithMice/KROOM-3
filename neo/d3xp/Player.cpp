@@ -9268,6 +9268,7 @@ void idPlayer::Think()
 	if( !g_stopTime.GetBool() )
 	{
 		UpdateAnimation();
+		GetSpriteVisual().Update( gameLocal.time );
 
 		Present();
 
