@@ -274,10 +274,17 @@ void idSpriteVisual::Apply()
 		return;
 	}
 
-	// Explicitly invoke idEntity::SetModel so the native idAnimator model is
-	// not replaced by the special renderer model. AI, player, and weapon code
-	// can continue to query joints and update skeletal gameplay state.
+	// Change only the render model. The native idAnimator model remains intact.
 	owner->idEntity::SetModel( "_SPRITE" );
+	ApplyRenderState();
+}
+
+void idSpriteVisual::ApplyRenderState()
+{
+	if( !enabled || owner == NULL || spriteDecl == NULL )
+	{
+		return;
+	}
 
 	renderEntity_t* render = owner->GetRenderEntity();
 	if( render == NULL )
@@ -446,7 +453,7 @@ void idSpriteVisual::SetFacingMode( spriteDeclFacingMode_t mode )
 
 	if( enabled )
 	{
-		Apply();
+		ApplyRenderState();
 	}
 }
 
@@ -456,7 +463,7 @@ void idSpriteVisual::SetSize( float width, float height )
 	spriteHeight = height > 0.0f ? height : 0.0f;
 	if( enabled )
 	{
-		Apply();
+		ApplyRenderState();
 	}
 }
 
@@ -685,8 +692,7 @@ void idSpriteVisual::ReadFromSnapshot( const idBitMsg& msg )
 	playing = snapshotPlaying;
 	paused = snapshotPaused && playing;
 
-	Apply();
-	SetRenderFrame( currentFrame );
+	ApplyRenderState();
 }
 
 
