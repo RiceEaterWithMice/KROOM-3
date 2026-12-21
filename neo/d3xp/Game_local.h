@@ -910,6 +910,7 @@ extern const int	CINEMATIC_SKIP_DELAY;
 #include "BrittleFracture.h"
 
 #include "ai/AI.h"
+#include "SpriteGameplay.h"
 #include "anim/Anim_Testmodel.h"
 
 // menus
