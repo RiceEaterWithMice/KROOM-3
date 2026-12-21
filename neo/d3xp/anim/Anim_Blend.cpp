@@ -4350,6 +4350,10 @@ void idAnimator::Clear( int channelNum, int currentTime, int cleartime )
 	{
 		blend->Clear( currentTime, cleartime );
 	}
+	if( entity != NULL && entity->IsType( idAnimatedEntity::Type ) )
+	{
+		static_cast<idAnimatedEntity*>( entity )->GetSpriteVisual().StopMappedAnimation( channelNum );
+	}
 	ForceUpdate();
 }
 
@@ -4370,6 +4374,10 @@ void idAnimator::SetFrame( int channelNum, int animNum, int frame, int currentTi
 		return;
 	}
 
+	if( entity != NULL && entity->IsType( idAnimatedEntity::Type ) )
+	{
+		static_cast<idAnimatedEntity*>( entity )->GetSpriteVisual().PlayMappedAnimation( channelNum, AnimName( animNum ), false );
+	}
 	PushAnims( channelNum, currentTime, blendTime );
 	channels[ channelNum ][ 0 ].SetFrame( modelDef, animNum, frame, currentTime, blendTime );
 	if( entity )
@@ -4395,6 +4403,10 @@ void idAnimator::CycleAnim( int channelNum, int animNum, int currentTime, int bl
 		return;
 	}
 
+	if( entity != NULL && entity->IsType( idAnimatedEntity::Type ) )
+	{
+		static_cast<idAnimatedEntity*>( entity )->GetSpriteVisual().PlayMappedAnimation( channelNum, AnimName( animNum ), true );
+	}
 	PushAnims( channelNum, currentTime, blendTime );
 	channels[ channelNum ][ 0 ].CycleAnim( modelDef, animNum, currentTime, blendTime );
 	if( entity )
@@ -4420,6 +4432,10 @@ void idAnimator::PlayAnim( int channelNum, int animNum, int currentTime, int ble
 		return;
 	}
 
+	if( entity != NULL && entity->IsType( idAnimatedEntity::Type ) )
+	{
+		static_cast<idAnimatedEntity*>( entity )->GetSpriteVisual().PlayMappedAnimation( channelNum, AnimName( animNum ), false );
+	}
 	PushAnims( channelNum, currentTime, blendTime );
 	channels[ channelNum ][ 0 ].PlayAnim( modelDef, animNum, currentTime, blendTime );
 	if( entity )
