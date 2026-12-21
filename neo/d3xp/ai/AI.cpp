@@ -1252,7 +1252,7 @@ void idAI::Think()
 
 		if( num_cinematics )
 		{
-			if( !IsHidden() && torsoAnim.AnimDone( 0 ) )
+			if( !IsHidden() && AnimDone( ANIMCHANNEL_TORSO, 0 ) )
 			{
 				PlayCinematic();
 			}
@@ -2769,13 +2769,13 @@ void idAI::Turn()
 	}
 
 	// check if the animator has marker this anim as non-turning
-	if( !legsAnim.Disabled() && !legsAnim.AnimDone( 0 ) )
+	if( !IsAnimStateDisabled( ANIMCHANNEL_LEGS ) && !AnimDone( ANIMCHANNEL_LEGS, 0 ) )
 	{
-		animflags = legsAnim.GetAnimFlags();
+		animflags = GetAnimFlags( ANIMCHANNEL_LEGS );
 	}
 	else
 	{
-		animflags = torsoAnim.GetAnimFlags();
+		animflags = GetAnimFlags( ANIMCHANNEL_TORSO );
 	}
 	if( animflags.ai_no_turn )
 	{
