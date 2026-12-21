@@ -517,6 +517,102 @@ void idSpriteVisual::Restore( idRestoreGame* savefile )
 	SetRenderFrame( currentFrame );
 }
 
+
+void idSpriteVisual::WriteToSnapshot( idBitMsg& msg ) const
+{
+	msg.WriteBits( enabled ? 1 : 0, 1 );
+	if( !enabled || spriteDecl == NULL )
+	{
+		return;
+	}
+
+	msg.WriteLong( gameLocal.ServerRemapDecl( -1, DECL_SPRITE, spriteDecl->Index() ) );
+	msg.WriteLong( currentFrame );
+	msg.WriteLong( frameOffset );
+	msg.WriteLong( animationStartTime );
+	msg.WriteLong( pausedElapsedTime );
+	msg.WriteFloat( frameRate );
+	msg.WriteFloat( spriteWidth );
+	msg.WriteFloat( spriteHeight );
+	msg.WriteBits( ( int )playbackMode, 2 );
+	msg.WriteBits( ( int )facingMode, 2 );
+	msg.WriteBits( playing ? 1 : 0, 1 );
+	msg.WriteBits( paused ? 1 : 0, 1 );
+}
+
+void idSpriteVisual::ReadFromSnapshot( const idBitMsg& msg )
+{
+	const bool snapshotEnabled = msg.ReadBits( 1 ) != 0;
+	if( !snapshotEnabled )
+	{
+		ClearSprite( true );
+		return;
+	}
+
+	const int declIndex = gameLocal.ClientRemapDecl( DECL_SPRITE, msg.ReadLong() );
+	const int snapshotFrame = msg.ReadLong();
+	const int snapshotFrameOffset = msg.ReadLong();
+	const int snapshotAnimationStartTime = msg.ReadLong();
+	const int snapshotPausedElapsedTime = Max( 0, msg.ReadLong() );
+	float snapshotFrameRate = msg.ReadFloat();
+	const float snapshotWidth = msg.ReadFloat();
+	const float snapshotHeight = msg.ReadFloat();
+	int snapshotPlaybackMode = msg.ReadBits( 2 );
+	int snapshotFacingMode = msg.ReadBits( 2 );
+	const bool snapshotPlaying = msg.ReadBits( 1 ) != 0;
+	const bool snapshotPaused = msg.ReadBits( 1 ) != 0;
+
+	if( !( snapshotFrameRate >= 0.0f && snapshotFrameRate <= 10000.0f ) )
+	{
+		snapshotFrameRate = 0.0f;
+	}
+	if( snapshotPlaybackMode < SPRITE_PLAYBACK_LOOP || snapshotPlaybackMode > SPRITE_PLAYBACK_PINGPONG )
+	{
+		snapshotPlaybackMode = SPRITE_PLAYBACK_LOOP;
+	}
+	if( snapshotFacingMode < SPRITE_DECL_FACING_CAMERA || snapshotFacingMode > SPRITE_DECL_FACING_DIRECTIONAL )
+	{
+		snapshotFacingMode = SPRITE_DECL_FACING_CAMERA;
+	}
+
+	const idDecl* snapshotDecl = NULL;
+	if( declIndex >= 0 && declIndex < declManager->GetNumDecls( DECL_SPRITE ) )
+	{
+		snapshotDecl = declManager->DeclByIndex( DECL_SPRITE, declIndex );
+	}
+
+	if( snapshotDecl == NULL || snapshotDecl->GetState() != DS_PARSED )
+	{
+		ClearSprite( true );
+		return;
+	}
+
+	if( !enabled || spriteDecl != snapshotDecl )
+	{
+		if( !SetSprite( static_cast<const idDeclSprite*>( snapshotDecl ) ) )
+		{
+			ClearSprite( true );
+			return;
+		}
+	}
+
+	currentFrame = Max( 0, snapshotFrame );
+	frameOffset = Max( 0, snapshotFrameOffset );
+	animationStartTime = snapshotAnimationStartTime;
+	pausedElapsedTime = snapshotPausedElapsedTime;
+	frameRate = snapshotFrameRate;
+	spriteWidth = Max( 0.0f, snapshotWidth );
+	spriteHeight = Max( 0.0f, snapshotHeight );
+	playbackMode = ( spritePlaybackMode_t )snapshotPlaybackMode;
+	facingMode = ( spriteDeclFacingMode_t )snapshotFacingMode;
+	playing = snapshotPlaying;
+	paused = snapshotPaused && playing;
+
+	Apply();
+	SetRenderFrame( currentFrame );
+}
+
+
 void idAnimatedEntity::Event_SetBillboardSpriteDecl( const char* declName )
 {
 	spriteVisual.SetSprite( declName );
