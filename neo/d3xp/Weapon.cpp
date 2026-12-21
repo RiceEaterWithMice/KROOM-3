@@ -1733,6 +1733,7 @@ void idWeapon::SetModel( const char* modelname )
 	Hide();
 	if( GetSpriteVisual().IsEnabled() )
 	{
+		GetSpriteVisual().ResetMappedAnimations();
 		GetSpriteVisual().Apply();
 	}
 }
