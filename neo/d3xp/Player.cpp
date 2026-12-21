@@ -11852,6 +11852,7 @@ idPlayer::WriteToSnapshot
 */
 void idPlayer::WriteToSnapshot( idBitMsg& msg ) const
 {
+	idAnimatedEntity::WriteToSnapshot( msg );
 	physicsObj.WriteToSnapshot( msg );
 	WriteBindToSnapshot( msg );
 	// Only remote players will use these actual viewangles.
@@ -11909,6 +11910,8 @@ idPlayer::ReadFromSnapshot
 */
 void idPlayer::ReadFromSnapshot( const idBitMsg& msg )
 {
+	idAnimatedEntity::ReadFromSnapshot( msg );
+
 	int		oldHealth, newIdealWeapon, weaponSpawnId;
 	int		flashlightSpawnId;
 	bool	newHitToggle;
