@@ -30,6 +30,7 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "Game_local.h"
+#include "SpriteVisual.h"
 
 
 /***********************************************************************
@@ -460,6 +461,7 @@ idActor::idActor
 */
 idActor::idActor()
 {
+	spriteVisual			= new idSpriteVisual( this );
 	viewAxis.Identity();
 
 	scriptThread		= NULL;		// initialized by ConstructScriptObject, which is called by idEntity::Spawn
@@ -519,6 +521,9 @@ idActor::~idActor()
 {
 	int i;
 	idEntity* ent;
+
+	delete spriteVisual;
+	spriteVisual = NULL;
 
 	DeconstructScriptObject();
 	scriptObject.Free();
@@ -730,6 +735,36 @@ void idActor::FinishSetup()
 	}
 
 	SetupBody();
+	InitSpriteVisual();
+}
+
+/*
+================
+idActor::InitSpriteVisual
+================
+*/
+void idActor::InitSpriteVisual()
+{
+	if( !spriteVisual )
+	{
+		spriteVisual = new idSpriteVisual( this );
+	}
+
+	idStr spriteName = spawnArgs.GetString( "sprite", "" );
+	if( !spriteName.Length() )
+	{
+		return;
+	}
+
+	if( spriteVisual->Init( this, spawnArgs, "sprite", "sprite", fl.networkSync ) )
+	{
+		spriteVisual->SuppressOwnerModel();
+		// Keep the head attachment and animator for gameplay/joints without
+		// drawing its skeletal mesh over the full-body billboard.
+		spriteVisual->SuppressEntityModel( head.GetEntity() );
+		spriteVisual->SetHidden( IsHidden() );
+		spriteVisual->SyncRenderFlags();
+	}
 }
 
 /*
@@ -989,6 +1024,7 @@ void idActor::Save( idSaveGame* savefile ) const
 	}
 
 	savefile->WriteInt( damageCap );
+	spriteVisual->Save( savefile );
 
 }
 
@@ -1109,6 +1145,13 @@ void idActor::Restore( idRestoreGame* savefile )
 	}
 
 	savefile->ReadInt( damageCap );
+	spriteVisual->Restore( savefile );
+	if( spriteVisual->IsConfigured() )
+	{
+		spriteVisual->SuppressOwnerModel();
+		spriteVisual->SuppressEntityModel( head.GetEntity() );
+		spriteVisual->SyncRenderFlags();
+	}
 }
 
 /*
