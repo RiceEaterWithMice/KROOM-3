@@ -206,6 +206,18 @@ void idSpriteVisual::ClearMappedAnimation( int channel )
 	RefreshMappedAnimation();
 }
 
+void idSpriteVisual::StopMappedAnimation( int channel )
+{
+	if( channel < 0 || channel >= ANIM_NumAnimChannels )
+	{
+		return;
+	}
+
+	animationChannels[channel].animationName.Clear();
+	animationChannels[channel].cycle = false;
+	RefreshMappedAnimation();
+}
+
 bool idSpriteVisual::SetAnimationMapping( const char* animationName, const char* spriteDeclName, int channel )
 {
 	if( animationName == NULL || animationName[0] == '\0' || channel < -1 || channel >= ANIM_NumAnimChannels )
