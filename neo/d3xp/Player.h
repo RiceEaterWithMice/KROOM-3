@@ -453,7 +453,7 @@ public:
 	idPlayer();
 	virtual					~idPlayer();
 
-	void					Spawn();
+	virtual void			Spawn();
 	void					Think();
 
 	// save games
