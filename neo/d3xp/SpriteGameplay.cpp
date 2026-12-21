@@ -22,6 +22,17 @@ or (at your option) any later version.
 #include "SpriteGameplay.h"
 
 
+const idEventDef EV_Sprite_GetBillboard( "getBillboardSprite", NULL, 'e' );
+const idEventDef EV_Sprite_ClearBillboard( "clearBillboardSprite", NULL );
+const idEventDef EV_Sprite_SetAnimationMapping( "setBillboardSpriteAnimationMapping", "ss" );
+const idEventDef EV_Sprite_SetStateMapping( "setBillboardSpriteStateMapping", "ss" );
+const idEventDef EV_Sprite_ClearAnimationMappings( "clearBillboardSpriteAnimationMappings", NULL );
+
+const idEventDef EV_Sprite_GetView( "getViewSpriteEntity", NULL, 'e' );
+const idEventDef EV_Sprite_GetWorld( "getWorldSpriteEntity", NULL, 'e' );
+const idEventDef EV_Sprite_ClearView( "clearViewSprite", NULL );
+const idEventDef EV_Sprite_ClearWorld( "clearWorldSprite", NULL );
+
 /*
 ===============================================================================
 
@@ -464,6 +475,13 @@ void idSpriteAnimationState::SetAnimationMapping( const char* animationName, con
 	AddMapping( animationMappings, animationName, spriteDeclName );
 }
 
+void idSpriteAnimationState::ClearMappings()
+{
+	animationMappings.Clear();
+	stateMappings.Clear();
+	Reset();
+}
+
 void idSpriteAnimationState::SetStateMapping( const char* stateName, const char* spriteDeclName )
 {
 	AddMapping( stateMappings, stateName, spriteDeclName );
@@ -594,6 +612,11 @@ idSpriteActor
 */
 
 CLASS_DECLARATION( idActor, idSpriteActor )
+EVENT( EV_Sprite_GetBillboard, idSpriteActor::Event_GetBillboardSprite )
+EVENT( EV_Sprite_ClearBillboard, idSpriteActor::Event_ClearBillboardSprite )
+EVENT( EV_Sprite_SetAnimationMapping, idSpriteActor::Event_SetBillboardSpriteAnimationMapping )
+EVENT( EV_Sprite_SetStateMapping, idSpriteActor::Event_SetBillboardSpriteStateMapping )
+EVENT( EV_Sprite_ClearAnimationMappings, idSpriteActor::Event_ClearBillboardSpriteAnimationMappings )
 END_CLASS
 
 idSpriteActor::idSpriteActor() : spriteVisual( this )
@@ -702,6 +725,54 @@ void idSpriteActor::Present()
 	SyncSpriteVisual();
 }
 
+void idSpriteActor::ClearBillboardSprite()
+{
+	spriteAnimationState.Reset();
+	spriteVisual.Clear();
+}
+
+void idSpriteActor::SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName )
+{
+	spriteAnimationState.SetAnimationMapping( animationName, spriteDeclName );
+	spriteAnimationState.RefreshVisual();
+}
+
+void idSpriteActor::SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName )
+{
+	spriteAnimationState.SetStateMapping( stateName, spriteDeclName );
+	spriteAnimationState.RefreshVisual();
+}
+
+void idSpriteActor::ClearBillboardSpriteAnimationMappings()
+{
+	spriteAnimationState.ClearMappings();
+}
+
+void idSpriteActor::Event_GetBillboardSprite()
+{
+	idThread::ReturnEntity( spriteVisual.GetEntity() );
+}
+
+void idSpriteActor::Event_ClearBillboardSprite()
+{
+	ClearBillboardSprite();
+}
+
+void idSpriteActor::Event_SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName )
+{
+	SetBillboardSpriteAnimationMapping( animationName, spriteDeclName );
+}
+
+void idSpriteActor::Event_SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName )
+{
+	SetBillboardSpriteStateMapping( stateName, spriteDeclName );
+}
+
+void idSpriteActor::Event_ClearBillboardSpriteAnimationMappings()
+{
+	ClearBillboardSpriteAnimationMappings();
+}
+
 idActorAnimationState* idSpriteActor::GetAnimationStateAdapter()
 {
 	return &spriteAnimationState;
@@ -722,6 +793,11 @@ idSpriteAI
 */
 
 CLASS_DECLARATION( idAI, idSpriteAI )
+EVENT( EV_Sprite_GetBillboard, idSpriteAI::Event_GetBillboardSprite )
+EVENT( EV_Sprite_ClearBillboard, idSpriteAI::Event_ClearBillboardSprite )
+EVENT( EV_Sprite_SetAnimationMapping, idSpriteAI::Event_SetBillboardSpriteAnimationMapping )
+EVENT( EV_Sprite_SetStateMapping, idSpriteAI::Event_SetBillboardSpriteStateMapping )
+EVENT( EV_Sprite_ClearAnimationMappings, idSpriteAI::Event_ClearBillboardSpriteAnimationMappings )
 END_CLASS
 
 idSpriteAI::idSpriteAI() : spriteVisual( this )
@@ -835,6 +911,54 @@ void idSpriteAI::Present()
 	SyncSpriteVisual();
 }
 
+void idSpriteAI::ClearBillboardSprite()
+{
+	spriteAnimationState.Reset();
+	spriteVisual.Clear();
+}
+
+void idSpriteAI::SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName )
+{
+	spriteAnimationState.SetAnimationMapping( animationName, spriteDeclName );
+	spriteAnimationState.RefreshVisual();
+}
+
+void idSpriteAI::SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName )
+{
+	spriteAnimationState.SetStateMapping( stateName, spriteDeclName );
+	spriteAnimationState.RefreshVisual();
+}
+
+void idSpriteAI::ClearBillboardSpriteAnimationMappings()
+{
+	spriteAnimationState.ClearMappings();
+}
+
+void idSpriteAI::Event_GetBillboardSprite()
+{
+	idThread::ReturnEntity( spriteVisual.GetEntity() );
+}
+
+void idSpriteAI::Event_ClearBillboardSprite()
+{
+	ClearBillboardSprite();
+}
+
+void idSpriteAI::Event_SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName )
+{
+	SetBillboardSpriteAnimationMapping( animationName, spriteDeclName );
+}
+
+void idSpriteAI::Event_SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName )
+{
+	SetBillboardSpriteStateMapping( stateName, spriteDeclName );
+}
+
+void idSpriteAI::Event_ClearBillboardSpriteAnimationMappings()
+{
+	ClearBillboardSpriteAnimationMappings();
+}
+
 idActorAnimationState* idSpriteAI::GetAnimationStateAdapter()
 {
 	return &spriteAnimationState;
@@ -851,6 +975,11 @@ idSpritePlayer
 */
 
 CLASS_DECLARATION( idPlayer, idSpritePlayer )
+EVENT( EV_Sprite_GetBillboard, idSpritePlayer::Event_GetBillboardSprite )
+EVENT( EV_Sprite_ClearBillboard, idSpritePlayer::Event_ClearBillboardSprite )
+EVENT( EV_Sprite_SetAnimationMapping, idSpritePlayer::Event_SetBillboardSpriteAnimationMapping )
+EVENT( EV_Sprite_SetStateMapping, idSpritePlayer::Event_SetBillboardSpriteStateMapping )
+EVENT( EV_Sprite_ClearAnimationMappings, idSpritePlayer::Event_ClearBillboardSpriteAnimationMappings )
 END_CLASS
 
 idSpritePlayer::idSpritePlayer() : spriteVisual( this )
@@ -964,6 +1093,54 @@ void idSpritePlayer::Present()
 	SyncSpriteVisual();
 }
 
+void idSpritePlayer::ClearBillboardSprite()
+{
+	spriteAnimationState.Reset();
+	spriteVisual.Clear();
+}
+
+void idSpritePlayer::SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName )
+{
+	spriteAnimationState.SetAnimationMapping( animationName, spriteDeclName );
+	spriteAnimationState.RefreshVisual();
+}
+
+void idSpritePlayer::SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName )
+{
+	spriteAnimationState.SetStateMapping( stateName, spriteDeclName );
+	spriteAnimationState.RefreshVisual();
+}
+
+void idSpritePlayer::ClearBillboardSpriteAnimationMappings()
+{
+	spriteAnimationState.ClearMappings();
+}
+
+void idSpritePlayer::Event_GetBillboardSprite()
+{
+	idThread::ReturnEntity( spriteVisual.GetEntity() );
+}
+
+void idSpritePlayer::Event_ClearBillboardSprite()
+{
+	ClearBillboardSprite();
+}
+
+void idSpritePlayer::Event_SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName )
+{
+	SetBillboardSpriteAnimationMapping( animationName, spriteDeclName );
+}
+
+void idSpritePlayer::Event_SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName )
+{
+	SetBillboardSpriteStateMapping( stateName, spriteDeclName );
+}
+
+void idSpritePlayer::Event_ClearBillboardSpriteAnimationMappings()
+{
+	ClearBillboardSpriteAnimationMappings();
+}
+
 idActorAnimationState* idSpritePlayer::GetAnimationStateAdapter()
 {
 	return &spriteAnimationState;
@@ -980,6 +1157,10 @@ idSpriteWeapon
 */
 
 CLASS_DECLARATION( idWeapon, idSpriteWeapon )
+EVENT( EV_Sprite_GetView, idSpriteWeapon::Event_GetViewSpriteEntity )
+EVENT( EV_Sprite_GetWorld, idSpriteWeapon::Event_GetWorldSpriteEntity )
+EVENT( EV_Sprite_ClearView, idSpriteWeapon::Event_ClearViewSprite )
+EVENT( EV_Sprite_ClearWorld, idSpriteWeapon::Event_ClearWorldSprite )
 END_CLASS
 
 idSpriteWeapon::idSpriteWeapon() : viewSpriteVisual( this )
@@ -994,6 +1175,36 @@ void idSpriteWeapon::Spawn()
 {
 	idWeapon::Spawn();
 	worldSpriteVisual.SetOwner( GetWorldModel() );
+}
+
+void idSpriteWeapon::ClearViewSprite()
+{
+	viewSpriteVisual.Clear();
+}
+
+void idSpriteWeapon::ClearWorldSprite()
+{
+	worldSpriteVisual.Clear();
+}
+
+void idSpriteWeapon::Event_GetViewSpriteEntity()
+{
+	idThread::ReturnEntity( viewSpriteVisual.GetEntity() );
+}
+
+void idSpriteWeapon::Event_GetWorldSpriteEntity()
+{
+	idThread::ReturnEntity( worldSpriteVisual.GetEntity() );
+}
+
+void idSpriteWeapon::Event_ClearViewSprite()
+{
+	ClearViewSprite();
+}
+
+void idSpriteWeapon::Event_ClearWorldSprite()
+{
+	ClearWorldSprite();
 }
 
 void idSpriteWeapon::ConfigureSpriteVisuals()
@@ -1172,6 +1383,8 @@ idSpriteItem
 */
 
 CLASS_DECLARATION( idItem, idSpriteItem )
+EVENT( EV_Sprite_GetBillboard, idSpriteItem::Event_GetBillboardSprite )
+EVENT( EV_Sprite_ClearBillboard, idSpriteItem::Event_ClearBillboardSprite )
 END_CLASS
 
 idSpriteItem::idSpriteItem() : spriteVisual( this )
@@ -1186,6 +1399,21 @@ void idSpriteItem::Spawn()
 {
 	idItem::Spawn();
 	InitSpriteVisual();
+}
+
+void idSpriteItem::ClearBillboardSprite()
+{
+	spriteVisual.Clear();
+}
+
+void idSpriteItem::Event_GetBillboardSprite()
+{
+	idThread::ReturnEntity( spriteVisual.GetEntity() );
+}
+
+void idSpriteItem::Event_ClearBillboardSprite()
+{
+	ClearBillboardSprite();
 }
 
 void idSpriteItem::InitSpriteVisual()
