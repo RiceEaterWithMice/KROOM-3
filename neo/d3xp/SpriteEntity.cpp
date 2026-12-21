@@ -586,7 +586,7 @@ void idSpriteEntity::WriteToSnapshot( idBitMsg& msg ) const
 	msg.WriteLong( animationStartTime );
 	msg.WriteLong( pausedElapsedTime );
 
-	const renderEntity_t* render = GetRenderEntity();
+	const renderEntity_t* render = static_cast<const renderEntity_t*>( renderEntity );
 	msg.WriteFloat( render != NULL ? render->shaderParms[ SHADERPARM_SPRITE_WIDTH ] : 0.0f );
 	msg.WriteFloat( render != NULL ? render->shaderParms[ SHADERPARM_SPRITE_HEIGHT ] : 0.0f );
 	msg.WriteBits( IsHidden() ? 1 : 0, 1 );
