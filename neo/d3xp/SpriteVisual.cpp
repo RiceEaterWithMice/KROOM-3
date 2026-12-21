@@ -341,7 +341,7 @@ void idSpriteVisual::SetRenderFrame( int frame )
 	}
 }
 
-void idSpriteVisual::UpdateSpriteBounds()
+void idSpriteVisual::UpdateBounds()
 {
 	if( owner == NULL )
 	{
@@ -355,7 +355,15 @@ void idSpriteVisual::UpdateSpriteBounds()
 	}
 
 	render->bounds = render->hModel->Bounds( render );
-	owner->ClearPVSAreas();
+}
+
+void idSpriteVisual::UpdateSpriteBounds()
+{
+	UpdateBounds();
+	if( owner != NULL )
+	{
+		owner->ClearPVSAreas();
+	}
 }
 
 void idSpriteVisual::Play( bool restart )
