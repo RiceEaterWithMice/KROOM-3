@@ -29,6 +29,8 @@ If you have questions concerning this license or the applicable additional terms
 #ifndef __GAME_ENTITY_H__
 #define __GAME_ENTITY_H__
 
+#include "SpriteVisual.h"
+
 /*
 ===============================================================================
 
@@ -690,11 +692,21 @@ public:
 	virtual void			ClientPredictionThink();
 	virtual void			ClientThink( const int curTime, const float fraction, const bool predict );
 	virtual void			Think();
+	virtual void			Present();
 
 	void					UpdateAnimation();
 
 	virtual idAnimator* 	GetAnimator();
 	virtual void			SetModel( const char* modelname );
+
+	idSpriteVisual& GetSpriteVisual()
+	{
+		return spriteVisual;
+	}
+	const idSpriteVisual& GetSpriteVisual() const
+	{
+		return spriteVisual;
+	}
 
 	bool					GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& offset, idMat3& axis );
 	bool					GetJointTransformForAnim( jointHandle_t jointHandle, int animNum, int currentTime, idVec3& offset, idMat3& axis ) const;
@@ -713,6 +725,7 @@ public:
 	};
 
 protected:
+	idSpriteVisual			spriteVisual;
 	idAnimator				animator;
 	damageEffect_t* 		damageEffects;
 
@@ -724,6 +737,18 @@ private:
 	void 					Event_SetJointAngle( jointHandle_t jointnum, jointModTransform_t transform_type, const idAngles& angles );
 	void 					Event_GetJointPos( jointHandle_t jointnum );
 	void 					Event_GetJointAngle( jointHandle_t jointnum );
+	void					Event_SetBillboardSpriteDecl( const char* declName );
+	void					Event_PlayBillboardSprite();
+	void					Event_PauseBillboardSprite();
+	void					Event_ResumeBillboardSprite();
+	void					Event_StopBillboardSprite();
+	void					Event_SetBillboardSpriteFrame( int frame );
+	void					Event_GetBillboardSpriteFrame();
+	void					Event_SetBillboardSpriteFrameRate( float framesPerSecond );
+	void					Event_SetBillboardSpritePlayback( const char* mode );
+	void					Event_SetBillboardSpriteFacing( const char* mode );
+	void					Event_SetBillboardSpriteSize( float width, float height );
+	void					Event_IsBillboardSpritePlaying();
 };
 
 
