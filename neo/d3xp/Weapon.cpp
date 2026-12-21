@@ -31,6 +31,7 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "Game_local.h"
 #include "PredictedValue_impl.h"
+#include "SpriteVisual.h"
 
 /***********************************************************************
 
@@ -157,6 +158,8 @@ idWeapon::idWeapon()
 {
 	owner					= NULL;
 	worldModel				= NULL;
+	viewSpriteVisual		= new idSpriteVisual( this );
+	worldSpriteVisual		= new idSpriteVisual;
 	weaponDef				= NULL;
 	thread					= NULL;
 
@@ -196,6 +199,10 @@ idWeapon::~idWeapon()
 idWeapon::~idWeapon()
 {
 	Clear();
+	delete viewSpriteVisual;
+	viewSpriteVisual = NULL;
+	delete worldSpriteVisual;
+	worldSpriteVisual = NULL;
 	delete worldModel.GetEntity();
 }
 
@@ -212,6 +219,7 @@ void idWeapon::Spawn()
 		// setup the world model
 		worldModel = static_cast< idAnimatedEntity* >( gameLocal.SpawnEntityType( idAnimatedEntity::Type, NULL ) );
 		worldModel.GetEntity()->fl.networkSync = true;
+		worldSpriteVisual->SetOwner( worldModel.GetEntity() );
 	}
 
 	if( 1 /*!common->IsMultiplayer()*/ )
@@ -478,6 +486,8 @@ void idWeapon::Save( idSaveGame* savefile ) const
 		savefile->WriteRenderLight( light->light );
 	}
 
+	viewSpriteVisual->Save( savefile );
+	worldSpriteVisual->Save( savefile );
 }
 
 /*
@@ -719,6 +729,25 @@ void idWeapon::Restore( idRestoreGame* savefile )
 		}
 		weaponLights.Set( newLight.name, newLight );
 	}
+
+	viewSpriteVisual->SetOwner( this );
+	viewSpriteVisual->Restore( savefile );
+	if( viewSpriteVisual->IsConfigured() )
+	{
+		viewSpriteVisual->SuppressOwnerModel();
+	}
+
+	worldSpriteVisual->SetOwner( worldModel.GetEntity() );
+	worldSpriteVisual->Restore( savefile );
+	if( worldSpriteVisual->IsConfigured() )
+	{
+		worldSpriteVisual->SuppressOwnerModel();
+		if( worldModel.GetEntity() )
+		{
+			worldModel.GetEntity()->Hide();
+			worldSpriteVisual->SetHidden( false );
+		}
+	}
 }
 
 /***********************************************************************
@@ -734,6 +763,15 @@ idWeapon::Clear
 */
 void idWeapon::Clear()
 {
+	if( viewSpriteVisual )
+	{
+		viewSpriteVisual->Clear();
+	}
+	if( worldSpriteVisual )
+	{
+		worldSpriteVisual->Clear();
+	}
+
 	CancelEvents( &EV_Weapon_Clear );
 
 	DeconstructScriptObject();
@@ -953,11 +991,15 @@ void idWeapon::InitWorldModel( const idDeclEntityDef* def )
 	assert( ent );
 	assert( def );
 
+	worldSpriteVisual->Clear();
+	worldSpriteVisual->SetOwner( ent );
+
 	const char* model = def->dict.GetString( "model_world" );
 	const char* attach = def->dict.GetString( "joint_attach" );
+	const char* spriteWorld = def->dict.GetString( "sprite_world" );
 
 	ent->SetSkin( NULL );
-	if( model[0] && attach[0] )
+	if( attach[0] && ( model[0] || spriteWorld[0] ) )
 	{
 		ent->Show();
 		ent->SetModel( model );
@@ -984,9 +1026,24 @@ void idWeapon::InitWorldModel( const idDeclEntityDef* def )
 			worldModelRenderEntity->suppressShadowInViewID = owner->entityNumber + 1;
 			worldModelRenderEntity->suppressShadowInLightID = LIGHTID_VIEW_MUZZLE_FLASH + owner->entityNumber;
 		}
+
+		if( spriteWorld[0] && worldSpriteVisual->Init( ent, def->dict, "sprite_world", "sprite_world", true ) )
+		{
+			worldSpriteVisual->SuppressOwnerModel();
+			// The joint-attached entity remains an animation/transform anchor;
+			// its separate sprite child is the visible world weapon.
+			ent->Hide();
+			worldSpriteVisual->SetHidden( false );
+			worldSpriteVisual->SyncRenderFlags();
+		}
 	}
 	else
 	{
+		if( spriteWorld[0] && !attach[0] )
+		{
+			gameLocal.Warning( "Weapon '%s' defines sprite_world without joint_attach",
+				def->GetName() );
+		}
 		ent->SetModel( "" );
 		ent->Hide();
 	}
@@ -1084,6 +1141,12 @@ void idWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
 	// setup the view model
 	vmodel = weaponDef->dict.GetString( "model_view" );
 	SetModel( vmodel );
+	if( viewSpriteVisual->Init( this, weaponDef->dict, "sprite_view", "sprite_view", false ) )
+	{
+		viewSpriteVisual->SuppressOwnerModel();
+		viewSpriteVisual->SetHidden( IsHidden() );
+		viewSpriteVisual->SyncRenderFlags();
+	}
 
 	// setup the world model
 	InitWorldModel( weaponDef );
@@ -1874,10 +1937,11 @@ idWeapon::HideWeapon
 void idWeapon::HideWeapon()
 {
 	Hide();
-	if( worldModel.GetEntity() )
+	if( viewSpriteVisual )
 	{
-		worldModel.GetEntity()->Hide();
+		viewSpriteVisual->SetHidden( true );
 	}
+	HideWorldModel();
 	muzzleFlashEnd = 0;
 }
 
@@ -1889,10 +1953,11 @@ idWeapon::ShowWeapon
 void idWeapon::ShowWeapon()
 {
 	Show();
-	if( worldModel.GetEntity() )
+	if( viewSpriteVisual )
 	{
-		worldModel.GetEntity()->Show();
+		viewSpriteVisual->SetHidden( false );
 	}
+	ShowWorldModel();
 	if( lightOn )
 	{
 		MuzzleFlashLight();
@@ -1906,9 +1971,12 @@ idWeapon::HideWorldModel
 */
 void idWeapon::HideWorldModel()
 {
-	if( worldModel.GetEntity() )
+	idEntity* world = worldModel.GetEntity();
+	if( world )
 	{
-		worldModel.GetEntity()->Hide();
+		worldSpriteVisual->SetOwner( world );
+		worldSpriteVisual->SetHidden( true );
+		world->Hide();
 	}
 }
 
@@ -1919,9 +1987,19 @@ idWeapon::ShowWorldModel
 */
 void idWeapon::ShowWorldModel()
 {
-	if( worldModel.GetEntity() )
+	idEntity* world = worldModel.GetEntity();
+	if( world )
 	{
-		worldModel.GetEntity()->Show();
+		worldSpriteVisual->SetOwner( world );
+		if( worldSpriteVisual->GetEntity() )
+		{
+			world->Hide();
+			worldSpriteVisual->SetHidden( false );
+		}
+		else
+		{
+			world->Show();
+		}
 	}
 }
 
@@ -1945,10 +2023,11 @@ void idWeapon::OwnerDied()
 	}
 
 	Hide();
-	if( worldModel.GetEntity() )
+	if( viewSpriteVisual )
 	{
-		worldModel.GetEntity()->Hide();
+		viewSpriteVisual->SetHidden( true );
 	}
+	HideWorldModel();
 
 	// don't clear the weapon immediately since the owner might have killed himself by firing the weapon
 	// within the current stack frame
@@ -2579,6 +2658,12 @@ void idWeapon::PresentWeapon( bool showViewModel )
 	// crunch the depth range so it never pokes into walls this breaks the machine gun gui
 	renderEntity->weaponDepthHack = g_useWeaponDepthHack.GetBool();
 
+	if( viewSpriteVisual && viewSpriteVisual->IsConfigured() )
+	{
+		viewSpriteVisual->SetHidden( !showViewModel || IsHidden() );
+		viewSpriteVisual->SyncRenderFlags();
+	}
+
 	// present the model
 	if( showViewModel )
 	{
@@ -2601,6 +2686,11 @@ void idWeapon::PresentWeapon( bool showViewModel )
 		{
 			worldModel.GetEntity()->GetRenderEntity()->suppressShadowInViewID	= owner->entityNumber + 1;
 			worldModel.GetEntity()->GetRenderEntity()->suppressShadowInLightID = LIGHTID_VIEW_MUZZLE_FLASH + owner->entityNumber;
+		}
+		if( worldSpriteVisual )
+		{
+			worldSpriteVisual->SetOwner( worldModel.GetEntity() );
+			worldSpriteVisual->SyncRenderFlags();
 		}
 	}
 
