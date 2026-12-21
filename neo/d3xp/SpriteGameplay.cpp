@@ -1273,12 +1273,63 @@ bool idSpriteWeapon::RequiresWorldModelAnchor() const
 	return true;
 }
 
+void idSpriteWeapon::SetState( const char* stateName, int blendFrames )
+{
+	idWeapon::SetState( stateName, blendFrames );
+	ApplySpriteState( stateName );
+}
+
+void idSpriteWeapon::ApplySpriteState( const char* stateName )
+{
+	const idDeclEntityDef* definition = GetDeclEntityDef();
+	if( !definition || !stateName || !stateName[0] )
+	{
+		return;
+	}
+
+	idStr key = va( "sprite_view_state_%s", stateName );
+	const char* declaration = definition->dict.GetString( key );
+	if( !declaration[0] )
+	{
+		key = va( "sprite_view_anim_%s", stateName );
+		declaration = definition->dict.GetString( key );
+	}
+	if( declaration[0] && viewSpriteVisual.GetEntity() )
+	{
+		idSpriteEntity* sprite = viewSpriteVisual.GetEntity();
+		if( sprite->SetSprite( declaration ) )
+		{
+			sprite->Play( true );
+		}
+	}
+
+	key = va( "sprite_world_state_%s", stateName );
+	declaration = definition->dict.GetString( key );
+	if( !declaration[0] )
+	{
+		key = va( "sprite_world_anim_%s", stateName );
+		declaration = definition->dict.GetString( key );
+	}
+	if( declaration[0] && worldSpriteVisual.GetEntity() )
+	{
+		idSpriteEntity* sprite = worldSpriteVisual.GetEntity();
+		if( sprite->SetSprite( declaration ) )
+		{
+			sprite->Play( true );
+		}
+	}
+}
+
 void idSpriteWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
 {
 	viewSpriteVisual.Clear();
 	worldSpriteVisual.Clear();
 	idWeapon::GetWeaponDef( objectname, ammoinclip );
 	ConfigureSpriteVisuals();
+	if( state.Length() )
+	{
+		ApplySpriteState( state.c_str() );
+	}
 }
 
 void idSpriteWeapon::SetModel( const char* modelname )
@@ -1352,6 +1403,7 @@ void idSpriteWeapon::ShowWorldModel()
 
 void idSpriteWeapon::PresentWeapon( bool showViewModel )
 {
+	ConfigureSpriteVisuals();
 	idWeapon::PresentWeapon( showViewModel );
 	SyncSpriteVisuals();
 }
