@@ -665,6 +665,30 @@ void idSpriteActor::SetShaderParm( int parmnum, float value )
 	}
 }
 
+void idSpriteActor::SetColor( float red, float green, float blue )
+{
+	idEntity::SetColor( red, green, blue );
+	SyncSpriteVisual();
+}
+
+void idSpriteActor::SetColor( const idVec3& color )
+{
+	idEntity::SetColor( color );
+	SyncSpriteVisual();
+}
+
+void idSpriteActor::SetColor( const idVec4& color )
+{
+	idEntity::SetColor( color );
+	SyncSpriteVisual();
+}
+
+void idSpriteActor::Present()
+{
+	idActor::Present();
+	SyncSpriteVisual();
+}
+
 idActorAnimationState* idSpriteActor::GetAnimationStateAdapter()
 {
 	return &spriteAnimationState;
@@ -763,6 +787,30 @@ void idSpriteAI::SetShaderParm( int parmnum, float value )
 	}
 }
 
+void idSpriteAI::SetColor( float red, float green, float blue )
+{
+	idEntity::SetColor( red, green, blue );
+	SyncSpriteVisual();
+}
+
+void idSpriteAI::SetColor( const idVec3& color )
+{
+	idEntity::SetColor( color );
+	SyncSpriteVisual();
+}
+
+void idSpriteAI::SetColor( const idVec4& color )
+{
+	idEntity::SetColor( color );
+	SyncSpriteVisual();
+}
+
+void idSpriteAI::Present()
+{
+	idAI::Present();
+	SyncSpriteVisual();
+}
+
 idActorAnimationState* idSpriteAI::GetAnimationStateAdapter()
 {
 	return &spriteAnimationState;
@@ -859,6 +907,30 @@ void idSpritePlayer::SetShaderParm( int parmnum, float value )
 	{
 		spriteVisual.GetEntity()->SetShaderParm( parmnum, value );
 	}
+}
+
+void idSpritePlayer::SetColor( float red, float green, float blue )
+{
+	idEntity::SetColor( red, green, blue );
+	SyncSpriteVisual();
+}
+
+void idSpritePlayer::SetColor( const idVec3& color )
+{
+	idEntity::SetColor( color );
+	SyncSpriteVisual();
+}
+
+void idSpritePlayer::SetColor( const idVec4& color )
+{
+	idEntity::SetColor( color );
+	SyncSpriteVisual();
+}
+
+void idSpritePlayer::Present()
+{
+	idPlayer::Present();
+	SyncSpriteVisual();
 }
 
 idActorAnimationState* idSpritePlayer::GetAnimationStateAdapter()
@@ -968,6 +1040,24 @@ void idSpriteWeapon::SetShaderParm( int parmnum, float value )
 	{
 		viewSpriteVisual.GetEntity()->SetShaderParm( parmnum, value );
 	}
+	SyncSpriteVisuals();
+}
+
+void idSpriteWeapon::SetColor( float red, float green, float blue )
+{
+	idEntity::SetColor( red, green, blue );
+	SyncSpriteVisuals();
+}
+
+void idSpriteWeapon::SetColor( const idVec3& color )
+{
+	idEntity::SetColor( color );
+	SyncSpriteVisuals();
+}
+
+void idSpriteWeapon::SetColor( const idVec4& color )
+{
+	idEntity::SetColor( color );
 	SyncSpriteVisuals();
 }
 
@@ -1125,4 +1215,28 @@ void idSpriteItem::SetShaderParm( int parmnum, float value )
 	{
 		spriteVisual.GetEntity()->SetShaderParm( parmnum, value );
 	}
+}
+
+void idSpriteItem::SetColor( float red, float green, float blue )
+{
+	idEntity::SetColor( red, green, blue );
+	SyncSpriteVisual();
+}
+
+void idSpriteItem::SetColor( const idVec3& color )
+{
+	idEntity::SetColor( color );
+	SyncSpriteVisual();
+}
+
+void idSpriteItem::SetColor( const idVec4& color )
+{
+	idEntity::SetColor( color );
+	SyncSpriteVisual();
+}
+
+void idSpriteItem::Present()
+{
+	idItem::Present();
+	SyncSpriteVisual();
 }
