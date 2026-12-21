@@ -54,6 +54,288 @@ void idSpriteVisual::Init( idAnimatedEntity* entity )
 	owner = entity;
 }
 
+void idSpriteVisual::AddMapping( idList<spriteAnimationMapping_t>& mappings, const char* keySuffix, const char* declName )
+{
+	if( keySuffix == NULL || keySuffix[0] == '\0' || declName == NULL || declName[0] == '\0' )
+	{
+		return;
+	}
+
+	int channel = -1;
+	const char* mappingName = keySuffix;
+	if( !idStr::Icmpn( mappingName, "all_", 4 ) )
+	{
+		channel = ANIMCHANNEL_ALL;
+		mappingName += 4;
+	}
+	else if( !idStr::Icmpn( mappingName, "torso_", 6 ) )
+	{
+		channel = ANIMCHANNEL_TORSO;
+		mappingName += 6;
+	}
+	else if( !idStr::Icmpn( mappingName, "legs_", 5 ) )
+	{
+		channel = ANIMCHANNEL_LEGS;
+		mappingName += 5;
+	}
+	else if( !idStr::Icmpn( mappingName, "head_", 5 ) )
+	{
+		channel = ANIMCHANNEL_HEAD;
+		mappingName += 5;
+	}
+	else if( !idStr::Icmpn( mappingName, "eyelids_", 8 ) )
+	{
+		channel = ANIMCHANNEL_EYELIDS;
+		mappingName += 8;
+	}
+
+	if( mappingName[0] == '\0' )
+	{
+		return;
+	}
+
+	const idDecl* decl = declManager->FindType( DECL_SPRITE, declName, false );
+	if( decl == NULL || decl->GetState() != DS_PARSED )
+	{
+		gameLocal.Warning( "Entity '%s' has invalid sprite animation mapping '%s' -> '%s'",
+			owner != NULL ? owner->name.c_str() : "<no owner>", mappingName, declName );
+		return;
+	}
+
+	for( int i = 0; i < mappings.Num(); i++ )
+	{
+		if( mappings[i].channel == channel && !idStr::Icmp( mappings[i].name, mappingName ) )
+		{
+			mappings[i].decl = static_cast<const idDeclSprite*>( decl );
+			return;
+		}
+	}
+
+	spriteAnimationMapping_t mapping;
+	mapping.name = mappingName;
+	mapping.channel = channel;
+	mapping.decl = static_cast<const idDeclSprite*>( decl );
+	mappings.Append( mapping );
+}
+
+void idSpriteVisual::AddAnimationMappings( const idDict& args, const char* prefix, bool stateMapping )
+{
+	const idKeyValue* keyValue = args.MatchPrefix( prefix );
+	while( keyValue != NULL )
+	{
+		const char* fullKey = keyValue->GetKey().c_str();
+		const char* suffix = fullKey + idStr::Length( prefix );
+		AddMapping( stateMapping ? stateMappings : animationMappings, suffix, keyValue->GetValue().c_str() );
+		keyValue = args.MatchPrefix( prefix, keyValue );
+	}
+}
+
+void idSpriteVisual::LoadAnimationMappings( const idDict& args, const char* declKey )
+{
+	animationMappings.Clear();
+	stateMappings.Clear();
+
+	idStr prefix = va( "%s_anim_", declKey );
+	AddAnimationMappings( args, prefix.c_str(), false );
+
+	prefix = va( "%s_state_", declKey );
+	AddAnimationMappings( args, prefix.c_str(), true );
+}
+
+const idDeclSprite* idSpriteVisual::FindMapping( const idList<spriteAnimationMapping_t>& mappings, const char* name, int channel ) const
+{
+	if( name == NULL || name[0] == '\0' )
+	{
+		return NULL;
+	}
+
+	for( int i = 0; i < mappings.Num(); i++ )
+	{
+		if( mappings[i].channel == channel && !idStr::Icmp( mappings[i].name, name ) )
+		{
+			return mappings[i].decl;
+		}
+	}
+
+	for( int i = 0; i < mappings.Num(); i++ )
+	{
+		if( mappings[i].channel == -1 && !idStr::Icmp( mappings[i].name, name ) )
+		{
+			return mappings[i].decl;
+		}
+	}
+
+	return NULL;
+}
+
+void idSpriteVisual::SetAnimationState( int channel, const char* stateName )
+{
+	if( channel < 0 || channel >= ANIM_NumAnimChannels )
+	{
+		return;
+	}
+
+	animationChannels[channel].stateName = stateName != NULL ? stateName : "";
+	animationChannels[channel].animationName.Clear();
+	animationChannels[channel].cycle = false;
+	RefreshMappedAnimation();
+}
+
+void idSpriteVisual::PlayMappedAnimation( int channel, const char* animationName, bool cycle )
+{
+	if( channel < 0 || channel >= ANIM_NumAnimChannels )
+	{
+		return;
+	}
+
+	animationChannels[channel].animationName = animationName != NULL ? animationName : "";
+	animationChannels[channel].cycle = cycle;
+	RefreshMappedAnimation();
+}
+
+void idSpriteVisual::ClearMappedAnimation( int channel )
+{
+	if( channel < 0 || channel >= ANIM_NumAnimChannels )
+	{
+		return;
+	}
+
+	animationChannels[channel].stateName.Clear();
+	animationChannels[channel].animationName.Clear();
+	animationChannels[channel].cycle = false;
+	RefreshMappedAnimation();
+}
+
+bool idSpriteVisual::SetAnimationMapping( const char* animationName, const char* spriteDeclName, int channel )
+{
+	if( animationName == NULL || animationName[0] == '\0' || channel < -1 || channel >= ANIM_NumAnimChannels )
+	{
+		return false;
+	}
+
+	if( channel == -1 )
+	{
+		AddMapping( animationMappings, animationName, spriteDeclName );
+		AddMapping( stateMappings, animationName, spriteDeclName );
+	}
+	else
+	{
+		const char* channelName = channel == ANIMCHANNEL_ALL ? "all_" :
+			channel == ANIMCHANNEL_TORSO ? "torso_" :
+			channel == ANIMCHANNEL_LEGS ? "legs_" :
+			channel == ANIMCHANNEL_HEAD ? "head_" : "eyelids_";
+		idStr key = va( "%s%s", channelName, animationName );
+		AddMapping( animationMappings, key.c_str(), spriteDeclName );
+		AddMapping( stateMappings, key.c_str(), spriteDeclName );
+	}
+
+	const idDecl* decl = declManager->FindType( DECL_SPRITE, spriteDeclName, false );
+	return decl != NULL && decl->GetState() == DS_PARSED;
+}
+
+void idSpriteVisual::ClearAnimationMappings()
+{
+	animationMappings.Clear();
+	stateMappings.Clear();
+	ResetAnimationChannels();
+	RefreshMappedAnimation();
+}
+
+void idSpriteVisual::ResetAnimationChannels()
+{
+	for( int i = 0; i < ANIM_NumAnimChannels; i++ )
+	{
+		animationChannels[i].stateName.Clear();
+		animationChannels[i].animationName.Clear();
+		animationChannels[i].cycle = false;
+	}
+	activeMappedAnimation.Clear();
+	activeMappedChannel = -1;
+	activeMappedCycle = false;
+}
+
+void idSpriteVisual::RefreshMappedAnimation()
+{
+	// A full-body billboard has one visible animation. Prefer an explicit
+	// all-body animation, then torso actions, then leg locomotion, then head.
+	const int channelOrder[] = { ANIMCHANNEL_ALL, ANIMCHANNEL_TORSO, ANIMCHANNEL_LEGS, ANIMCHANNEL_HEAD };
+	const idDeclSprite* selectedDecl = NULL;
+	const char* selectedName = "";
+	int selectedChannel = -1;
+	bool selectedCycle = false;
+	spritePlaybackMode_t selectedPlayback = SPRITE_PLAYBACK_LOOP;
+
+	for( int order = 0; order < sizeof( channelOrder ) / sizeof( channelOrder[0] ); order++ )
+	{
+		const int channel = channelOrder[order];
+		const spriteAnimationChannel_t& state = animationChannels[channel];
+
+		if( state.animationName.Length() > 0 )
+		{
+			selectedDecl = FindMapping( animationMappings, state.animationName, channel );
+			if( selectedDecl != NULL )
+			{
+				selectedName = state.animationName;
+				selectedChannel = channel;
+				selectedCycle = state.cycle;
+				selectedPlayback = selectedCycle ? SPRITE_PLAYBACK_LOOP : SPRITE_PLAYBACK_ONCE;
+				break;
+			}
+		}
+
+		if( state.stateName.Length() > 0 )
+		{
+			selectedDecl = FindMapping( stateMappings, state.stateName, channel );
+			if( selectedDecl != NULL )
+			{
+				selectedName = state.stateName;
+				selectedChannel = channel;
+				selectedCycle = false;
+				selectedPlayback = selectedDecl->GetPlaybackMode();
+				break;
+			}
+		}
+	}
+
+	if( selectedDecl != NULL )
+	{
+		const bool changed = selectedDecl != spriteDecl ||
+			activeMappedChannel != selectedChannel ||
+			idStr::Icmp( activeMappedAnimation, selectedName ) != 0 ||
+			activeMappedCycle != selectedCycle;
+		if( changed )
+		{
+			ActivateSprite( selectedDecl );
+			SetPlaybackMode( selectedPlayback );
+			Play( true );
+		}
+		activeMappedAnimation = selectedName;
+		activeMappedChannel = selectedChannel;
+		activeMappedCycle = selectedCycle;
+		return;
+	}
+
+	activeMappedAnimation.Clear();
+	activeMappedChannel = -1;
+	activeMappedCycle = false;
+	if( defaultSpriteDecl != NULL && spriteDecl != defaultSpriteDecl )
+	{
+		ActivateSprite( defaultSpriteDecl );
+	}
+	if( defaultSpriteDecl != NULL )
+	{
+		SetPlaybackMode( defaultSpriteDecl->GetPlaybackMode() );
+		if( defaultAutoPlay && !playing )
+		{
+			Play( false );
+		}
+		else if( !defaultAutoPlay && playing )
+		{
+			Stop();
+		}
+	}
+}
+
 bool idSpriteVisual::ConfigureFromSpawnArgs( const idDict& args, const char* declKey )
 {
 	if( declKey == NULL || declKey[0] == '\0' )
