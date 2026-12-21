@@ -89,6 +89,7 @@ public:
 	void			SetAnimationState( int channel, const char* stateName );
 	void			PlayMappedAnimation( int channel, const char* animationName, bool cycle );
 	void			ClearMappedAnimation( int channel );
+	void			ResetMappedAnimations();
 	void			StopMappedAnimation( int channel );
 	bool			SetAnimationMapping( const char* animationName, const char* spriteDeclName, int channel = -1 );
 	void			ClearAnimationMappings();
