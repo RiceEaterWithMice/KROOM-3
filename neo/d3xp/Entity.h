@@ -740,6 +740,7 @@ private:
 	void 					Event_GetJointPos( jointHandle_t jointnum );
 	void 					Event_GetJointAngle( jointHandle_t jointnum );
 	void					Event_SetBillboardSpriteDecl( const char* declName );
+	void					Event_ClearBillboardSprite();
 	void					Event_PlayBillboardSprite();
 	void					Event_PauseBillboardSprite();
 	void					Event_ResumeBillboardSprite();
