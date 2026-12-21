@@ -224,7 +224,7 @@ public:
 	void					Restore( idRestoreGame* savefile );
 
 	virtual void			GetWeaponDef( const char* objectname, int ammoinclip );
-	virtual bool			RequiresWorldModelAnchor() const;
+	virtual bool			RequiresWorldModelAnchor() const override;
 	virtual void			SetModel( const char* modelname );
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
