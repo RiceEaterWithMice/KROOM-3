@@ -44,6 +44,7 @@ public:
 
 	void				Init( idActor* actor, idSpriteVisual* visual, const idDict& args );
 	void				Shutdown();
+	void				RefreshVisual();
 	void				Save( idSaveGame* savefile ) const;
 	void				Restore( idRestoreGame* savefile );
 
