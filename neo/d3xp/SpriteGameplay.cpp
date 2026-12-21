@@ -679,6 +679,7 @@ void idSpriteActor::SetModel( const char* modelname )
 	idActor::SetModel( modelname );
 	if( spriteVisual.IsConfigured() )
 	{
+		spriteVisual.CaptureOwnerModel();
 		spriteVisual.SuppressOwnerModel();
 	}
 }
@@ -865,6 +866,7 @@ void idSpriteAI::SetModel( const char* modelname )
 	idAI::SetModel( modelname );
 	if( spriteVisual.IsConfigured() )
 	{
+		spriteVisual.CaptureOwnerModel();
 		spriteVisual.SuppressOwnerModel();
 	}
 }
@@ -1047,6 +1049,7 @@ void idSpritePlayer::SetModel( const char* modelname )
 	idPlayer::SetModel( modelname );
 	if( spriteVisual.IsConfigured() )
 	{
+		spriteVisual.CaptureOwnerModel();
 		spriteVisual.SuppressOwnerModel();
 	}
 }
@@ -1337,6 +1340,7 @@ void idSpriteWeapon::SetModel( const char* modelname )
 	idWeapon::SetModel( modelname );
 	if( viewSpriteVisual.IsConfigured() )
 	{
+		viewSpriteVisual.CaptureOwnerModel();
 		viewSpriteVisual.SuppressOwnerModel();
 	}
 }
@@ -1530,6 +1534,7 @@ void idSpriteItem::SetModel( const char* modelname )
 	idEntity::SetModel( modelname );
 	if( spriteVisual.IsConfigured() )
 	{
+		spriteVisual.CaptureOwnerModel();
 		spriteVisual.SuppressOwnerModel();
 	}
 }
