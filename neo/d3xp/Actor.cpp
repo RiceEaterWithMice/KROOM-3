@@ -707,6 +707,9 @@ void idActor::Spawn()
 	finalBoss = spawnArgs.GetBool( "finalBoss" );
 
 	FinishSetup();
+
+	// Use the same sprite visual component as all other animated gameplay entities.
+	GetSpriteVisual().ConfigureFromSpawnArgs( spawnArgs, "sprite" );
 }
 
 /*
