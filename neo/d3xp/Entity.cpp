@@ -4707,8 +4707,7 @@ idEntity::Event_SetSkin
 */
 void idEntity::Event_SetSkin( const char* skinname )
 {
-	renderEntity->customSkin = declManager->FindSkin( skinname );
-	UpdateVisuals();
+	SetSkin( declManager->FindSkin( skinname ) );
 }
 
 /*
@@ -5998,6 +5997,8 @@ const idEventDef EV_GetJointPos( "getJointPos", "d", 'v' );
 const idEventDef EV_GetJointAngle( "getJointAngle", "d", 'v' );
 
 const idEventDef EV_BillboardSprite_SetDecl( "setBillboardSpriteDecl", "s" );
+const idEventDef EV_BillboardSprite_SetAnimationMapping( "setBillboardSpriteAnimationMapping", "ss" );
+const idEventDef EV_BillboardSprite_ClearAnimationMappings( "clearBillboardSpriteAnimationMappings" );
 const idEventDef EV_BillboardSprite_Clear( "clearBillboardSprite" );
 const idEventDef EV_BillboardSprite_Play( "playBillboardSprite" );
 const idEventDef EV_BillboardSprite_Pause( "pauseBillboardSprite" );
@@ -6020,6 +6021,8 @@ EVENT( EV_SetJointAngle,		idAnimatedEntity::Event_SetJointAngle )
 EVENT( EV_GetJointPos,			idAnimatedEntity::Event_GetJointPos )
 EVENT( EV_GetJointAngle,		idAnimatedEntity::Event_GetJointAngle )
 EVENT( EV_BillboardSprite_SetDecl, idAnimatedEntity::Event_SetBillboardSpriteDecl )
+EVENT( EV_BillboardSprite_SetAnimationMapping, idAnimatedEntity::Event_SetBillboardSpriteAnimationMapping )
+EVENT( EV_BillboardSprite_ClearAnimationMappings, idAnimatedEntity::Event_ClearBillboardSpriteAnimationMappings )
 EVENT( EV_BillboardSprite_Clear, idAnimatedEntity::Event_ClearBillboardSprite )
 EVENT( EV_BillboardSprite_Play, idAnimatedEntity::Event_PlayBillboardSprite )
 EVENT( EV_BillboardSprite_Pause, idAnimatedEntity::Event_PauseBillboardSprite )
@@ -6231,6 +6234,20 @@ idAnimatedEntity::GetAnimator
 idAnimator* idAnimatedEntity::GetAnimator()
 {
 	return &animator;
+}
+
+void idAnimatedEntity::SetSkin( const idDeclSkin* skin )
+{
+	idEntity::SetSkin( skin );
+	spriteVisual.RefreshMaterial();
+}
+
+void idAnimatedEntity::SetShaderParm( int parmnum, float value )
+{
+	if( !spriteVisual.SetShaderParm( parmnum, value ) )
+	{
+		idEntity::SetShaderParm( parmnum, value );
+	}
 }
 
 /*
