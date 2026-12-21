@@ -253,6 +253,28 @@ void idSpriteVisual::ResetMappedAnimations()
 	}
 }
 
+void idSpriteVisual::SyncMappedAnimation( int channel, const char* animationName, bool cycle )
+{
+	if( channel < 0 || channel >= ANIM_NumAnimChannels )
+	{
+		return;
+	}
+
+	const char* name = animationName != NULL ? animationName : "";
+	if( name[0] == '\0' )
+	{
+		ClearMappedAnimation( channel );
+		return;
+	}
+
+	// Channel synchronization can happen repeatedly while native channels
+	// converge. Update the selected channel without treating every sync as a
+	// new PlayAnim request (which would restart the sprite every time).
+	animationChannels[channel].animationName = name;
+	animationChannels[channel].cycle = cycle;
+	RefreshMappedAnimation();
+}
+
 void idSpriteVisual::ClearMappedAnimation( int channel )
 {
 	if( channel < 0 || channel >= ANIM_NumAnimChannels )
