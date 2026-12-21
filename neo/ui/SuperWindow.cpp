@@ -92,6 +92,47 @@ bool hhSuperWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	return idWindow::ParseInternalVar( _name, src );
 }
 
+bool hhSuperWindow::ParseInternalVar( const char *_name, idTokenParser *src ) {
+	if ( idStr::Icmp( _name, "cornerSize" ) == 0 ) {
+		cornerSize[0] = src->ParseInt();
+		src->ExpectTokenString( "," );
+		cornerSize[1] = src->ParseInt();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "edgeSize" ) == 0 ) {
+		edgeSize[0] = src->ParseInt();
+		src->ExpectTokenString( "," );
+		edgeSize[1] = src->ParseInt();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "margins" ) == 0 ) {
+		ParseVec4( src, margins );
+		return true;
+	}
+	if ( idStr::Icmp( _name, "cornerMat" ) == 0 ) {
+		idStr str;
+		ParseString( src, str );
+		cornerMat = declManager->FindMaterial( str, true );
+		const_cast<idMaterial *>( cornerMat )->SetSort( SS_GUI );
+		return true;
+	}
+	if ( idStr::Icmp( _name, "topMat" ) == 0 ) {
+		idStr str;
+		ParseString( src, str );
+		topMat = declManager->FindMaterial( str, true );
+		const_cast<idMaterial *>( topMat )->SetSort( SS_GUI );
+		return true;
+	}
+	if ( idStr::Icmp( _name, "leftMat" ) == 0 ) {
+		idStr str;
+		ParseString( src, str );
+		leftMat = declManager->FindMaterial( str, true );
+		const_cast<idMaterial *>( leftMat )->SetSort( SS_GUI );
+		return true;
+	}
+	return idWindow::ParseInternalVar( _name, src );
+}
+
 /*
 ================
 hhSuperWindow::Draw

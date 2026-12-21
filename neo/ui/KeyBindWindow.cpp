@@ -62,6 +62,18 @@ bool hhKeyBindWindow::ParseInternalVar( const char* _name, idParser* src )
 	return idWindow::ParseInternalVar( _name, src );
 }
 
+bool hhKeyBindWindow::ParseInternalVar( const char* _name, idTokenParser* src )
+{
+	if( idStr::Icmp( _name, "groupColor" ) == 0 )
+	{
+		idVec4 color;
+		ParseVec4( src, color );
+		groupColor = color;
+		return true;
+	}
+	return idWindow::ParseInternalVar( _name, src );
+}
+
 idWinVar* hhKeyBindWindow::GetWinVarByName( const char* _name, bool fixup, drawWin_t** owner )
 {
 	if( idStr::Icmp( _name, "groupColor" ) == 0 )

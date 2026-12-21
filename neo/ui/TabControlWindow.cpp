@@ -90,6 +90,32 @@ bool hhTabControlWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	return idWindow::ParseInternalVar( _name, src );
 }
 
+bool hhTabControlWindow::ParseInternalVar( const char *_name, idTokenParser *src ) {
+	if ( idStr::Icmp( _name, "tabMargins" ) == 0 ) {
+		tabMargins.x = src->ParseFloat();
+		src->ExpectTokenString( "," );
+		tabMargins.y = src->ParseFloat();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "horizontal" ) == 0 ) {
+		horizontal = src->ParseBool();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "tabHeight" ) == 0 ) {
+		tabHeight = src->ParseInt();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "activetab" ) == 0 ) {
+		activeTab = src->ParseInt();
+		return true;
+	}
+	if ( idStr::Icmp( _name, "sepcolor" ) == 0 ) {
+		ParseVec4( src, sepColor );
+		return true;
+	}
+	return idWindow::ParseInternalVar( _name, src );
+}
+
 /*
 ================
 hhTabControlWindow::CalculateTabWidth

@@ -143,6 +143,56 @@ bool hhSplineWindow::ParseInternalVar( const char* _name, idParser* src )
 	return idWindow::ParseInternalVar( _name, src );
 }
 
+bool hhSplineWindow::ParseInternalVar( const char* _name, idTokenParser* src )
+{
+	if( idStr::Icmp( _name, "onStart" ) == 0 )
+	{
+		onStart = src->ParseBool();
+		return true;
+	}
+	if( idStr::Icmp( _name, "onCallReset" ) == 0 )
+	{
+		onCallReset = src->ParseBool();
+		return true;
+	}
+	if( idStr::Icmp( _name, "onCallEnable" ) == 0 )
+	{
+		onCallEnable = src->ParseBool();
+		return true;
+	}
+	if( idStr::Icmp( _name, "onCallDisable" ) == 0 )
+	{
+		onCallDisable = src->ParseBool();
+		return true;
+	}
+	if( idStr::Icmp( _name, "splineIn" ) == 0 )
+	{
+		splineIn = src->ParseBool() ? 1 : 0;
+		return true;
+	}
+	if( idStr::Icmp( _name, "duration" ) == 0 )
+	{
+		duration = src->ParseFloat();
+		return true;
+	}
+	if( idStr::Icmp( _name, "trailOffset" ) == 0 )
+	{
+		trailOffset = src->ParseFloat();
+		return true;
+	}
+	if( idStr::Icmp( _name, "splinePoints" ) == 0 )
+	{
+		splinePoints = idMath::ClampInt( 3, 100, src->ParseInt() );
+		return true;
+	}
+	if( idStr::Icmp( _name, "trails" ) == 0 )
+	{
+		trails = idMath::ClampInt( 1, 1000, src->ParseInt() );
+		return true;
+	}
+	return idWindow::ParseInternalVar( _name, src );
+}
+
 void hhSplineWindow::ResetSpline()
 {
 	running = false;

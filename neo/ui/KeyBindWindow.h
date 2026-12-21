@@ -50,6 +50,7 @@ public:
 
 private:
 	virtual bool		ParseInternalVar( const char* name, idParser* src );
+	virtual bool		ParseInternalVar( const char* name, idTokenParser* src );
 	void				CommonInit();
 
 	idWinVec4			groupColor;

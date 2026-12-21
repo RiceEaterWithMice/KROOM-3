@@ -107,6 +107,27 @@ bool hhKeyWindow::ParseInternalVar( const char* _name, idParser* src )
 	return idWindow::ParseInternalVar( _name, src );
 }
 
+bool hhKeyWindow::ParseInternalVar( const char* _name, idTokenParser* src )
+{
+	if( idStr::Icmp( _name, "pressedImage" ) == 0 )
+	{
+		idStr name;
+		ParseString( src, name );
+		pressedMat = declManager->FindMaterial( name.c_str(), true );
+		pressedMat->SetSort( SS_GUI );
+		return true;
+	}
+	if( idStr::Icmp( _name, "highlightImage" ) == 0 )
+	{
+		idStr name;
+		ParseString( src, name );
+		highlightMat = declManager->FindMaterial( name.c_str(), true );
+		highlightMat->SetSort( SS_GUI );
+		return true;
+	}
+	return idWindow::ParseInternalVar( _name, src );
+}
+
 idWinVar* hhKeyWindow::GetWinVarByName( const char* _name, bool fixup, drawWin_t** owner )
 {
 	if( idStr::Icmp( _name, "key" ) == 0 )

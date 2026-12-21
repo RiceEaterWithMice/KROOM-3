@@ -62,6 +62,7 @@ public:
 
 protected:
 	virtual bool		ParseInternalVar( const char *name, idParser *src );
+	virtual bool		ParseInternalVar( const char *name, idTokenParser *src );
 
 private:
 	void				CommonInit();

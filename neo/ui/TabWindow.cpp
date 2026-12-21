@@ -119,6 +119,48 @@ bool hhTabWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	return idWindow::ParseInternalVar( _name, src );
 }
 
+bool hhTabWindow::ParseInternalVar( const char *_name, idTokenParser *src ) {
+	if ( idStr::Icmp( _name, "buttonEdgeWidth" ) == 0 ) {
+		buttonEdgeWidth = src->ParseInt();
+		return true;
+	}
+	idStr *str = NULL;
+	if ( idStr::Icmp( _name, "buttonLeftMat" ) == 0 ) {
+		str = &buttonLeftMat;
+	} else if ( idStr::Icmp( _name, "buttonMiddleMat" ) == 0 ) {
+		str = &buttonMiddleMat;
+	} else if ( idStr::Icmp( _name, "buttonRightMat" ) == 0 ) {
+		str = &buttonRightMat;
+	} else if ( idStr::Icmp( _name, "buttonActiveLeftMat" ) == 0 ) {
+		str = &buttonActiveLeftMat;
+	} else if ( idStr::Icmp( _name, "buttonActiveMiddleMat" ) == 0 ) {
+		str = &buttonActiveMiddleMat;
+	} else if ( idStr::Icmp( _name, "buttonActiveRightMat" ) == 0 ) {
+		str = &buttonActiveRightMat;
+	}
+	if ( str ) {
+		ParseString( src, *str );
+		return true;
+	}
+	if ( idStr::Icmp( _name, "activeColor" ) == 0 ) {
+		ParseVec4( src, activeColor );
+		return true;
+	}
+	if ( idStr::Icmp( _name, "hoverMatColor" ) == 0 ) {
+		ParseVec4( src, buttonHoverMatColor );
+		return true;
+	}
+	if ( idStr::Icmp( _name, "seperatorLines" ) == 0 ) {
+		ParseVec4( src, seperatorLines );
+		return true;
+	}
+	if ( idStr::Icmp( _name, "seperatorMargin" ) == 0 ) {
+		seperatorMargin = src->ParseBool();
+		return true;
+	}
+	return idWindow::ParseInternalVar( _name, src );
+}
+
 hhTabControlWindow *hhTabWindow::GetController() const {
 	return dynamic_cast<hhTabControlWindow *>( parent );
 }

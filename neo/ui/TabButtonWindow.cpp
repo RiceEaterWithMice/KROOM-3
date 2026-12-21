@@ -89,6 +89,36 @@ bool hhTabButtonWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	return hhButtonWindow::ParseInternalVar( _name, src );
 }
 
+bool hhTabButtonWindow::ParseInternalVar( const char *_name, idTokenParser *src ) {
+	const idMaterial **mat = NULL;
+	if ( idStr::Icmp( _name, "activeLeftMat" ) == 0 ) {
+		mat = &activeLeftMat;
+	} else if ( idStr::Icmp( _name, "activeRightMat" ) == 0 ) {
+		mat = &activeRightMat;
+	} else if ( idStr::Icmp( _name, "activeMiddleMat" ) == 0 ) {
+		mat = &activeMiddleMat;
+	}
+	if ( mat ) {
+		idStr str;
+		ParseString( src, str );
+		// the right material is skipped when its name is empty
+		if ( mat != &activeRightMat || str.Length() ) {
+			*mat = declManager->FindMaterial( str, true );
+			const_cast<idMaterial *>( *mat )->SetSort( SS_GUI );
+		}
+		return true;
+	}
+	if ( idStr::Icmp( _name, "activeColor" ) == 0 ) {
+		ParseVec4( src, activeColor );
+		return true;
+	}
+	if ( idStr::Icmp( _name, "horizontal" ) == 0 ) {
+		horizontal = src->ParseBool();
+		return true;
+	}
+	return hhButtonWindow::ParseInternalVar( _name, src );
+}
+
 /*
 ================
 hhTabButtonWindow::RunScript

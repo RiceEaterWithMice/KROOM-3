@@ -108,6 +108,52 @@ bool hhButtonWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	return idWindow::ParseInternalVar( _name, src );
 }
 
+bool hhButtonWindow::ParseInternalVar( const char *_name, idTokenParser *src ) {
+	// (retail loads the materials with FindMaterial and sets their sort to SS_GUI; only the
+	//  right and rightHover materials are skipped when the name is empty)
+	if ( idStr::Icmp( _name, "edgeWidth" ) == 0 ) {
+		edgeWidth = src->ParseInt();
+		return true;
+	}
+	const idMaterial **mat = NULL;
+	bool skipEmpty = false;
+	if ( idStr::Icmp( _name, "leftMat" ) == 0 ) {
+		mat = &leftMat;
+	} else if ( idStr::Icmp( _name, "middleMat" ) == 0 ) {
+		mat = &middleMat;
+	} else if ( idStr::Icmp( _name, "rightMat" ) == 0 ) {
+		mat = &rightMat;
+		skipEmpty = true;
+	} else if ( idStr::Icmp( _name, "leftHoverMat" ) == 0 ) {
+		mat = &leftHoverMat;
+	} else if ( idStr::Icmp( _name, "middleHoverMat" ) == 0 ) {
+		mat = &middleHoverMat;
+	} else if ( idStr::Icmp( _name, "rightHoverMat" ) == 0 ) {
+		mat = &rightHoverMat;
+		skipEmpty = true;
+	}
+	if ( mat ) {
+		idStr str;
+		ParseString( src, str );
+		if ( !skipEmpty || str.Length() ) {
+			*mat = declManager->FindMaterial( str, true );
+			const_cast<idMaterial *>( *mat )->SetSort( SS_GUI );
+		}
+		return true;
+	}
+	if ( idStr::Icmp( _name, "hoverMatColor" ) == 0 ) {
+		idVec4 v;
+		ParseVec4( src, v );
+		hoverMatColor = v;
+		return true;
+	}
+	if ( idStr::Icmp( _name, "hoverBorderColor" ) == 0 ) {
+		ParseVec4( src, hoverBorderColor );
+		return true;
+	}
+	return idWindow::ParseInternalVar( _name, src );
+}
+
 /*
 ================
 hhButtonWindow::IsHovered
