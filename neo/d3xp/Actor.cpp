@@ -2156,12 +2156,112 @@ void idActor::GetAASLocation( idAAS* aas, idVec3& pos, int& areaNum ) const
 
 /*
 =====================
+idActor::GetSpriteAnimationState
+=====================
+*/
+idSpriteAnimationState* idActor::GetSpriteAnimationState()
+{
+	return NULL;
+}
+
+/*
+=====================
+idActor::IsAnimStateDisabled
+=====================
+*/
+bool idActor::IsAnimStateDisabled( int channel ) const
+{
+	switch( channel )
+	{
+		case ANIMCHANNEL_HEAD: return headAnim.Disabled();
+		case ANIMCHANNEL_TORSO: return torsoAnim.Disabled();
+		case ANIMCHANNEL_LEGS: return legsAnim.Disabled();
+		default: return true;
+	}
+}
+
+/*
+=====================
+idActor::GetAnimFlags
+=====================
+*/
+animFlags_t idActor::GetAnimFlags( int channel ) const
+{
+	switch( channel )
+	{
+		case ANIMCHANNEL_HEAD: return headAnim.GetAnimFlags();
+		case ANIMCHANNEL_TORSO: return torsoAnim.GetAnimFlags();
+		case ANIMCHANNEL_LEGS: return legsAnim.GetAnimFlags();
+		default:
+		{
+			animFlags_t flags;
+			memset( &flags, 0, sizeof( flags ) );
+			return flags;
+		}
+	}
+}
+
+/*
+=====================
+idActor::AnimDone
+=====================
+*/
+bool idActor::AnimDone( int channel, int blendFrames ) const
+{
+	if( GetSpriteAnimationState() )
+	{
+		return GetSpriteAnimationState()->AnimDone( blendFrames );
+	}
+
+	switch( channel )
+	{
+		case ANIMCHANNEL_HEAD: return headAnim.AnimDone( blendFrames );
+		case ANIMCHANNEL_TORSO: return torsoAnim.AnimDone( blendFrames );
+		case ANIMCHANNEL_LEGS: return legsAnim.AnimDone( blendFrames );
+		default: return true;
+	}
+}
+
+/*
+=====================
+idActor::ResetAnimStates
+=====================
+*/
+void idActor::ResetAnimStates()
+{
+	if( GetSpriteAnimationState() )
+	{
+		GetSpriteAnimationState()->Reset();
+		return;
+	}
+
+	headAnim.animBlendFrames = 0;
+	headAnim.lastAnimBlendFrames = 0;
+	headAnim.BecomeIdle();
+
+	torsoAnim.animBlendFrames = 0;
+	torsoAnim.lastAnimBlendFrames = 0;
+	torsoAnim.BecomeIdle();
+
+	legsAnim.animBlendFrames = 0;
+	legsAnim.lastAnimBlendFrames = 0;
+	legsAnim.BecomeIdle();
+}
+
+/*
+=====================
 idActor::SetAnimState
 =====================
 */
 void idActor::SetAnimState( int channel, const char* statename, int blendFrames )
 {
 	const function_t* func;
+
+	if( GetSpriteAnimationState() )
+	{
+		GetSpriteAnimationState()->SetState( statename, blendFrames );
+		return;
+	}
 
 	func = scriptObject.GetFunction( statename );
 	if( !func )
@@ -2204,6 +2304,11 @@ idActor::GetAnimState
 */
 const char* idActor::GetAnimState( int channel ) const
 {
+	if( GetSpriteAnimationState() )
+	{
+		return GetSpriteAnimationState()->GetState();
+	}
+
 	switch( channel )
 	{
 		case ANIMCHANNEL_HEAD :
@@ -2232,6 +2337,11 @@ idActor::InAnimState
 */
 bool idActor::InAnimState( int channel, const char* statename ) const
 {
+	if( GetSpriteAnimationState() )
+	{
+		return GetSpriteAnimationState()->InState( statename );
+	}
+
 	switch( channel )
 	{
 		case ANIMCHANNEL_HEAD :
@@ -2297,6 +2407,12 @@ idActor::UpdateAnimState
 */
 void idActor::UpdateAnimState()
 {
+	if( GetSpriteAnimationState() )
+	{
+		GetSpriteAnimationState()->UpdateState();
+		return;
+	}
+
 	headAnim.UpdateState();
 	torsoAnim.UpdateState();
 	legsAnim.UpdateState();
@@ -3076,7 +3192,13 @@ idActor::Event_StopAnim
 ===============
 */
 void idActor::Event_StopAnim( int channel, int frames )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		GetSpriteAnimationState()->Stop( frames );
+		return;
+	}
+
+
 	switch( channel )
 	{
 		case ANIMCHANNEL_HEAD :
@@ -3103,7 +3225,13 @@ idActor::Event_PlayAnim
 ===============
 */
 void idActor::Event_PlayAnim( int channel, const char* animname )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		idThread::ReturnInt( GetSpriteAnimationState()->PlayAnimation( animname, false ) );
+		return;
+	}
+
+
 	animFlags_t	flags;
 	idEntity* headEnt;
 	int	anim;
@@ -3199,7 +3327,13 @@ idActor::Event_PlayCycle
 ===============
 */
 void idActor::Event_PlayCycle( int channel, const char* animname )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		idThread::ReturnInt( GetSpriteAnimationState()->PlayAnimation( animname, true ) );
+		return;
+	}
+
+
 	animFlags_t	flags;
 	int			anim;
 
@@ -3287,7 +3421,13 @@ idActor::Event_IdleAnim
 ===============
 */
 void idActor::Event_IdleAnim( int channel, const char* animname )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		idThread::ReturnInt( GetSpriteAnimationState()->PlayIdleAnimation( animname ) );
+		return;
+	}
+
+
 	int anim;
 
 	anim = GetAnim( channel, animname );
@@ -3420,7 +3560,12 @@ idActor::Event_SetSyncedAnimWeight
 ================
 */
 void idActor::Event_SetSyncedAnimWeight( int channel, int anim, float weight )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		return;
+	}
+
+
 	idEntity* headEnt;
 
 	headEnt = head.GetEntity();
@@ -3480,7 +3625,13 @@ idActor::Event_OverrideAnim
 ===============
 */
 void idActor::Event_OverrideAnim( int channel )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		GetSpriteAnimationState()->Disable();
+		return;
+	}
+
+
 	switch( channel )
 	{
 		case ANIMCHANNEL_HEAD :
@@ -3521,7 +3672,13 @@ idActor::Event_EnableAnim
 ===============
 */
 void idActor::Event_EnableAnim( int channel, int blendFrames )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		GetSpriteAnimationState()->Enable( blendFrames );
+		return;
+	}
+
+
 	switch( channel )
 	{
 		case ANIMCHANNEL_HEAD :
@@ -3548,7 +3705,13 @@ idActor::Event_SetBlendFrames
 ===============
 */
 void idActor::Event_SetBlendFrames( int channel, int blendFrames )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		GetSpriteAnimationState()->SetBlendFrames( blendFrames );
+		return;
+	}
+
+
 	switch( channel )
 	{
 		case ANIMCHANNEL_HEAD :
@@ -3578,7 +3741,13 @@ idActor::Event_GetBlendFrames
 ===============
 */
 void idActor::Event_GetBlendFrames( int channel )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		idThread::ReturnInt( GetSpriteAnimationState()->GetBlendFrames() );
+		return;
+	}
+
+
 	switch( channel )
 	{
 		case ANIMCHANNEL_HEAD :
@@ -3654,7 +3823,13 @@ idActor::Event_AnimDone
 ===============
 */
 void idActor::Event_AnimDone( int channel, int blendFrames )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		idThread::ReturnInt( GetSpriteAnimationState()->AnimDone( blendFrames ) );
+		return;
+	}
+
+
 	bool result;
 
 	switch( channel )
@@ -3685,7 +3860,13 @@ idActor::Event_HasAnim
 ================
 */
 void idActor::Event_HasAnim( int channel, const char* animname )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		idThread::ReturnFloat( GetSpriteAnimationState()->HasAnimation( animname ) ? 1.0f : 0.0f );
+		return;
+	}
+
+
 	if( GetAnim( channel, animname ) != 0 )
 	{
 		idThread::ReturnFloat( 1.0f );
@@ -3702,7 +3883,16 @@ idActor::Event_CheckAnim
 ================
 */
 void idActor::Event_CheckAnim( int channel, const char* animname )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		if( !GetSpriteAnimationState()->HasAnimation( animname ) )
+		{
+			gameLocal.Error( "Can't find sprite animation '%s' for '%s'", animname, name.c_str() );
+		}
+		return;
+	}
+
+
 	if( !GetAnim( channel, animname ) )
 	{
 		if( animPrefix.Length() )
@@ -3722,7 +3912,14 @@ idActor::Event_ChooseAnim
 ================
 */
 void idActor::Event_ChooseAnim( int channel, const char* animname )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		const char* decl = GetSpriteAnimationState()->GetMappedDeclaration( animname, false );
+		idThread::ReturnString( decl ? decl : "" );
+		return;
+	}
+
+
 	int anim;
 
 	anim = GetAnim( channel, animname );
@@ -3752,7 +3949,13 @@ idActor::Event_AnimLength
 ================
 */
 void idActor::Event_AnimLength( int channel, const char* animname )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		idThread::ReturnFloat( GetSpriteAnimationState()->GetAnimationLength( animname ) );
+		return;
+	}
+
+
 	int anim;
 
 	anim = GetAnim( channel, animname );
@@ -3782,7 +3985,13 @@ idActor::Event_AnimDistance
 ================
 */
 void idActor::Event_AnimDistance( int channel, const char* animname )
-{
+{	if( GetSpriteAnimationState() )
+	{
+		idThread::ReturnFloat( 0.0f );
+		return;
+	}
+
+
 	int anim;
 
 	anim = GetAnim( channel, animname );
