@@ -6270,6 +6270,7 @@ void idAnimatedEntity::SetModel( const char* modelname )
 		idEntity::SetModel( modelname );
 		if( spriteVisual.IsEnabled() )
 		{
+			spriteVisual.ResetMappedAnimations();
 			spriteVisual.Apply();
 		}
 		return;
@@ -6288,6 +6289,7 @@ void idAnimatedEntity::SetModel( const char* modelname )
 	UpdateVisuals();
 	if( spriteVisual.IsEnabled() )
 	{
+		spriteVisual.ResetMappedAnimations();
 		spriteVisual.Apply();
 	}
 }
