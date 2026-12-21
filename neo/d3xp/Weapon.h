@@ -55,6 +55,7 @@ typedef int ammo_t;
 static const int AMMO_NUMTYPES = 16;
 
 class idPlayer;
+class idSpriteVisual;
 
 static const int LIGHTID_WORLD_MUZZLE_FLASH = 1;
 static const int LIGHTID_VIEW_MUZZLE_FLASH = 100;
@@ -241,6 +242,8 @@ private:
 
 	idPlayer* 				owner;
 	idEntityPtr<idAnimatedEntity>	worldModel;
+	idSpriteVisual*					viewSpriteVisual;
+	idSpriteVisual*					worldSpriteVisual;
 
 	// hiding (for GUIs and NPCs)
 	int						hideTime;
