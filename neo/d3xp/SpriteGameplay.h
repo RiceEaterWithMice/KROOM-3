@@ -255,6 +255,7 @@ public:
 	void					Restore( idRestoreGame* savefile );
 
 	virtual void			GetWeaponDef( const char* objectname, int ammoinclip );
+	virtual void			SetState( const char* stateName, int blendFrames ) override;
 	virtual bool			RequiresWorldModelAnchor() const override;
 	virtual void			SetModel( const char* modelname );
 	idSpriteEntity*		GetViewSpriteEntity() const { return viewSpriteVisual.GetEntity(); }
@@ -277,6 +278,7 @@ private:
 	idSpriteVisual			worldSpriteVisual;
 
 	void					ConfigureSpriteVisuals();
+	void					ApplySpriteState( const char* stateName );
 	void					SyncSpriteVisuals();
 	void					Event_GetViewSpriteEntity();
 	void					Event_GetWorldSpriteEntity();
