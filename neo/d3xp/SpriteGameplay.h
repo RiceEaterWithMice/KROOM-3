@@ -18,6 +18,11 @@ or (at your option) any later version.
 #ifndef __SPRITEGAMEPLAY_H__
 #define __SPRITEGAMEPLAY_H__
 
+#include "Actor.h"
+#include "ai/AI.h"
+#include "Player.h"
+#include "Weapon.h"
+#include "Item.h"
 #include "SpriteVisual.h"
 
 /*
@@ -31,7 +36,7 @@ one complete 2D clip.
 
 ===============================================================================
 */
-class idSpriteAnimationState
+class idSpriteAnimationState : public idActorAnimationState
 {
 public:
 	idSpriteAnimationState();
@@ -42,28 +47,28 @@ public:
 	void				Save( idSaveGame* savefile ) const;
 	void				Restore( idRestoreGame* savefile );
 
-	bool				SetState( const char* stateName, int blendFrames );
-	void				UpdateState();
-	bool				PlayAnimation( const char* animationName, bool cycle );
-	bool				PlayIdleAnimation( const char* animationName );
-	void				Stop( int blendFrames );
-	void				BecomeIdle();
-	void				Reset();
+	bool				SetState( const char* stateName, int blendFrames ) override;
+	void				UpdateState() override;
+	bool				PlayAnimation( const char* animationName, bool cycle ) override;
+	bool				PlayIdleAnimation( const char* animationName ) override;
+	void				Stop( int blendFrames ) override;
+	void				BecomeIdle() override;
+	void				Reset() override;
 
-	void				Enable( int blendFrames );
-	void				Disable();
-	bool				Disabled() const;
-	bool				IsIdle() const;
-	bool				AnimDone( int blendFrames ) const;
-	bool				InState( const char* stateName ) const;
-	bool				HasAnimation( const char* animationName ) const;
-	const char*			GetState() const;
-	const char*			GetMappedDeclaration( const char* name, bool stateMapping ) const;
-	float				GetAnimationLength( const char* animationName ) const;
-	animFlags_t			GetAnimFlags() const;
+	void				Enable( int blendFrames ) override;
+	void				Disable() override;
+	bool				Disabled() const override;
+	bool				IsIdle() const override;
+	bool				AnimDone( int blendFrames ) const override;
+	bool				InState( const char* stateName ) const override;
+	bool				HasAnimation( const char* animationName ) const override;
+	const char*			GetState() const override;
+	const char*			GetMappedDeclaration( const char* name, bool stateMapping ) const override;
+	float				GetAnimationLength( const char* animationName ) const override;
+	animFlags_t			GetAnimFlags() const override;
 
-	void				SetBlendFrames( int frames );
-	int					GetBlendFrames() const;
+	void				SetBlendFrames( int frames ) override;
+	int					GetBlendFrames() const override;
 	void				SetAnimationMapping( const char* animationName, const char* spriteDeclName );
 	void				SetStateMapping( const char* stateName, const char* spriteDeclName );
 
@@ -123,7 +128,7 @@ public:
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
 
-	virtual idSpriteAnimationState* GetSpriteAnimationState();
+	virtual idActorAnimationState* GetAnimationStateAdapter();
 
 protected:
 	idSpriteVisual			spriteVisual;
