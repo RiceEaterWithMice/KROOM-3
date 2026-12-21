@@ -1,0 +1,1088 @@
+/*
+===========================================================================
+
+Doom 3 BFG Edition GPL Source Code
+Copyright (C) 1993-2012 id Software LLC, a ZeniMax Media company.
+Copyright (C) 2026 Justin Marshall.
+
+This file is part of the Doom 3 BFG Edition GPL Source Code.
+
+Doom 3 BFG Edition Source Code is free software: you can redistribute it
+and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation, either version 3 of the License,
+or (at your option) any later version.
+
+===========================================================================
+*/
+
+#include "precompiled.h"
+#pragma hdrstop
+
+#include "Game_local.h"
+#include "SpriteGameplay.h"
+#include "framework/DeclSprite.h"
+
+
+/*
+===============================================================================
+
+idSpriteAnimationState
+
+===============================================================================
+*/
+
+idSpriteAnimationState::idSpriteAnimationState()
+{
+	owner = NULL;
+	visual = NULL;
+	thread = NULL;
+	animBlendFrames = 0;
+	lastAnimBlendFrames = 0;
+	disabled = false;
+	idleAnim = true;
+	cycle = true;
+}
+
+idSpriteAnimationState::~idSpriteAnimationState()
+{
+	Shutdown();
+}
+
+void idSpriteAnimationState::Init( idActor* actor, idSpriteVisual* spriteVisual, const idDict& args )
+{
+	owner = actor;
+	visual = spriteVisual;
+	defaultSpriteDecl = args.GetString( "sprite", "" );
+	animationMappings.Clear();
+	stateMappings.Clear();
+	stateName.Clear();
+	animationName.Clear();
+	animBlendFrames = 0;
+	lastAnimBlendFrames = 0;
+	disabled = false;
+	idleAnim = true;
+	cycle = true;
+	LoadMappings( args );
+}
+
+void idSpriteAnimationState::Shutdown()
+{
+	if( thread )
+	{
+		thread->EndThread();
+		delete thread;
+		thread = NULL;
+	}
+}
+
+void idSpriteAnimationState::LoadMappings( const idDict& args )
+{
+	const char* animationPrefix = "sprite_anim_";
+	const char* statePrefix = "sprite_state_";
+	const int animationPrefixLength = idStr::Length( animationPrefix );
+	const int statePrefixLength = idStr::Length( statePrefix );
+
+	const idKeyValue* key = args.MatchPrefix( animationPrefix );
+	while( key )
+	{
+		const char* suffix = key->GetKey().c_str() + animationPrefixLength;
+		AddMapping( animationMappings, suffix, key->GetValue().c_str() );
+		key = args.MatchPrefix( animationPrefix, key );
+	}
+
+	key = args.MatchPrefix( statePrefix );
+	while( key )
+	{
+		const char* suffix = key->GetKey().c_str() + statePrefixLength;
+		AddMapping( stateMappings, suffix, key->GetValue().c_str() );
+		key = args.MatchPrefix( statePrefix, key );
+	}
+}
+
+void idSpriteAnimationState::AddMapping( idList<spriteAnimationMapping_t>& mappings, const char* name, const char* spriteDecl )
+{
+	if( !name || !name[0] || !spriteDecl || !spriteDecl[0] )
+	{
+		return;
+	}
+
+	// Accept old channel-prefixed keys as aliases, but all sprite mappings
+	// still resolve to one full-body visual state.
+	const char* normalizedName = name;
+	static const char* channelPrefixes[] =
+	{
+		"all_", "torso_", "legs_", "head_", "eyelids_"
+	};
+	for( int i = 0; i < sizeof( channelPrefixes ) / sizeof( channelPrefixes[0] ); i++ )
+	{
+		const int prefixLength = idStr::Length( channelPrefixes[i] );
+		if( idStr::Icmpn( normalizedName, channelPrefixes[i], prefixLength ) == 0 )
+		{
+			normalizedName += prefixLength;
+			break;
+		}
+	}
+
+	for( int i = 0; i < mappings.Num(); i++ )
+	{
+		if( mappings[i].name.Icmp( normalizedName ) == 0 )
+		{
+			mappings[i].spriteDecl = spriteDecl;
+			return;
+		}
+	}
+
+	spriteAnimationMapping_t mapping;
+	mapping.name = normalizedName;
+	mapping.spriteDecl = spriteDecl;
+	mappings.Append( mapping );
+}
+
+const char* idSpriteAnimationState::FindMapping( const idList<spriteAnimationMapping_t>& mappings, const char* name ) const
+{
+	if( !name || !name[0] )
+	{
+		return NULL;
+	}
+
+	for( int i = 0; i < mappings.Num(); i++ )
+	{
+		if( mappings[i].name.Icmp( name ) == 0 )
+		{
+			return mappings[i].spriteDecl.c_str();
+		}
+	}
+	return NULL;
+}
+
+const char* idSpriteAnimationState::GetMappedDeclaration( const char* name, bool stateMapping ) const
+{
+	const char* mapping = stateMapping ? FindMapping( stateMappings, name ) : FindMapping( animationMappings, name );
+	if( !mapping && stateMapping )
+	{
+		mapping = FindMapping( animationMappings, name );
+	}
+	return mapping;
+}
+
+bool idSpriteAnimationState::SelectDeclaration( const char* declaration, bool loop, bool useDeclPlayback )
+{
+	if( !visual || !declaration || !declaration[0] )
+	{
+		return false;
+	}
+
+	idSpriteEntity* sprite = visual->GetEntity();
+	if( !sprite || !sprite->SetSprite( declaration ) )
+	{
+		return false;
+	}
+
+	if( !useDeclPlayback )
+	{
+		sprite->SetPlaybackMode( loop ? SPRITE_PLAYBACK_LOOP : SPRITE_PLAYBACK_ONCE );
+	}
+	sprite->Play( true );
+	cycle = useDeclPlayback ? ( sprite->GetSprite()->GetPlaybackMode() != SPRITE_PLAYBACK_ONCE ) : loop;
+	animationName = declaration;
+	return true;
+}
+
+bool idSpriteAnimationState::SetState( const char* newStateName, int blendFrames )
+{
+	if( !owner || !newStateName || !newStateName[0] )
+	{
+		return false;
+	}
+
+	const function_t* function = owner->GetScriptFunction( newStateName );
+	if( !function )
+	{
+		gameLocal.Error( "Can't find function '%s' in object '%s'", newStateName, owner->scriptObject.GetTypeName() );
+		return false;
+	}
+
+	stateName = newStateName;
+	animBlendFrames = blendFrames;
+	lastAnimBlendFrames = blendFrames;
+	disabled = false;
+	idleAnim = false;
+
+	const char* declaration = GetMappedDeclaration( newStateName, true );
+	if( declaration )
+	{
+		SelectDeclaration( declaration, false, true );
+	}
+
+	if( !thread )
+	{
+		thread = new idThread();
+		thread->ManualDelete();
+		thread->ManualControl();
+		thread->SetThreadName( owner->GetName() );
+	}
+	else
+	{
+		thread->EndThread();
+	}
+
+	thread->CallFunction( owner, function, true );
+	return true;
+}
+
+void idSpriteAnimationState::UpdateState()
+{
+	if( disabled || !thread )
+	{
+		return;
+	}
+
+	thread->Execute();
+}
+
+bool idSpriteAnimationState::PlayAnimation( const char* animation, bool loop )
+{
+	const char* declaration = FindMapping( animationMappings, animation );
+	if( !declaration )
+	{
+		return false;
+	}
+
+	stateName.Clear();
+	animBlendFrames = 0;
+	lastAnimBlendFrames = 0;
+	idleAnim = false;
+	disabled = false;
+	return SelectDeclaration( declaration, loop, false );
+}
+
+bool idSpriteAnimationState::PlayIdleAnimation( const char* animation )
+{
+	const char* declaration = GetMappedDeclaration( animation, true );
+	if( !declaration )
+	{
+		declaration = FindMapping( animationMappings, animation );
+	}
+
+	if( declaration )
+	{
+		stateName.Clear();
+		idleAnim = true;
+		disabled = false;
+		animBlendFrames = 0;
+		lastAnimBlendFrames = 0;
+		return SelectDeclaration( declaration, false, true );
+	}
+
+	BecomeIdle();
+	return visual && visual->GetEntity() != NULL;
+}
+
+void idSpriteAnimationState::Stop( int blendFrames )
+{
+	animBlendFrames = 0;
+	lastAnimBlendFrames = blendFrames;
+	cycle = false;
+	if( visual && visual->GetEntity() )
+	{
+		visual->GetEntity()->Stop();
+	}
+}
+
+void idSpriteAnimationState::BecomeIdle()
+{
+	stateName.Clear();
+	animationName.Clear();
+	idleAnim = true;
+	disabled = false;
+	animBlendFrames = 0;
+	lastAnimBlendFrames = 0;
+	cycle = true;
+
+	if( defaultSpriteDecl.Length() )
+	{
+		SelectDeclaration( defaultSpriteDecl.c_str(), true, true );
+	}
+}
+
+void idSpriteAnimationState::Reset()
+{
+	BecomeIdle();
+}
+
+void idSpriteAnimationState::Enable( int blendFrames )
+{
+	if( disabled )
+	{
+		disabled = false;
+		animBlendFrames = blendFrames;
+		lastAnimBlendFrames = blendFrames;
+		if( stateName.Length() )
+		{
+			const idStr previousState = stateName;
+			SetState( previousState.c_str(), blendFrames );
+		}
+	}
+}
+
+void idSpriteAnimationState::Disable()
+{
+	disabled = true;
+	idleAnim = false;
+}
+
+bool idSpriteAnimationState::Disabled() const
+{
+	return disabled;
+}
+
+bool idSpriteAnimationState::IsIdle() const
+{
+	return idleAnim;
+}
+
+bool idSpriteAnimationState::AnimDone( int blendFrames ) const
+{
+	if( disabled || !visual || !visual->GetEntity() )
+	{
+		return true;
+	}
+	if( cycle )
+	{
+		return false;
+	}
+	return !visual->GetEntity()->IsPlaying();
+}
+
+bool idSpriteAnimationState::InState( const char* checkState ) const
+{
+	return checkState && stateName.Icmp( checkState ) == 0;
+}
+
+bool idSpriteAnimationState::HasAnimation( const char* animation ) const
+{
+	return FindMapping( animationMappings, animation ) != NULL ||
+		FindMapping( stateMappings, animation ) != NULL;
+}
+
+const char* idSpriteAnimationState::GetState() const
+{
+	return stateName.Length() ? stateName.c_str() : "";
+}
+
+float idSpriteAnimationState::GetAnimationLength( const char* animationName ) const
+{
+	const char* declaration = GetMappedDeclaration( animationName, false );
+	if( !declaration )
+	{
+		declaration = GetMappedDeclaration( animationName, true );
+	}
+	if( !declaration )
+	{
+		return 0.0f;
+	}
+
+	const idDeclSprite* spriteDecl = static_cast<const idDeclSprite*>(
+		declManager->FindType( DECL_SPRITE, declaration, false ) );
+	if( !spriteDecl || spriteDecl->GetState() != DS_PARSED )
+	{
+		return 0.0f;
+	}
+
+	const float frameRate = spriteDecl->GetFrameRate();
+	return frameRate > 0.0f ? spriteDecl->GetFrameCount() / frameRate : 0.0f;
+}
+
+animFlags_t idSpriteAnimationState::GetAnimFlags() const
+{
+	animFlags_t flags;
+	memset( &flags, 0, sizeof( flags ) );
+	return flags;
+}
+
+void idSpriteAnimationState::SetBlendFrames( int frames )
+{
+	animBlendFrames = frames;
+	lastAnimBlendFrames = frames;
+}
+
+int idSpriteAnimationState::GetBlendFrames() const
+{
+	return animBlendFrames;
+}
+
+void idSpriteAnimationState::SetAnimationMapping( const char* animationName, const char* spriteDeclName )
+{
+	AddMapping( animationMappings, animationName, spriteDeclName );
+}
+
+void idSpriteAnimationState::SetStateMapping( const char* stateName, const char* spriteDeclName )
+{
+	AddMapping( stateMappings, stateName, spriteDeclName );
+}
+
+void idSpriteAnimationState::Save( idSaveGame* savefile ) const
+{
+	savefile->WriteObject( owner );
+	savefile->WriteObject( thread );
+	savefile->WriteString( stateName );
+	savefile->WriteString( animationName );
+	savefile->WriteString( defaultSpriteDecl );
+	savefile->WriteInt( animBlendFrames );
+	savefile->WriteInt( lastAnimBlendFrames );
+	savefile->WriteBool( disabled );
+	savefile->WriteBool( idleAnim );
+	savefile->WriteBool( cycle );
+
+	savefile->WriteInt( animationMappings.Num() );
+	for( int i = 0; i < animationMappings.Num(); i++ )
+	{
+		savefile->WriteString( animationMappings[i].name );
+		savefile->WriteString( animationMappings[i].spriteDecl );
+	}
+
+	savefile->WriteInt( stateMappings.Num() );
+	for( int i = 0; i < stateMappings.Num(); i++ )
+	{
+		savefile->WriteString( stateMappings[i].name );
+		savefile->WriteString( stateMappings[i].spriteDecl );
+	}
+}
+
+void idSpriteAnimationState::Restore( idRestoreGame* savefile )
+{
+	savefile->ReadObject( reinterpret_cast<idClass*&>( owner ) );
+	savefile->ReadObject( reinterpret_cast<idClass*&>( thread ) );
+	savefile->ReadString( stateName );
+	savefile->ReadString( animationName );
+	savefile->ReadString( defaultSpriteDecl );
+	savefile->ReadInt( animBlendFrames );
+	savefile->ReadInt( lastAnimBlendFrames );
+	savefile->ReadBool( disabled );
+	savefile->ReadBool( idleAnim );
+	savefile->ReadBool( cycle );
+
+	int count;
+	savefile->ReadInt( count );
+	animationMappings.Clear();
+	for( int i = 0; i < count; i++ )
+	{
+		spriteAnimationMapping_t mapping;
+		savefile->ReadString( mapping.name );
+		savefile->ReadString( mapping.spriteDecl );
+		animationMappings.Append( mapping );
+	}
+
+	savefile->ReadInt( count );
+	stateMappings.Clear();
+	for( int i = 0; i < count; i++ )
+	{
+		spriteAnimationMapping_t mapping;
+		savefile->ReadString( mapping.name );
+		savefile->ReadString( mapping.spriteDecl );
+		stateMappings.Append( mapping );
+	}
+}
+
+
+/*
+===============================================================================
+
+Sprite gameplay visual helpers
+
+===============================================================================
+*/
+
+static bool InitSpriteBodyVisual( idActor* actor, idSpriteVisual& visual, idSpriteAnimationState& animationState )
+{
+	if( !visual.Init( actor, actor->spawnArgs, "sprite", "sprite", actor->fl.networkSync ) )
+	{
+		gameLocal.Error( "Sprite actor '%s' requires a valid 'sprite' declaration", actor->GetName() );
+		return false;
+	}
+
+	visual.SuppressOwnerModel();
+	if( actor->GetHeadEntity() )
+	{
+		idSpriteVisual::SuppressEntityModel( actor->GetHeadEntity() );
+		actor->GetHeadEntity()->Hide();
+	}
+	visual.SetHidden( actor->IsHidden() );
+	visual.SyncRenderFlags();
+	if( visual.GetEntity() && actor->GetSkin() )
+	{
+		visual.GetEntity()->SetSkin( actor->GetSkin() );
+	}
+
+	animationState.Init( actor, &visual, actor->spawnArgs );
+	return true;
+}
+
+static void SyncSpriteBodyVisual( idActor* actor, idSpriteVisual& visual )
+{
+	visual.SyncRenderFlags();
+	if( visual.GetEntity() )
+	{
+		if( actor->GetSkin() )
+		{
+			visual.GetEntity()->SetSkin( actor->GetSkin() );
+		}
+		visual.SetHidden( actor->IsHidden() );
+	}
+	if( actor->GetHeadEntity() )
+	{
+		actor->GetHeadEntity()->Hide();
+	}
+}
+
+
+/*
+===============================================================================
+
+idSpriteActor
+
+===============================================================================
+*/
+
+CLASS_DECLARATION( idActor, idSpriteActor )
+END_CLASS
+
+idSpriteActor::idSpriteActor() : spriteVisual( this )
+{
+}
+
+idSpriteActor::~idSpriteActor()
+{
+	spriteAnimationState.Shutdown();
+}
+
+void idSpriteActor::Spawn()
+{
+	idActor::Spawn();
+	InitSpriteVisual();
+}
+
+void idSpriteActor::InitSpriteVisual()
+{
+	InitSpriteBodyVisual( this, spriteVisual, spriteAnimationState );
+}
+
+void idSpriteActor::SyncSpriteVisual()
+{
+	SyncSpriteBodyVisual( this, spriteVisual );
+}
+
+void idSpriteActor::Save( idSaveGame* savefile ) const
+{
+	idActor::Save( savefile );
+	spriteVisual.Save( savefile );
+	spriteAnimationState.Save( savefile );
+}
+
+void idSpriteActor::Restore( idRestoreGame* savefile )
+{
+	idActor::Restore( savefile );
+	spriteVisual.SetOwner( this );
+	spriteVisual.Restore( savefile );
+	spriteAnimationState.Restore( savefile );
+	SyncSpriteVisual();
+}
+
+void idSpriteActor::Hide()
+{
+	idActor::Hide();
+	spriteVisual.SetHidden( true );
+}
+
+void idSpriteActor::Show()
+{
+	idActor::Show();
+	SyncSpriteVisual();
+}
+
+void idSpriteActor::SetModel( const char* modelname )
+{
+	idActor::SetModel( modelname );
+	if( spriteVisual.IsConfigured() )
+	{
+		spriteVisual.SuppressOwnerModel();
+	}
+}
+
+void idSpriteActor::SetSkin( const idDeclSkin* skin )
+{
+	idEntity::SetSkin( skin );
+	if( spriteVisual.GetEntity() )
+	{
+		spriteVisual.GetEntity()->SetSkin( skin );
+	}
+}
+
+void idSpriteActor::SetShaderParm( int parmnum, float value )
+{
+	idEntity::SetShaderParm( parmnum, value );
+	if( spriteVisual.GetEntity() )
+	{
+		spriteVisual.GetEntity()->SetShaderParm( parmnum, value );
+	}
+}
+
+idSpriteAnimationState* idSpriteActor::GetSpriteAnimationState()
+{
+	return &spriteAnimationState;
+}
+
+
+/*
+===============================================================================
+
+idSpriteAI
+
+===============================================================================
+*/
+
+CLASS_DECLARATION( idAI, idSpriteAI )
+END_CLASS
+
+idSpriteAI::idSpriteAI() : spriteVisual( this )
+{
+}
+
+idSpriteAI::~idSpriteAI()
+{
+	spriteAnimationState.Shutdown();
+}
+
+void idSpriteAI::Spawn()
+{
+	idAI::Spawn();
+	InitSpriteVisual();
+}
+
+void idSpriteAI::InitSpriteVisual()
+{
+	InitSpriteBodyVisual( this, spriteVisual, spriteAnimationState );
+}
+
+void idSpriteAI::SyncSpriteVisual()
+{
+	SyncSpriteBodyVisual( this, spriteVisual );
+}
+
+void idSpriteAI::Save( idSaveGame* savefile ) const
+{
+	idAI::Save( savefile );
+	spriteVisual.Save( savefile );
+	spriteAnimationState.Save( savefile );
+}
+
+void idSpriteAI::Restore( idRestoreGame* savefile )
+{
+	idAI::Restore( savefile );
+	spriteVisual.SetOwner( this );
+	spriteVisual.Restore( savefile );
+	spriteAnimationState.Restore( savefile );
+	SyncSpriteVisual();
+}
+
+void idSpriteAI::Hide()
+{
+	idAI::Hide();
+	spriteVisual.SetHidden( true );
+}
+
+void idSpriteAI::Show()
+{
+	idAI::Show();
+	SyncSpriteVisual();
+}
+
+void idSpriteAI::SetModel( const char* modelname )
+{
+	idAI::SetModel( modelname );
+	if( spriteVisual.IsConfigured() )
+	{
+		spriteVisual.SuppressOwnerModel();
+	}
+}
+
+void idSpriteAI::SetSkin( const idDeclSkin* skin )
+{
+	idEntity::SetSkin( skin );
+	if( spriteVisual.GetEntity() )
+	{
+		spriteVisual.GetEntity()->SetSkin( skin );
+	}
+}
+
+void idSpriteAI::SetShaderParm( int parmnum, float value )
+{
+	idEntity::SetShaderParm( parmnum, value );
+	if( spriteVisual.GetEntity() )
+	{
+		spriteVisual.GetEntity()->SetShaderParm( parmnum, value );
+	}
+}
+
+idSpriteAnimationState* idSpriteAI::GetSpriteAnimationState()
+{
+	return &spriteAnimationState;
+}
+
+
+/*
+===============================================================================
+
+idSpritePlayer
+
+===============================================================================
+*/
+
+CLASS_DECLARATION( idPlayer, idSpritePlayer )
+END_CLASS
+
+idSpritePlayer::idSpritePlayer() : spriteVisual( this )
+{
+}
+
+idSpritePlayer::~idSpritePlayer()
+{
+	spriteAnimationState.Shutdown();
+}
+
+void idSpritePlayer::Spawn()
+{
+	idPlayer::Spawn();
+	InitSpriteVisual();
+}
+
+void idSpritePlayer::InitSpriteVisual()
+{
+	InitSpriteBodyVisual( this, spriteVisual, spriteAnimationState );
+}
+
+void idSpritePlayer::SyncSpriteVisual()
+{
+	SyncSpriteBodyVisual( this, spriteVisual );
+}
+
+void idSpritePlayer::Save( idSaveGame* savefile ) const
+{
+	idPlayer::Save( savefile );
+	spriteVisual.Save( savefile );
+	spriteAnimationState.Save( savefile );
+}
+
+void idSpritePlayer::Restore( idRestoreGame* savefile )
+{
+	idPlayer::Restore( savefile );
+	spriteVisual.SetOwner( this );
+	spriteVisual.Restore( savefile );
+	spriteAnimationState.Restore( savefile );
+	SyncSpriteVisual();
+}
+
+void idSpritePlayer::Hide()
+{
+	idPlayer::Hide();
+	spriteVisual.SetHidden( true );
+}
+
+void idSpritePlayer::Show()
+{
+	idPlayer::Show();
+	SyncSpriteVisual();
+}
+
+void idSpritePlayer::SetModel( const char* modelname )
+{
+	idPlayer::SetModel( modelname );
+	if( spriteVisual.IsConfigured() )
+	{
+		spriteVisual.SuppressOwnerModel();
+	}
+}
+
+void idSpritePlayer::SetSkin( const idDeclSkin* skin )
+{
+	idEntity::SetSkin( skin );
+	if( spriteVisual.GetEntity() )
+	{
+		spriteVisual.GetEntity()->SetSkin( skin );
+	}
+}
+
+void idSpritePlayer::SetShaderParm( int parmnum, float value )
+{
+	idEntity::SetShaderParm( parmnum, value );
+	if( spriteVisual.GetEntity() )
+	{
+		spriteVisual.GetEntity()->SetShaderParm( parmnum, value );
+	}
+}
+
+idSpriteAnimationState* idSpritePlayer::GetSpriteAnimationState()
+{
+	return &spriteAnimationState;
+}
+
+
+/*
+===============================================================================
+
+idSpriteWeapon
+
+===============================================================================
+*/
+
+CLASS_DECLARATION( idWeapon, idSpriteWeapon )
+END_CLASS
+
+idSpriteWeapon::idSpriteWeapon() : viewSpriteVisual( this )
+{
+}
+
+idSpriteWeapon::~idSpriteWeapon()
+{
+}
+
+void idSpriteWeapon::Spawn()
+{
+	idWeapon::Spawn();
+	worldSpriteVisual.SetOwner( GetWorldModel() );
+}
+
+void idSpriteWeapon::ConfigureSpriteVisuals()
+{
+	const idDeclEntityDef* definition = GetDeclEntityDef();
+	if( !definition )
+	{
+		return;
+	}
+
+	viewSpriteVisual.Init( this, definition->dict, "sprite_view", "sprite_view", fl.networkSync );
+
+	idAnimatedEntity* worldModel = GetWorldModel();
+	if( worldModel )
+	{
+		worldSpriteVisual.SetOwner( worldModel );
+		worldSpriteVisual.Init( worldModel, definition->dict, "sprite_world", "sprite_world", worldModel->fl.networkSync );
+		worldSpriteVisual.SuppressOwnerModel();
+		worldSpriteVisual.SetHidden( worldModel->IsHidden() );
+		worldSpriteVisual.SyncRenderFlags();
+	}
+
+	if( viewSpriteVisual.IsConfigured() )
+	{
+		viewSpriteVisual.SuppressOwnerModel();
+		viewSpriteVisual.SyncRenderFlags();
+	}
+}
+
+void idSpriteWeapon::SyncSpriteVisuals()
+{
+	viewSpriteVisual.SyncRenderFlags();
+	if( viewSpriteVisual.GetEntity() && GetSkin() )
+	{
+		viewSpriteVisual.GetEntity()->SetSkin( GetSkin() );
+	}
+	if( GetWorldModel() )
+	{
+		worldSpriteVisual.SetOwner( GetWorldModel() );
+		worldSpriteVisual.SyncRenderFlags();
+		if( worldSpriteVisual.GetEntity() && GetWorldModel()->GetSkin() )
+		{
+			worldSpriteVisual.GetEntity()->SetSkin( GetWorldModel()->GetSkin() );
+		}
+	}
+}
+
+void idSpriteWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
+{
+	idWeapon::GetWeaponDef( objectname, ammoinclip );
+	ConfigureSpriteVisuals();
+}
+
+void idSpriteWeapon::SetModel( const char* modelname )
+{
+	idWeapon::SetModel( modelname );
+	if( viewSpriteVisual.IsConfigured() )
+	{
+		viewSpriteVisual.SuppressOwnerModel();
+	}
+}
+
+void idSpriteWeapon::SetSkin( const idDeclSkin* skin )
+{
+	idWeapon::SetSkin( skin );
+	SyncSpriteVisuals();
+}
+
+void idSpriteWeapon::SetShaderParm( int parmnum, float value )
+{
+	idEntity::SetShaderParm( parmnum, value );
+	if( viewSpriteVisual.GetEntity() )
+	{
+		viewSpriteVisual.GetEntity()->SetShaderParm( parmnum, value );
+	}
+	SyncSpriteVisuals();
+}
+
+void idSpriteWeapon::HideWeapon()
+{
+	idWeapon::HideWeapon();
+	viewSpriteVisual.SetHidden( true );
+	worldSpriteVisual.SetHidden( true );
+}
+
+void idSpriteWeapon::ShowWeapon()
+{
+	idWeapon::ShowWeapon();
+	viewSpriteVisual.SetHidden( false );
+	worldSpriteVisual.SetHidden( false );
+}
+
+void idSpriteWeapon::HideWorldModel()
+{
+	idWeapon::HideWorldModel();
+	worldSpriteVisual.SetHidden( true );
+}
+
+void idSpriteWeapon::ShowWorldModel()
+{
+	idWeapon::ShowWorldModel();
+	worldSpriteVisual.SetHidden( false );
+}
+
+void idSpriteWeapon::PresentWeapon( bool showViewModel )
+{
+	ConfigureSpriteVisuals();
+	idWeapon::PresentWeapon( showViewModel );
+	SyncSpriteVisuals();
+}
+
+void idSpriteWeapon::Save( idSaveGame* savefile ) const
+{
+	idWeapon::Save( savefile );
+	viewSpriteVisual.Save( savefile );
+	worldSpriteVisual.Save( savefile );
+}
+
+void idSpriteWeapon::Restore( idRestoreGame* savefile )
+{
+	idWeapon::Restore( savefile );
+	viewSpriteVisual.SetOwner( this );
+	viewSpriteVisual.Restore( savefile );
+	worldSpriteVisual.SetOwner( GetWorldModel() );
+	worldSpriteVisual.Restore( savefile );
+	SyncSpriteVisuals();
+}
+
+
+/*
+===============================================================================
+
+idSpriteItem
+
+===============================================================================
+*/
+
+CLASS_DECLARATION( idItem, idSpriteItem )
+END_CLASS
+
+idSpriteItem::idSpriteItem() : spriteVisual( this )
+{
+}
+
+idSpriteItem::~idSpriteItem()
+{
+}
+
+void idSpriteItem::Spawn()
+{
+	idItem::Spawn();
+	InitSpriteVisual();
+}
+
+void idSpriteItem::InitSpriteVisual()
+{
+	if( !spriteVisual.Init( this, spawnArgs, "sprite", "sprite", fl.networkSync ) )
+	{
+		gameLocal.Error( "Sprite item '%s' requires a valid 'sprite' declaration", GetName() );
+		return;
+	}
+
+	spriteVisual.SuppressOwnerModel();
+	spriteVisual.SetHidden( IsHidden() );
+	spriteVisual.SyncRenderFlags();
+	if( spriteVisual.GetEntity() && GetSkin() )
+	{
+		spriteVisual.GetEntity()->SetSkin( GetSkin() );
+	}
+}
+
+void idSpriteItem::SyncSpriteVisual()
+{
+	spriteVisual.SyncRenderFlags();
+	if( spriteVisual.GetEntity() )
+	{
+		if( GetSkin() )
+		{
+			spriteVisual.GetEntity()->SetSkin( GetSkin() );
+		}
+		spriteVisual.SetHidden( IsHidden() );
+	}
+}
+
+void idSpriteItem::Save( idSaveGame* savefile ) const
+{
+	idItem::Save( savefile );
+	spriteVisual.Save( savefile );
+}
+
+void idSpriteItem::Restore( idRestoreGame* savefile )
+{
+	idItem::Restore( savefile );
+	spriteVisual.SetOwner( this );
+	spriteVisual.Restore( savefile );
+	SyncSpriteVisual();
+}
+
+void idSpriteItem::Hide()
+{
+	idItem::Hide();
+	spriteVisual.SetHidden( true );
+}
+
+void idSpriteItem::Show()
+{
+	idItem::Show();
+	SyncSpriteVisual();
+}
+
+void idSpriteItem::SetModel( const char* modelname )
+{
+	idEntity::SetModel( modelname );
+	if( spriteVisual.IsConfigured() )
+	{
+		spriteVisual.SuppressOwnerModel();
+	}
+}
+
+void idSpriteItem::SetSkin( const idDeclSkin* skin )
+{
+	idEntity::SetSkin( skin );
+	if( spriteVisual.GetEntity() )
+	{
+		spriteVisual.GetEntity()->SetSkin( skin );
+	}
+}
+
+void idSpriteItem::SetShaderParm( int parmnum, float value )
+{
+	idEntity::SetShaderParm( parmnum, value );
+	if( spriteVisual.GetEntity() )
+	{
+		spriteVisual.GetEntity()->SetShaderParm( parmnum, value );
+	}
+}
