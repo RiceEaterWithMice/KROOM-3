@@ -108,6 +108,13 @@ void idSpriteAnimationState::RefreshVisual()
 	}
 }
 
+void idSpriteAnimationState::SetVisual( idActor* actor, idSpriteVisual* spriteVisual )
+{
+	owner = actor;
+	visual = spriteVisual;
+	RefreshVisual();
+}
+
 void idSpriteAnimationState::LoadMappings( const idDict& args )
 {
 	const char* animationPrefix = "sprite_anim_";
@@ -549,7 +556,7 @@ static bool InitSpriteBodyVisual( idActor* actor, idSpriteVisual& visual, idSpri
 	}
 	visual.SetHidden( actor->IsHidden() );
 	visual.SyncRenderFlags();
-	if( visual.GetEntity() && actor->GetSkin() )
+	if( visual.GetEntity() )
 	{
 		visual.GetEntity()->SetSkin( actor->GetSkin() );
 	}
@@ -623,6 +630,7 @@ void idSpriteActor::Restore( idRestoreGame* savefile )
 	spriteVisual.SetOwner( this );
 	spriteVisual.Restore( savefile );
 	spriteAnimationState.Restore( savefile );
+	spriteAnimationState.SetVisual( this, &spriteVisual );
 	SyncSpriteVisual();
 }
 
@@ -694,6 +702,11 @@ idActorAnimationState* idSpriteActor::GetAnimationStateAdapter()
 	return &spriteAnimationState;
 }
 
+bool idSpriteActor::UsesSkeletalAnimationChannels() const
+{
+	return false;
+}
+
 
 /*
 ===============================================================================
@@ -745,6 +758,7 @@ void idSpriteAI::Restore( idRestoreGame* savefile )
 	spriteVisual.SetOwner( this );
 	spriteVisual.Restore( savefile );
 	spriteAnimationState.Restore( savefile );
+	spriteAnimationState.SetVisual( this, &spriteVisual );
 	SyncSpriteVisual();
 }
 
@@ -816,6 +830,11 @@ idActorAnimationState* idSpriteAI::GetAnimationStateAdapter()
 	return &spriteAnimationState;
 }
 
+bool idSpriteAI::UsesSkeletalAnimationChannels() const
+{
+	return false;
+}
+
 
 /*
 ===============================================================================
@@ -867,6 +886,7 @@ void idSpritePlayer::Restore( idRestoreGame* savefile )
 	spriteVisual.SetOwner( this );
 	spriteVisual.Restore( savefile );
 	spriteAnimationState.Restore( savefile );
+	spriteAnimationState.SetVisual( this, &spriteVisual );
 	SyncSpriteVisual();
 }
 
@@ -936,6 +956,11 @@ void idSpritePlayer::Present()
 idActorAnimationState* idSpritePlayer::GetAnimationStateAdapter()
 {
 	return &spriteAnimationState;
+}
+
+bool idSpritePlayer::UsesSkeletalAnimationChannels() const
+{
+	return false;
 }
 
 
