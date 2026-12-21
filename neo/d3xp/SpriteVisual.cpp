@@ -27,6 +27,7 @@ idSpriteVisual::idSpriteVisual( idEntity* parent )
 	spriteSpawnId = 0;
 	configured = false;
 	ownsEntity = false;
+	baseModel = NULL;
 }
 
 idSpriteVisual::~idSpriteVisual()
@@ -201,9 +202,11 @@ void idSpriteVisual::Clear()
 	idSpriteEntity* sprite = GetEntity();
 	if( ownsEntity && sprite )
 	{
+		sprite->Hide();
 		sprite->Unbind();
 		sprite->PostEventMS( &EV_Remove, 0 );
 	}
+	RestoreOwnerModel();
 
 	spriteSpawnId = 0;
 	configured = false;
@@ -284,7 +287,35 @@ void idSpriteVisual::SuppressEntityModel( idEntity* entity )
 
 void idSpriteVisual::SuppressOwnerModel()
 {
+	if( !owner )
+	{
+		return;
+	}
+
+	renderEntity_t* render = owner->GetRenderEntity();
+	if( render && render->hModel )
+	{
+		baseModel = render->hModel;
+	}
 	SuppressEntityModel( owner );
+}
+
+void idSpriteVisual::RestoreOwnerModel()
+{
+	if( !owner || !baseModel )
+	{
+		return;
+	}
+
+	owner->FreeModelDef();
+	renderEntity_t* render = owner->GetRenderEntity();
+	if( render )
+	{
+		render->hModel = const_cast<idRenderModel*>( baseModel );
+		owner->UpdateVisuals();
+	}
+
+	baseModel = NULL;
 }
 
 void idSpriteVisual::Save( idSaveGame* savefile ) const
