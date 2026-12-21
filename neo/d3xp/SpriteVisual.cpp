@@ -261,7 +261,10 @@ void idSpriteVisual::ClearAnimationMappings()
 		{
 			ActivateSprite( defaultSpriteDecl );
 		}
-		SetPlaybackMode( defaultSpriteDecl->GetPlaybackMode() );
+		if( !playbackModeOverridden )
+		{
+			playbackMode = defaultSpriteDecl->GetPlaybackMode();
+		}
 		if( defaultAutoPlay )
 		{
 			Play( true );
