@@ -72,11 +72,10 @@ idAnimState::Save
 */
 void idAnimState::Save( idSaveGame* savefile ) const
 {
-
 	savefile->WriteObject( self );
 
-	// Save the entity owner of the animator
-	savefile->WriteObject( animator->GetEntity() );
+	// Sprite-only actor variants do not initialize skeletal animation states.
+	savefile->WriteObject( animator ? animator->GetEntity() : NULL );
 
 	savefile->WriteObject( thread );
 
@@ -100,10 +99,7 @@ void idAnimState::Restore( idRestoreGame* savefile )
 
 	idEntity* animowner;
 	savefile->ReadObject( reinterpret_cast<idClass*&>( animowner ) );
-	if( animowner )
-	{
-		animator = animowner->GetAnimator();
-	}
+	animator = animowner ? animowner->GetAnimator() : NULL;
 
 	savefile->ReadObject( reinterpret_cast<idClass*&>( thread ) );
 
@@ -248,8 +244,12 @@ idAnimState::AnimDone
 */
 bool idAnimState::AnimDone( int blendFrames ) const
 {
-	int animDoneTime;
+	if( !animator || !animator->CurrentAnim( channel ) )
+	{
+		return true;
+	}
 
+	int animDoneTime;
 	animDoneTime = animator->CurrentAnim( channel )->GetEndTime();
 	if( animDoneTime < 0 )
 	{
@@ -740,6 +740,11 @@ idActor::SetupHead
 */
 void idActor::SetupHead()
 {
+	if( !UsesSkeletalAnimationChannels() )
+	{
+		return;
+	}
+
 	idAFAttachment*		headEnt;
 	idStr				jointName;
 	const char*			headModel;
@@ -1241,6 +1246,15 @@ void idActor::SetupBody()
 
 	animator.ClearAllAnims( gameLocal.time, 0 );
 	animator.ClearAllJoints();
+
+	if( !UsesSkeletalAnimationChannels() )
+	{
+		eyeOffset.z = spawnArgs.GetFloat( "eye_height", va( "%f", GetPhysics()->GetBounds()[ 1 ].z - 6.0f ) );
+		waitState.Clear();
+		return;
+	}
+
+	// Native skeletal actors clear animator joints below as part of setup.
 
 	idEntity* headEnt = head.GetEntity();
 	if( headEnt )
@@ -2162,6 +2176,11 @@ idActor::GetSpriteAnimationState
 idActorAnimationState* idActor::GetAnimationStateAdapter()
 {
 	return NULL;
+}
+
+bool idActor::UsesSkeletalAnimationChannels() const
+{
+	return true;
 }
 
 /*
