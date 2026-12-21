@@ -166,7 +166,6 @@ void idAnimState::SetState( const char* statename, int blendFrames )
 	}
 
 	state = statename;
-	self->GetSpriteVisual().SetAnimationState( channel, statename );
 	disabled = false;
 	animBlendFrames = blendFrames;
 	lastAnimBlendFrames = blendFrames;
@@ -709,8 +708,6 @@ void idActor::Spawn()
 
 	FinishSetup();
 
-	// Use the same sprite visual component as all other animated gameplay entities.
-	GetSpriteVisual().ConfigureFromSpawnArgs( spawnArgs, "sprite" );
 }
 
 /*
@@ -1179,32 +1176,6 @@ void idActor::Show()
 		}
 	}
 	LinkCombat();
-	UpdateSpriteVisualAttachments();
-}
-
-/*
-==============
-idActor::UpdateSpriteVisualAttachments
-==============
-*/
-void idActor::UpdateSpriteVisualAttachments()
-{
-	idEntity* headEntity = head.GetEntity();
-	if( headEntity == NULL )
-	{
-		return;
-	}
-
-	if( GetSpriteVisual().IsEnabled() )
-	{
-		// The billboard already contains the complete body/head artwork. Keep
-		// the separate skeletal head attachment from rendering over it.
-		headEntity->Hide();
-	}
-	else if( !IsHidden() )
-	{
-		headEntity->Show();
-	}
 }
 
 /*
