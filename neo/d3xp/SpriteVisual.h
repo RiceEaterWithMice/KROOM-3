@@ -103,20 +103,6 @@ public:
 	void			ReadFromSnapshot( const idBitMsg& msg );
 
 private:
-	int			GetPlaybackFrameCount() const;
-	void		SetRenderFrame( int frame );
-	void		UpdateSpriteBounds();
-	void		CaptureBaseRenderState();
-	void		RestoreBaseRenderState();
-	void		ApplyRenderState();
-	void		LoadAnimationMappings( const idDict& args, const char* declKey );
-	void		AddAnimationMappings( const idDict& args, const char* prefix, bool stateMapping );
-	void		AddMapping( idList<spriteAnimationMapping_t>& mappings, const char* keySuffix, const char* declName );
-	const idDeclSprite* FindMapping( const idList<spriteAnimationMapping_t>& mappings, const char* name, int channel ) const;
-	void		RefreshMappedAnimation();
-	void		ActivateSprite( const idDeclSprite* decl );
-	void		ResetAnimationChannels();
-
 	struct spriteAnimationMapping_t
 	{
 		idStr			name;
@@ -130,6 +116,20 @@ private:
 		idStr			animationName;
 		bool			cycle;
 	};
+
+	int			GetPlaybackFrameCount() const;
+	void		SetRenderFrame( int frame );
+	void		UpdateSpriteBounds();
+	void		CaptureBaseRenderState();
+	void		RestoreBaseRenderState();
+	void		ApplyRenderState();
+	void		LoadAnimationMappings( const idDict& args, const char* declKey );
+	void		AddAnimationMappings( const idDict& args, const char* prefix, bool stateMapping );
+	void		AddMapping( idList<spriteAnimationMapping_t>& mappings, const char* keySuffix, const char* declName );
+	const idDeclSprite* FindMapping( const idList<spriteAnimationMapping_t>& mappings, const char* name, int channel ) const;
+	void		RefreshMappedAnimation();
+	void		ActivateSprite( const idDeclSprite* decl );
+	void		ResetAnimationChannels();
 
 	idAnimatedEntity*		owner;
 	const idDeclSprite*	spriteDecl;
