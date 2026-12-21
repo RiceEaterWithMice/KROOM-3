@@ -56,7 +56,44 @@ extern const idEventDef AI_GetBlendFrames;
 extern const idEventDef AI_SetState;
 
 class idDeclParticle;
-class idSpriteAnimationState;
+class idActorAnimationState;
+
+/*
+===============================================================================
+
+idActorAnimationState
+
+Generic animation-state extension point. Skeletal actors keep their native
+channel state objects; specialized actor types may provide an alternate
+single-state implementation without adding controller storage to idActor.
+
+===============================================================================
+*/
+class idActorAnimationState
+{
+public:
+	virtual ~idActorAnimationState() {}
+	virtual bool			SetState( const char* stateName, int blendFrames ) = 0;
+	virtual void			UpdateState() = 0;
+	virtual bool			PlayAnimation( const char* animationName, bool cycle ) = 0;
+	virtual bool			PlayIdleAnimation( const char* animationName ) = 0;
+	virtual void			Stop( int blendFrames ) = 0;
+	virtual void			BecomeIdle() = 0;
+	virtual void			Reset() = 0;
+	virtual void			Enable( int blendFrames ) = 0;
+	virtual void			Disable() = 0;
+	virtual bool			Disabled() const = 0;
+	virtual bool			IsIdle() const = 0;
+	virtual bool			AnimDone( int blendFrames ) const = 0;
+	virtual bool			InState( const char* stateName ) const = 0;
+	virtual bool			HasAnimation( const char* animationName ) const = 0;
+	virtual const char* GetState() const = 0;
+	virtual const char* GetMappedDeclaration( const char* name, bool stateMapping ) const = 0;
+	virtual float		GetAnimationLength( const char* animationName ) const = 0;
+	virtual animFlags_t GetAnimFlags() const = 0;
+	virtual void			SetBlendFrames( int frames ) = 0;
+	virtual int			GetBlendFrames() const = 0;
+};
 
 class idAnimState
 {
@@ -210,7 +247,7 @@ public:
 	virtual bool			IsAnimStateDisabled( int channel ) const;
 	virtual animFlags_t	GetAnimFlags( int channel ) const;
 	virtual void			ResetAnimStates();
-	virtual idSpriteAnimationState* GetSpriteAnimationState();
+	virtual idActorAnimationState* GetAnimationStateAdapter();
 	const char* 			WaitState() const;
 	void					SetWaitState( const char* _waitstate );
 	virtual void			SpawnGibs( const idVec3& dir, const char* damageDefName );
