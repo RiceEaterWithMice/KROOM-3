@@ -330,6 +330,7 @@ void idSpriteVisual::Save( idSaveGame* savefile ) const
 
 void idSpriteVisual::Restore( idRestoreGame* savefile )
 {
+	baseModel = NULL;
 	savefile->ReadInt( spriteSpawnId );
 	savefile->ReadBool( configured );
 	savefile->ReadBool( ownsEntity );
