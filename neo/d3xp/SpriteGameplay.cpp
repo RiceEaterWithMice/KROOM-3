@@ -112,7 +112,6 @@ void idSpriteAnimationState::SetVisual( idActor* actor, idSpriteVisual* spriteVi
 {
 	owner = actor;
 	visual = spriteVisual;
-	RefreshVisual();
 }
 
 void idSpriteAnimationState::LoadMappings( const idDict& args )
@@ -569,6 +568,10 @@ static bool InitSpriteBodyVisual( idActor* actor, idSpriteVisual& visual, idSpri
 
 static void SyncSpriteBodyVisual( idActor* actor, idSpriteVisual& visual )
 {
+	if( visual.IsConfigured() )
+	{
+		visual.SuppressOwnerModel();
+	}
 	visual.SyncRenderFlags();
 	if( visual.GetEntity() )
 	{
@@ -1024,6 +1027,10 @@ void idSpriteWeapon::ConfigureSpriteVisuals()
 
 void idSpriteWeapon::SyncSpriteVisuals()
 {
+	if( viewSpriteVisual.IsConfigured() )
+	{
+		viewSpriteVisual.SuppressOwnerModel();
+	}
 	viewSpriteVisual.SyncRenderFlags();
 	if( viewSpriteVisual.GetEntity() )
 	{
@@ -1200,6 +1207,10 @@ void idSpriteItem::InitSpriteVisual()
 
 void idSpriteItem::SyncSpriteVisual()
 {
+	if( spriteVisual.IsConfigured() )
+	{
+		spriteVisual.SuppressOwnerModel();
+	}
 	spriteVisual.SyncRenderFlags();
 	if( spriteVisual.GetEntity() )
 	{
