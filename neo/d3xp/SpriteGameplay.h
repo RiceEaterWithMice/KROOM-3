@@ -168,6 +168,7 @@ public:
 	virtual void			SetColor( const idVec4& color );
 
 	virtual idActorAnimationState* GetAnimationStateAdapter();
+	virtual bool			UsesSkeletalAnimationChannels() const;
 
 private:
 	idSpriteVisual			spriteVisual;
@@ -200,6 +201,7 @@ public:
 	virtual void			SetColor( const idVec4& color );
 
 	virtual idActorAnimationState* GetAnimationStateAdapter();
+	virtual bool			UsesSkeletalAnimationChannels() const;
 
 private:
 	idSpriteVisual			spriteVisual;
@@ -222,6 +224,7 @@ public:
 	void					Restore( idRestoreGame* savefile );
 
 	virtual void			GetWeaponDef( const char* objectname, int ammoinclip );
+	virtual bool			RequiresWorldModelAnchor() const;
 	virtual void			SetModel( const char* modelname );
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
