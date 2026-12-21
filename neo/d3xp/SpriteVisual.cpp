@@ -24,6 +24,10 @@ idSpriteVisual::idSpriteVisual()
 {
 	owner = NULL;
 	spriteDecl = NULL;
+	defaultSpriteDecl = NULL;
+	defaultAutoPlay = true;
+	activeMappedChannel = -1;
+	activeMappedCycle = false;
 	baseSpritePivot.Zero();
 	baseSpritePivotOverride = false;
 	memset( baseSpriteShaderParms, 0, sizeof( baseSpriteShaderParms ) );
@@ -39,6 +43,10 @@ idSpriteVisual::idSpriteVisual()
 	enabled = false;
 	playing = false;
 	paused = false;
+	for( int i = 0; i < ANIM_NumAnimChannels; i++ )
+	{
+		animationChannels[i].cycle = false;
+	}
 }
 
 void idSpriteVisual::Init( idAnimatedEntity* entity )
@@ -54,16 +62,24 @@ bool idSpriteVisual::ConfigureFromSpawnArgs( const idDict& args, const char* dec
 	}
 
 	const char* declName = args.GetString( declKey, "" );
-	if( declName[0] == '\0' )
-	{
-		return false;
-	}
-
-	if( !SetSprite( declName ) )
+	if( declName[0] != '\0' && !SetSprite( declName ) )
 	{
 		gameLocal.Warning( "Entity '%s' could not load sprite declaration '%s' from '%s'",
 			owner != NULL ? owner->name.c_str() : "<no owner>", declName, declKey );
 		return false;
+	}
+
+	LoadAnimationMappings( args, declKey );
+	defaultAutoPlay = args.GetBool( va( "%s_startOnSpawn", declKey ), "1" );
+
+	if( defaultSpriteDecl == NULL && animationMappings.Num() == 0 && stateMappings.Num() == 0 )
+	{
+		return false;
+	}
+
+	if( defaultSpriteDecl != NULL )
+	{
+		ActivateSprite( defaultSpriteDecl );
 	}
 
 	idStr key = va( "%s_width", declKey );
@@ -115,8 +131,7 @@ bool idSpriteVisual::ConfigureFromSpawnArgs( const idDict& args, const char* dec
 		SetFrame( args.GetInt( key, "0" ) );
 	}
 
-	key = va( "%s_startOnSpawn", declKey );
-	if( args.GetBool( key, "1" ) )
+	if( defaultAutoPlay )
 	{
 		Play( false );
 	}
@@ -125,6 +140,7 @@ bool idSpriteVisual::ConfigureFromSpawnArgs( const idDict& args, const char* dec
 		Stop();
 	}
 
+	RefreshMappedAnimation();
 	return true;
 }
 
@@ -151,9 +167,27 @@ bool idSpriteVisual::SetSprite( const idDeclSprite* decl )
 		return false;
 	}
 
+	defaultSpriteDecl = decl;
+	defaultSpriteDeclName = decl->GetName();
+	ActivateSprite( decl );
+	return true;
+}
+
+void idSpriteVisual::ActivateSprite( const idDeclSprite* decl )
+{
+	if( owner == NULL || decl == NULL || decl->GetState() != DS_PARSED || owner->GetRenderEntity() == NULL )
+	{
+		return;
+	}
+
 	if( !enabled )
 	{
 		CaptureBaseRenderState();
+	}
+
+	if( spriteDecl == decl && enabled )
+	{
+		return;
 	}
 
 	spriteDecl = decl;
@@ -172,7 +206,6 @@ bool idSpriteVisual::SetSprite( const idDeclSprite* decl )
 	paused = false;
 
 	Apply();
-	return true;
 }
 
 void idSpriteVisual::ClearSprite( bool restoreModel )
