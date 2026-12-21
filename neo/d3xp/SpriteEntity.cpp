@@ -32,7 +32,33 @@ If you have questions concerning the license or the applicable additional terms,
 
 #include "Game_local.h"
 
+
+const idEventDef EV_Sprite_SetDecl( "setSpriteDecl", "s" );
+const idEventDef EV_Sprite_Play( "playSprite" );
+const idEventDef EV_Sprite_Pause( "pauseSprite" );
+const idEventDef EV_Sprite_Resume( "resumeSprite" );
+const idEventDef EV_Sprite_Stop( "stopSprite" );
+const idEventDef EV_Sprite_SetFrame( "setSpriteFrame", "d" );
+const idEventDef EV_Sprite_GetFrame( "getSpriteFrame", NULL, 'f' );
+const idEventDef EV_Sprite_SetFrameRate( "setSpriteFrameRate", "f" );
+const idEventDef EV_Sprite_SetPlayback( "setSpritePlayback", "s" );
+const idEventDef EV_Sprite_SetFacing( "setSpriteFacing", "s" );
+const idEventDef EV_Sprite_SetSize( "setSpriteSize", "ff" );
+const idEventDef EV_Sprite_IsPlaying( "isSpritePlaying", NULL, 'f' );
+
 CLASS_DECLARATION( idEntity, idSpriteEntity )
+EVENT( EV_Sprite_SetDecl,          idSpriteEntity::Event_SetSpriteDecl )
+EVENT( EV_Sprite_Play,             idSpriteEntity::Event_PlaySprite )
+EVENT( EV_Sprite_Pause,            idSpriteEntity::Event_PauseSprite )
+EVENT( EV_Sprite_Resume,           idSpriteEntity::Event_ResumeSprite )
+EVENT( EV_Sprite_Stop,             idSpriteEntity::Event_StopSprite )
+EVENT( EV_Sprite_SetFrame,         idSpriteEntity::Event_SetSpriteFrame )
+EVENT( EV_Sprite_GetFrame,         idSpriteEntity::Event_GetSpriteFrame )
+EVENT( EV_Sprite_SetFrameRate,     idSpriteEntity::Event_SetSpriteFrameRate )
+EVENT( EV_Sprite_SetPlayback,      idSpriteEntity::Event_SetSpritePlayback )
+EVENT( EV_Sprite_SetFacing,        idSpriteEntity::Event_SetSpriteFacing )
+EVENT( EV_Sprite_SetSize,          idSpriteEntity::Event_SetSpriteSize )
+EVENT( EV_Sprite_IsPlaying,        idSpriteEntity::Event_IsSpritePlaying )
 END_CLASS
 
 idSpriteEntity::idSpriteEntity()
@@ -225,8 +251,20 @@ void idSpriteEntity::Restore( idRestoreGame* savefile )
 
 void idSpriteEntity::Think()
 {
-	UpdateAnimationFrame();
+	UpdateAnimationFrame( gameLocal.time );
 	idEntity::Think();
+}
+
+void idSpriteEntity::ClientThink( const int curTime, const float fraction, const bool predict )
+{
+	UpdateAnimationFrame( curTime );
+	idEntity::ClientThink( curTime, fraction, predict );
+}
+
+void idSpriteEntity::ClientPredictionThink()
+{
+	UpdateAnimationFrame( gameLocal.time );
+	idEntity::ClientPredictionThink();
 }
 
 bool idSpriteEntity::SetSprite( const char* declName )
@@ -470,7 +508,7 @@ void idSpriteEntity::Stop()
 	SetRenderFrame( 0 );
 }
 
-void idSpriteEntity::UpdateAnimationFrame()
+void idSpriteEntity::UpdateAnimationFrame( const int currentTime )
 {
 	if( !playing || paused || frameRate <= 0.0f )
 	{
@@ -485,7 +523,7 @@ void idSpriteEntity::UpdateAnimationFrame()
 		return;
 	}
 
-	const int elapsedMsec = Max( 0, gameLocal.time - animationStartTime );
+	const int elapsedMsec = Max( 0, currentTime - animationStartTime );
 	const double elapsedFrames = ( double )elapsedMsec * ( double )frameRate / 1000.0;
 	int frame = frameOffset;
 
@@ -517,4 +555,243 @@ void idSpriteEntity::UpdateAnimationFrame()
 	}
 
 	SetRenderFrame( frame );
+}
+
+/*
+=================
+idSpriteEntity::WriteToSnapshot
+=================
+*/
+void idSpriteEntity::WriteToSnapshot( idBitMsg& msg ) const
+{
+	idEntity::WriteToSnapshot( msg );
+
+	// The default idEntity snapshot is empty, so include the static physics
+	// transform and binding state for network-synchronized sprite entities.
+	GetPhysics()->WriteToSnapshot( msg );
+	WriteBindToSnapshot( msg );
+
+	msg.WriteLong( spriteDecl != NULL ?
+		gameLocal.ServerRemapDecl( -1, DECL_SPRITE, spriteDecl->Index() ) : -1 );
+	msg.WriteLong( currentFrame );
+	msg.WriteLong( frameOffset );
+	msg.WriteFloat( frameRate );
+	msg.WriteBits( ( int )playbackMode, 2 );
+	msg.WriteBits( ( int )facingMode, 2 );
+	msg.WriteBits( playing ? 1 : 0, 1 );
+	msg.WriteBits( paused ? 1 : 0, 1 );
+
+	const int elapsed = paused ? pausedElapsedTime : Max( 0, gameLocal.time - animationStartTime );
+	msg.WriteLong( elapsed );
+
+	const renderEntity_t* render = GetRenderEntity();
+	msg.WriteFloat( render != NULL ? render->shaderParms[ SHADERPARM_SPRITE_WIDTH ] : 0.0f );
+	msg.WriteFloat( render != NULL ? render->shaderParms[ SHADERPARM_SPRITE_HEIGHT ] : 0.0f );
+	msg.WriteBits( IsHidden() ? 1 : 0, 1 );
+}
+
+/*
+=================
+idSpriteEntity::ReadFromSnapshot
+=================
+*/
+void idSpriteEntity::ReadFromSnapshot( const idBitMsg& msg )
+{
+	idEntity::ReadFromSnapshot( msg );
+
+	GetPhysics()->ReadFromSnapshot( msg );
+	ReadBindFromSnapshot( msg );
+
+	const int declIndex = gameLocal.ClientRemapDecl( DECL_SPRITE, msg.ReadLong() );
+	const int snapshotFrame = msg.ReadLong();
+	const int snapshotFrameOffset = msg.ReadLong();
+	float snapshotFrameRate = msg.ReadFloat();
+	int snapshotPlaybackMode = msg.ReadBits( 2 );
+	int snapshotFacingMode = msg.ReadBits( 2 );
+	const bool snapshotPlaying = msg.ReadBits( 1 ) != 0;
+	const bool snapshotPaused = msg.ReadBits( 1 ) != 0;
+	const int elapsed = Max( 0, msg.ReadLong() );
+	const float snapshotWidth = msg.ReadFloat();
+	const float snapshotHeight = msg.ReadFloat();
+	const bool snapshotHidden = msg.ReadBits( 1 ) != 0;
+
+	if( !( snapshotFrameRate >= 0.0f && snapshotFrameRate <= 10000.0f ) )
+	{
+		snapshotFrameRate = 0.0f;
+	}
+	if( snapshotPlaybackMode < SPRITE_PLAYBACK_LOOP || snapshotPlaybackMode > SPRITE_PLAYBACK_PINGPONG )
+	{
+		snapshotPlaybackMode = SPRITE_PLAYBACK_LOOP;
+	}
+	if( snapshotFacingMode < SPRITE_DECL_FACING_CAMERA || snapshotFacingMode > SPRITE_DECL_FACING_DIRECTIONAL )
+	{
+		snapshotFacingMode = SPRITE_DECL_FACING_CAMERA;
+	}
+
+	const idDecl* snapshotDecl = NULL;
+	if( declIndex >= 0 && declIndex < declManager->GetNumDecls( DECL_SPRITE ) )
+	{
+		snapshotDecl = declManager->DeclByIndex( DECL_SPRITE, declIndex );
+	}
+
+	spriteDecl = ( snapshotDecl != NULL && snapshotDecl->GetState() == DS_PARSED ) ?
+		static_cast<const idDeclSprite*>( snapshotDecl ) : NULL;
+	spriteDeclName = spriteDecl != NULL ? spriteDecl->GetName() : "";
+
+	currentFrame = Max( 0, snapshotFrame );
+	frameOffset = Max( 0, snapshotFrameOffset );
+	frameRate = snapshotFrameRate;
+	playbackMode = ( spritePlaybackMode_t )snapshotPlaybackMode;
+	facingMode = ( spriteDeclFacingMode_t )snapshotFacingMode;
+	playing = snapshotPlaying && spriteDecl != NULL;
+	paused = snapshotPaused && playing;
+	pausedElapsedTime = paused ? elapsed : 0;
+	animationStartTime = gameLocal.time - elapsed;
+
+	BecomeInactive( TH_THINK );
+
+	renderEntity_t* render = GetRenderEntity();
+	if( render != NULL )
+	{
+		if( spriteDecl != NULL )
+		{
+			render->customShader = spriteDecl->GetMaterial();
+			render->spritePivot = spriteDecl->GetPivot();
+			render->spritePivotOverride = spriteDecl->HasPivotOverride();
+
+			if( render->hModel == NULL || idStr::Icmp( render->hModel->Name(), "_SPRITE" ) != 0 )
+			{
+				SetModel( "_SPRITE" );
+			}
+		}
+		else
+		{
+			render->customShader = NULL;
+			render->spritePivot.Set( 0.5f, 0.5f );
+			render->spritePivotOverride = false;
+		}
+
+		render->shaderParms[ SHADERPARM_SPRITE_WIDTH ] = Max( 0.0f, snapshotWidth );
+		render->shaderParms[ SHADERPARM_SPRITE_HEIGHT ] = Max( 0.0f, snapshotHeight );
+		render->shaderParms[ SHADERPARM_SPRITE_FACING ] = ( float )facingMode;
+
+		if( snapshotHidden )
+		{
+			Hide();
+		}
+		else
+		{
+			Show();
+		}
+
+		if( spriteDecl != NULL )
+		{
+			currentFrame = idMath::ClampInt( 0, Max( 0, GetPlaybackFrameCount() - 1 ), currentFrame );
+			frameOffset = idMath::ClampInt( 0, Max( 0, GetPlaybackFrameCount() - 1 ), frameOffset );
+			render->shaderParms[ SHADERPARM_SPRITE_FRAME ] = ( float )currentFrame;
+			UpdateSpriteBounds();
+		}
+		UpdateVisuals();
+	}
+}
+
+/*
+===============================================================================
+
+	DoomScript events
+
+===============================================================================
+*/
+
+void idSpriteEntity::Event_SetSpriteDecl( const char* declName )
+{
+	if( !SetSprite( declName ) )
+	{
+		gameLocal.Warning( "idSpriteEntity '%s' could not set sprite declaration '%s'", name.c_str(), declName );
+	}
+}
+
+void idSpriteEntity::Event_PlaySprite()
+{
+	Play( true );
+}
+
+void idSpriteEntity::Event_PauseSprite()
+{
+	Pause();
+}
+
+void idSpriteEntity::Event_ResumeSprite()
+{
+	Resume();
+}
+
+void idSpriteEntity::Event_StopSprite()
+{
+	Stop();
+}
+
+void idSpriteEntity::Event_SetSpriteFrame( int frame )
+{
+	SetFrame( frame );
+}
+
+void idSpriteEntity::Event_GetSpriteFrame()
+{
+	idThread::ReturnFloat( ( float )GetCurrentFrame() );
+}
+
+void idSpriteEntity::Event_SetSpriteFrameRate( float framesPerSecond )
+{
+	SetFrameRate( framesPerSecond );
+}
+
+void idSpriteEntity::Event_SetSpritePlayback( const char* mode )
+{
+	if( !idStr::Icmp( mode, "loop" ) )
+	{
+		SetPlaybackMode( SPRITE_PLAYBACK_LOOP );
+	}
+	else if( !idStr::Icmp( mode, "once" ) )
+	{
+		SetPlaybackMode( SPRITE_PLAYBACK_ONCE );
+	}
+	else if( !idStr::Icmp( mode, "pingpong" ) )
+	{
+		SetPlaybackMode( SPRITE_PLAYBACK_PINGPONG );
+	}
+	else
+	{
+		gameLocal.Warning( "idSpriteEntity '%s' received unknown playback mode '%s'", name.c_str(), mode );
+	}
+}
+
+void idSpriteEntity::Event_SetSpriteFacing( const char* mode )
+{
+	if( !idStr::Icmp( mode, "camera" ) )
+	{
+		SetFacingMode( SPRITE_DECL_FACING_CAMERA );
+	}
+	else if( !idStr::Icmp( mode, "upright" ) )
+	{
+		SetFacingMode( SPRITE_DECL_FACING_UPRIGHT );
+	}
+	else if( !idStr::Icmp( mode, "directional" ) )
+	{
+		SetFacingMode( SPRITE_DECL_FACING_DIRECTIONAL );
+	}
+	else
+	{
+		gameLocal.Warning( "idSpriteEntity '%s' received unknown facing mode '%s'", name.c_str(), mode );
+	}
+}
+
+void idSpriteEntity::Event_SetSpriteSize( float width, float height )
+{
+	SetSpriteSize( width, height );
+}
+
+void idSpriteEntity::Event_IsSpritePlaying()
+{
+	idThread::ReturnFloat( IsPlaying() ? 1.0f : 0.0f );
 }

@@ -65,6 +65,10 @@ public:
 	void					Save( idSaveGame* savefile ) const;
 	void					Restore( idRestoreGame* savefile );
 	void					Think();
+	virtual void			ClientThink( const int curTime, const float fraction, const bool predict );
+	virtual void			ClientPredictionThink();
+	virtual void			WriteToSnapshot( idBitMsg& msg ) const;
+	virtual void			ReadFromSnapshot( const idBitMsg& msg );
 
 	bool					SetSprite( const char* declName );
 	bool					SetSprite( const idDeclSprite* decl );
@@ -97,8 +101,21 @@ public:
 private:
 	int					GetPlaybackFrameCount() const;
 	void					SetRenderFrame( int frame );
-	void					UpdateAnimationFrame();
+	void					UpdateAnimationFrame( const int currentTime );
 	void					UpdateSpriteBounds();
+
+	void					Event_SetSpriteDecl( const char* declName );
+	void					Event_PlaySprite();
+	void					Event_PauseSprite();
+	void					Event_ResumeSprite();
+	void					Event_StopSprite();
+	void					Event_SetSpriteFrame( int frame );
+	void					Event_GetSpriteFrame();
+	void					Event_SetSpriteFrameRate( float framesPerSecond );
+	void					Event_SetSpritePlayback( const char* mode );
+	void					Event_SetSpriteFacing( const char* mode );
+	void					Event_SetSpriteSize( float width, float height );
+	void					Event_IsSpritePlaying();
 
 	const idDeclSprite*	spriteDecl;
 	idStr					spriteDeclName;
