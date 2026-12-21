@@ -214,7 +214,7 @@ public:
 
 	void					GetProjectileLaunchOriginAndAxis( idVec3& origin, idMat3& axis );
 
-	const idDeclEntityDef* GetDeclEntityDef()
+	const idDeclEntityDef* GetDeclEntityDef() const
 	{
 		return weaponDef;
 	}
