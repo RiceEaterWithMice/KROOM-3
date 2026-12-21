@@ -19,6 +19,7 @@ Foundation, either version 3 of the License, or (at your option) any later versi
 
 class idEntity;
 class idSpriteEntity;
+class idRenderModel;
 
 /*
 ===============================================================================
