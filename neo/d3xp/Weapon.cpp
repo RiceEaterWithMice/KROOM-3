@@ -2605,6 +2605,7 @@ void idWeapon::PresentWeapon( bool showViewModel )
 	// present the model
 	if( showViewModel )
 	{
+		GetSpriteVisual().Update( gameLocal.time );
 		Present();
 	}
 	else
