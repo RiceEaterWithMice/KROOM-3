@@ -194,6 +194,7 @@ A billboard is one full-body image, so simultaneous skeletal channels must be re
 2. Torso animation/state (usually attacks, pain, and upper-body actions).
 3. Legs animation/state (usually walking and running).
 4. Head animation/state.
+5. Eyelid animation/state (lowest priority).
 
 This means a mapped torso attack can override a mapped legs walk cycle. When the higher-priority action is cleared or changes to an unmapped state, the controller falls back to the next applicable mapping. When no mapping matches, it returns to the default `sprite` declaration and its configured playback behavior.
 
