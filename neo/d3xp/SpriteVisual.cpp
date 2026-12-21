@@ -207,6 +207,10 @@ void idSpriteVisual::ClearSprite( bool restoreModel )
 	{
 		owner->UpdateVisuals();
 		owner->ClearPVSAreas();
+		if( owner->IsType( idActor::Type ) )
+		{
+			static_cast<idActor*>( owner )->UpdateSpriteVisualAttachments();
+		}
 	}
 }
 
@@ -247,6 +251,10 @@ void idSpriteVisual::Apply()
 
 	UpdateSpriteBounds();
 	owner->UpdateVisuals();
+	if( owner->IsType( idActor::Type ) )
+	{
+		static_cast<idActor*>( owner )->UpdateSpriteVisualAttachments();
+	}
 }
 
 int idSpriteVisual::GetPlaybackFrameCount() const
