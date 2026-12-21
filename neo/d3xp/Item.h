@@ -70,7 +70,7 @@ public:
 	void					Save( idSaveGame* savefile ) const;
 	void					Restore( idRestoreGame* savefile );
 
-	void					Spawn();
+	virtual void			Spawn();
 	void					GetAttributes( idDict& attributes ) const;
 	virtual bool			GiveToPlayer( idPlayer* player, unsigned int giveFlags );
 	virtual bool			Pickup( idPlayer* player );
