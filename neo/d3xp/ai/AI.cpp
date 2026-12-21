@@ -1053,8 +1053,6 @@ void idAI::Spawn()
 
 	spawnArgs.GetBool( "spawnClearMoveables", "0", spawnClearMoveables );
 
-	// idAI has its own Spawn implementation rather than calling idActor::Spawn.
-	GetSpriteVisual().ConfigureFromSpawnArgs( spawnArgs, "sprite" );
 }
 
 
@@ -1352,7 +1350,6 @@ void idAI::Think()
 	UpdateMuzzleFlash();
 	UpdateAnimation();
 	UpdateParticles();
-	GetSpriteVisual().Update( gameLocal.time );
 	Present();
 	UpdateDamageEffects();
 	LinkCombat();
