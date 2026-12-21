@@ -3160,6 +3160,7 @@ idWeapon::WriteToSnapshot
 */
 void idWeapon::WriteToSnapshot( idBitMsg& msg ) const
 {
+	idAnimatedEntity::WriteToSnapshot( msg );
 	msg.WriteBits( ammoClip.Get(), ASYNC_PLAYER_INV_CLIP_BITS );
 	msg.WriteBits( worldModel.GetSpawnId(), 32 );
 	msg.WriteBits( lightOn, 1 );
@@ -3173,6 +3174,8 @@ idWeapon::ReadFromSnapshot
 */
 void idWeapon::ReadFromSnapshot( const idBitMsg& msg )
 {
+	idAnimatedEntity::ReadFromSnapshot( msg );
+
 	const int snapshotAmmoClip = msg.ReadBits( ASYNC_PLAYER_INV_CLIP_BITS );
 	worldModel.SetSpawnId( msg.ReadBits( 32 ) );
 	const bool snapshotLightOn = msg.ReadBits( 1 ) != 0;
