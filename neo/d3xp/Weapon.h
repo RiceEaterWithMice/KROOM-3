@@ -95,7 +95,6 @@ public:
 	virtual void			Spawn();
 	void					SetOwner( idPlayer* owner );
 	idPlayer*				GetOwner();
-	idAnimatedEntity*	GetWorldModelEntity() const;
 	virtual bool			ShouldConstructScriptObjectAtSpawn() const;
 	void					SetFlashlightOwner( idPlayer* owner );
 
@@ -119,6 +118,7 @@ public:
 	const char* 			Description() const;
 
 	virtual void			SetModel( const char* modelname );
+	virtual void			SetSkin( const idDeclSkin* skin );
 	bool					GetGlobalJointTransform( bool viewModel, const jointHandle_t jointHandle, idVec3& offset, idMat3& axis );
 	void					SetPushVelocity( const idVec3& pushVelocity );
 	bool					UpdateSkin();
@@ -161,7 +161,7 @@ public:
 	void					NetCatchup();
 
 	// Visual presentation
-	void					PresentWeapon( bool showViewModel );
+	virtual void			PresentWeapon( bool showViewModel );
 	int						GetZoomFov();
 	void					GetWeaponAngleOffsets( int* average, float* scale, float* max );
 	void					GetWeaponTimeOffsets( float* time, float* scale );
