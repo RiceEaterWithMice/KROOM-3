@@ -51,6 +51,7 @@ public:
 	void					SetHidden( bool hidden );
 	void					SyncRenderFlags();
 	void					SuppressOwnerModel();
+	void					RestoreOwnerModel();
 	static void				SuppressEntityModel( idEntity* entity );
 
 	void					Save( idSaveGame* savefile ) const;
@@ -61,6 +62,7 @@ private:
 	int						spriteSpawnId;
 	bool					configured;
 	bool					ownsEntity;
+	const idRenderModel*	baseModel;
 	idStr					spriteDeclName;
 	idStr					spriteEntityName;
 };
