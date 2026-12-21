@@ -2284,6 +2284,8 @@ void idPlayer::Spawn()
 	bloomEnabled			= false;
 	bloomSpeed				= 1;
 	bloomIntensity			= -0.01f;
+
+	InitSpriteVisual();
 }
 
 /*
