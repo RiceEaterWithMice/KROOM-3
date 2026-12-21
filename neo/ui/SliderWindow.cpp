@@ -141,6 +141,8 @@ idWinVar* idSliderWindow::GetWinVarByName( const char* _name, bool fixup, drawWi
 
 const char* idSliderWindow::HandleEvent( const sysEvent_t* event, bool* updateVisuals )
 {
+	// HUMANHEAD: retail clears the command first and builds the return command like idWindow::HandleEvent
+	cmd = "";
 
 	if( !( event->evType == SE_KEY && event->evValue2 ) )
 	{
@@ -156,14 +158,18 @@ const char* idSliderWindow::HandleEvent( const sysEvent_t* event, bool* updateVi
 		return "";
 	}
 
+	bool changed = false;
+
 	if( key == K_RIGHTARROW || key == K_KP_6 || ( key == K_MOUSE2 && gui->CursorY() > thumbRect.y ) )
 	{
 		value = value + stepSize;
+		changed = true;
 	}
 
 	if( key == K_LEFTARROW || key == K_KP_4 || ( key == K_MOUSE2 && gui->CursorY() < thumbRect.y ) )
 	{
 		value = value - stepSize;
+		changed = true;
 	}
 
 	if( buddyWin )
@@ -176,7 +182,35 @@ const char* idSliderWindow::HandleEvent( const sysEvent_t* event, bool* updateVi
 		UpdateCvar( false );
 	}
 
-	return "";
+	if( changed )
+	{
+		RunScript( ON_SLIDERCHANGE );
+	}
+
+	gui->GetReturnCmd() = cmd;
+	if( gui->GetPendingCmd().Length() )
+	{
+		gui->GetReturnCmd() += " ; ";
+		gui->GetReturnCmd() += gui->GetPendingCmd();
+		gui->GetPendingCmd().Clear();
+	}
+	cmd = "";
+	return gui->GetReturnCmd();
+}
+
+/*
+================
+idSliderWindow::LoseCapture
+HUMANHEAD: retail, releasing the thumb runs onSliderChange and queues its commands
+================
+*/
+void idSliderWindow::LoseCapture()
+{
+	idWindow::LoseCapture();
+	cmd = "";
+	RunScript( ON_SLIDERCHANGE );
+	gui->GetPendingCmd() += cmd;
+	cmd = "";
 }
 
 

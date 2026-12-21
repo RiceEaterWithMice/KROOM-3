@@ -67,6 +67,7 @@ public:
 	virtual const char* RouteMouseCoords( float xd, float yd );
 	virtual void		Activate( bool activate, idStr& act );
 	virtual void		SetBuddy( idWindow* buddy );
+	virtual void		LoseCapture();
 
 	void				RunNamedEvent( const char* eventName );
 
