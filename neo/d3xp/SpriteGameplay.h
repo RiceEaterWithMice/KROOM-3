@@ -72,6 +72,7 @@ public:
 	void				SetBlendFrames( int frames ) override;
 	int					GetBlendFrames() const override;
 	void				SetAnimationMapping( const char* animationName, const char* spriteDeclName );
+	void				ClearMappings();
 	void				SetStateMapping( const char* stateName, const char* spriteDeclName );
 
 private:
@@ -128,6 +129,11 @@ public:
 	virtual void			Show();
 	virtual void			Present();
 	virtual void			SetModel( const char* modelname );
+	idSpriteEntity*		GetBillboardSprite() const { return spriteVisual.GetEntity(); }
+	void				ClearBillboardSprite();
+	void				SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName );
+	void				SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName );
+	void				ClearBillboardSpriteAnimationMappings();
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
 	virtual void			SetColor( float red, float green, float blue );
@@ -143,6 +149,11 @@ protected:
 
 	void					InitSpriteVisual();
 	void					SyncSpriteVisual();
+	void				Event_GetBillboardSprite();
+	void				Event_ClearBillboardSprite();
+	void				Event_SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName );
+	void				Event_SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName );
+	void				Event_ClearBillboardSpriteAnimationMappings();
 };
 
 class idSpriteAI : public idAI
@@ -161,6 +172,11 @@ public:
 	virtual void			Show();
 	virtual void			Present();
 	virtual void			SetModel( const char* modelname );
+	idSpriteEntity*		GetBillboardSprite() const { return spriteVisual.GetEntity(); }
+	void				ClearBillboardSprite();
+	void				SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName );
+	void				SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName );
+	void				ClearBillboardSpriteAnimationMappings();
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
 	virtual void			SetColor( float red, float green, float blue );
@@ -176,6 +192,11 @@ private:
 
 	void					InitSpriteVisual();
 	void					SyncSpriteVisual();
+	void				Event_GetBillboardSprite();
+	void				Event_ClearBillboardSprite();
+	void				Event_SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName );
+	void				Event_SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName );
+	void				Event_ClearBillboardSpriteAnimationMappings();
 };
 
 class idSpritePlayer : public idPlayer
@@ -194,6 +215,11 @@ public:
 	virtual void			Show();
 	virtual void			Present();
 	virtual void			SetModel( const char* modelname );
+	idSpriteEntity*		GetBillboardSprite() const { return spriteVisual.GetEntity(); }
+	void				ClearBillboardSprite();
+	void				SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName );
+	void				SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName );
+	void				ClearBillboardSpriteAnimationMappings();
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
 	virtual void			SetColor( float red, float green, float blue );
@@ -209,6 +235,11 @@ private:
 
 	void					InitSpriteVisual();
 	void					SyncSpriteVisual();
+	void				Event_GetBillboardSprite();
+	void				Event_ClearBillboardSprite();
+	void				Event_SetBillboardSpriteAnimationMapping( const char* animationName, const char* spriteDeclName );
+	void				Event_SetBillboardSpriteStateMapping( const char* stateName, const char* spriteDeclName );
+	void				Event_ClearBillboardSpriteAnimationMappings();
 };
 
 class idSpriteWeapon : public idWeapon
@@ -226,6 +257,10 @@ public:
 	virtual void			GetWeaponDef( const char* objectname, int ammoinclip );
 	virtual bool			RequiresWorldModelAnchor() const override;
 	virtual void			SetModel( const char* modelname );
+	idSpriteEntity*		GetViewSpriteEntity() const { return viewSpriteVisual.GetEntity(); }
+	idSpriteEntity*		GetWorldSpriteEntity() const { return worldSpriteVisual.GetEntity(); }
+	void				ClearViewSprite();
+	void				ClearWorldSprite();
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
 	virtual void			SetColor( float red, float green, float blue );
@@ -243,6 +278,10 @@ private:
 
 	void					ConfigureSpriteVisuals();
 	void					SyncSpriteVisuals();
+	void					Event_GetViewSpriteEntity();
+	void					Event_GetWorldSpriteEntity();
+	void					Event_ClearViewSprite();
+	void					Event_ClearWorldSprite();
 };
 
 class idSpriteItem : public idItem
@@ -261,6 +300,8 @@ public:
 	virtual void			Show();
 	virtual void			Present();
 	virtual void			SetModel( const char* modelname );
+	idSpriteEntity*		GetBillboardSprite() const { return spriteVisual.GetEntity(); }
+	void				ClearBillboardSprite();
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
 	virtual void			SetColor( float red, float green, float blue );
@@ -272,6 +313,8 @@ private:
 
 	void					InitSpriteVisual();
 	void					SyncSpriteVisual();
+	void				Event_GetBillboardSprite();
+	void				Event_ClearBillboardSprite();
 };
 
 #endif /* !__SPRITEGAMEPLAY_H__ */
