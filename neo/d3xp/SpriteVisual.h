@@ -98,6 +98,7 @@ private:
 	void		UpdateSpriteBounds();
 	void		CaptureBaseRenderState();
 	void		RestoreBaseRenderState();
+	void		ApplyRenderState();
 
 	idAnimatedEntity*		owner;
 	const idDeclSprite*	spriteDecl;
