@@ -156,7 +156,7 @@ public:
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
 
-	virtual idSpriteAnimationState* GetSpriteAnimationState();
+	virtual idActorAnimationState* GetAnimationStateAdapter();
 
 private:
 	idSpriteVisual			spriteVisual;
@@ -184,7 +184,7 @@ public:
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
 
-	virtual idSpriteAnimationState* GetSpriteAnimationState();
+	virtual idActorAnimationState* GetAnimationStateAdapter();
 
 private:
 	idSpriteVisual			spriteVisual;
