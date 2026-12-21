@@ -24,6 +24,9 @@ idSpriteVisual::idSpriteVisual()
 {
 	owner = NULL;
 	spriteDecl = NULL;
+	baseSpritePivot.Zero();
+	baseSpritePivotOverride = false;
+	memset( baseSpriteShaderParms, 0, sizeof( baseSpriteShaderParms ) );
 	currentFrame = 0;
 	frameOffset = 0;
 	animationStartTime = 0;
@@ -150,12 +153,7 @@ bool idSpriteVisual::SetSprite( const idDeclSprite* decl )
 
 	if( !enabled )
 	{
-		const renderEntity_t* render = owner->GetRenderEntity();
-		if( render != NULL && render->hModel != NULL &&
-			idStr::Icmp( render->hModel->Name(), "_SPRITE" ) != 0 )
-		{
-			baseModelName = render->hModel->Name();
-		}
+		CaptureBaseRenderState();
 	}
 
 	spriteDecl = decl;
@@ -195,16 +193,14 @@ void idSpriteVisual::ClearSprite( bool restoreModel )
 		// Restore even an empty model name: an entity may have had no native
 		// render model before the sprite was selected.
 		const idStr restoreName = baseModelName;
-		baseModelName.Clear();
 		owner->SetModel( restoreName.c_str() );
-	}
-	else if( owner != NULL )
-	{
-		baseModelName.Clear();
 	}
 
 	if( owner != NULL )
 	{
+		RestoreBaseRenderState();
+		baseModelName.Clear();
+		baseCustomShaderName.Clear();
 		owner->UpdateVisuals();
 		owner->ClearPVSAreas();
 		if( owner->IsType( idActor::Type ) )
@@ -216,11 +212,59 @@ void idSpriteVisual::ClearSprite( bool restoreModel )
 
 void idSpriteVisual::SetBaseModelName( const char* modelName )
 {
-	if( enabled && modelName != NULL && modelName[0] != '\0' &&
+	if( enabled && modelName != NULL &&
 		idStr::Icmp( modelName, "_SPRITE" ) != 0 )
 	{
 		baseModelName = modelName;
 	}
+}
+
+
+void idSpriteVisual::CaptureBaseRenderState()
+{
+	if( owner == NULL )
+	{
+		return;
+	}
+
+	const renderEntity_t* render = owner->GetRenderEntity();
+	if( render == NULL )
+	{
+		return;
+	}
+
+	baseModelName = render->hModel != NULL ? render->hModel->Name() : "";
+	baseCustomShaderName = render->customShader != NULL ? render->customShader->GetName() : "";
+	baseSpritePivot = render->spritePivot;
+	baseSpritePivotOverride = render->spritePivotOverride;
+	baseSpriteShaderParms[0] = render->shaderParms[ SHADERPARM_SPRITE_WIDTH ];
+	baseSpriteShaderParms[1] = render->shaderParms[ SHADERPARM_SPRITE_HEIGHT ];
+	baseSpriteShaderParms[2] = render->shaderParms[ SHADERPARM_SPRITE_FRAME ];
+	baseSpriteShaderParms[3] = render->shaderParms[ SHADERPARM_SPRITE_FACING ];
+}
+
+void idSpriteVisual::RestoreBaseRenderState()
+{
+	if( owner == NULL )
+	{
+		return;
+	}
+
+	renderEntity_t* render = owner->GetRenderEntity();
+	if( render == NULL )
+	{
+		return;
+	}
+
+	render->customShader = baseCustomShaderName.Length() > 0 ?
+		declManager->FindMaterial( baseCustomShaderName.c_str(), false ) : NULL;
+	render->spritePivot = baseSpritePivot;
+	render->spritePivotOverride = baseSpritePivotOverride;
+	render->shaderParms[ SHADERPARM_SPRITE_WIDTH ] = baseSpriteShaderParms[0];
+	render->shaderParms[ SHADERPARM_SPRITE_HEIGHT ] = baseSpriteShaderParms[1];
+	render->shaderParms[ SHADERPARM_SPRITE_FRAME ] = baseSpriteShaderParms[2];
+	render->shaderParms[ SHADERPARM_SPRITE_FACING ] = baseSpriteShaderParms[3];
+	owner->UpdateVisuals();
 }
 
 void idSpriteVisual::Apply()
@@ -467,6 +511,13 @@ void idSpriteVisual::Save( idSaveGame* savefile ) const
 	savefile->WriteBool( enabled );
 	savefile->WriteString( spriteDeclName );
 	savefile->WriteString( baseModelName );
+	savefile->WriteString( baseCustomShaderName );
+	savefile->WriteVec2( baseSpritePivot );
+	savefile->WriteBool( baseSpritePivotOverride );
+	for( int i = 0; i < 4; i++ )
+	{
+		savefile->WriteFloat( baseSpriteShaderParms[i] );
+	}
 	savefile->WriteInt( currentFrame );
 	savefile->WriteInt( frameOffset );
 	savefile->WriteInt( animationStartTime );
@@ -485,6 +536,13 @@ void idSpriteVisual::Restore( idRestoreGame* savefile )
 	savefile->ReadBool( enabled );
 	savefile->ReadString( spriteDeclName );
 	savefile->ReadString( baseModelName );
+	savefile->ReadString( baseCustomShaderName );
+	savefile->ReadVec2( baseSpritePivot );
+	savefile->ReadBool( baseSpritePivotOverride );
+	for( int i = 0; i < 4; i++ )
+	{
+		savefile->ReadFloat( baseSpriteShaderParms[i] );
+	}
 	savefile->ReadInt( currentFrame );
 	savefile->ReadInt( frameOffset );
 	savefile->ReadInt( animationStartTime );
