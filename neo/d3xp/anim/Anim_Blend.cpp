@@ -4470,6 +4470,13 @@ void idAnimator::SyncAnimChannels( int channelNum, int fromChannelNum, int curre
 	}
 	toBlend.SetWeight( weight, currentTime - 1, blendTime );
 
+	// Keep the billboard's channel arbitration in sync with the native animator.
+	if( entity != NULL && entity->IsType( idAnimatedEntity::Type ) )
+	{
+		static_cast<idAnimatedEntity*>( entity )->GetSpriteVisual().PlayMappedAnimation(
+			channelNum, fromBlend.AnimName(), fromBlend.GetCycleCount() < 0 );
+	}
+
 	// disable framecommands on the current channel so that commands aren't called twice
 	toBlend.AllowFrameCommands( false );
 
