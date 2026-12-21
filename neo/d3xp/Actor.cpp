@@ -1178,6 +1178,32 @@ void idActor::Show()
 		}
 	}
 	LinkCombat();
+	UpdateSpriteVisualAttachments();
+}
+
+/*
+==============
+idActor::UpdateSpriteVisualAttachments
+==============
+*/
+void idActor::UpdateSpriteVisualAttachments()
+{
+	idEntity* headEntity = head.GetEntity();
+	if( headEntity == NULL )
+	{
+		return;
+	}
+
+	if( GetSpriteVisual().IsEnabled() )
+	{
+		// The billboard already contains the complete body/head artwork. Keep
+		// the separate skeletal head attachment from rendering over it.
+		headEntity->Hide();
+	}
+	else if( !IsHidden() )
+	{
+		headEntity->Show();
+	}
 }
 
 /*
