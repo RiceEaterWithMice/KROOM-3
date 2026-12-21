@@ -5996,22 +5996,6 @@ const idEventDef EV_SetJointAngle( "setJointAngle", "ddv" );
 const idEventDef EV_GetJointPos( "getJointPos", "d", 'v' );
 const idEventDef EV_GetJointAngle( "getJointAngle", "d", 'v' );
 
-const idEventDef EV_BillboardSprite_SetDecl( "setBillboardSpriteDecl", "s" );
-const idEventDef EV_BillboardSprite_SetAnimationMapping( "setBillboardSpriteAnimationMapping", "ss" );
-const idEventDef EV_BillboardSprite_ClearAnimationMappings( "clearBillboardSpriteAnimationMappings" );
-const idEventDef EV_BillboardSprite_Clear( "clearBillboardSprite" );
-const idEventDef EV_BillboardSprite_Play( "playBillboardSprite" );
-const idEventDef EV_BillboardSprite_Pause( "pauseBillboardSprite" );
-const idEventDef EV_BillboardSprite_Resume( "resumeBillboardSprite" );
-const idEventDef EV_BillboardSprite_Stop( "stopBillboardSprite" );
-const idEventDef EV_BillboardSprite_SetFrame( "setBillboardSpriteFrame", "d" );
-const idEventDef EV_BillboardSprite_GetFrame( "getBillboardSpriteFrame", NULL, 'f' );
-const idEventDef EV_BillboardSprite_SetFrameRate( "setBillboardSpriteFrameRate", "f" );
-const idEventDef EV_BillboardSprite_SetPlayback( "setBillboardSpritePlayback", "s" );
-const idEventDef EV_BillboardSprite_SetFacing( "setBillboardSpriteFacing", "s" );
-const idEventDef EV_BillboardSprite_SetSize( "setBillboardSpriteSize", "ff" );
-const idEventDef EV_BillboardSprite_IsPlaying( "isBillboardSpritePlaying", NULL, 'f' );
-
 CLASS_DECLARATION( idEntity, idAnimatedEntity )
 EVENT( EV_GetJointHandle,		idAnimatedEntity::Event_GetJointHandle )
 EVENT( EV_ClearAllJoints,		idAnimatedEntity::Event_ClearAllJoints )
@@ -6020,21 +6004,6 @@ EVENT( EV_SetJointPos,			idAnimatedEntity::Event_SetJointPos )
 EVENT( EV_SetJointAngle,		idAnimatedEntity::Event_SetJointAngle )
 EVENT( EV_GetJointPos,			idAnimatedEntity::Event_GetJointPos )
 EVENT( EV_GetJointAngle,		idAnimatedEntity::Event_GetJointAngle )
-EVENT( EV_BillboardSprite_SetDecl, idAnimatedEntity::Event_SetBillboardSpriteDecl )
-EVENT( EV_BillboardSprite_SetAnimationMapping, idAnimatedEntity::Event_SetBillboardSpriteAnimationMapping )
-EVENT( EV_BillboardSprite_ClearAnimationMappings, idAnimatedEntity::Event_ClearBillboardSpriteAnimationMappings )
-EVENT( EV_BillboardSprite_Clear, idAnimatedEntity::Event_ClearBillboardSprite )
-EVENT( EV_BillboardSprite_Play, idAnimatedEntity::Event_PlayBillboardSprite )
-EVENT( EV_BillboardSprite_Pause, idAnimatedEntity::Event_PauseBillboardSprite )
-EVENT( EV_BillboardSprite_Resume, idAnimatedEntity::Event_ResumeBillboardSprite )
-EVENT( EV_BillboardSprite_Stop, idAnimatedEntity::Event_StopBillboardSprite )
-EVENT( EV_BillboardSprite_SetFrame, idAnimatedEntity::Event_SetBillboardSpriteFrame )
-EVENT( EV_BillboardSprite_GetFrame, idAnimatedEntity::Event_GetBillboardSpriteFrame )
-EVENT( EV_BillboardSprite_SetFrameRate, idAnimatedEntity::Event_SetBillboardSpriteFrameRate )
-EVENT( EV_BillboardSprite_SetPlayback, idAnimatedEntity::Event_SetBillboardSpritePlayback )
-EVENT( EV_BillboardSprite_SetFacing, idAnimatedEntity::Event_SetBillboardSpriteFacing )
-EVENT( EV_BillboardSprite_SetSize, idAnimatedEntity::Event_SetBillboardSpriteSize )
-EVENT( EV_BillboardSprite_IsPlaying, idAnimatedEntity::Event_IsBillboardSpritePlaying )
 END_CLASS
 
 /*
@@ -6044,7 +6013,6 @@ idAnimatedEntity::idAnimatedEntity
 */
 idAnimatedEntity::idAnimatedEntity()
 {
-	spriteVisual.Init( this );
 	animator.SetEntity( this );
 	damageEffects = NULL;
 }
@@ -6075,7 +6043,6 @@ archives object for save game file
 void idAnimatedEntity::Save( idSaveGame* savefile ) const
 {
 	animator.Save( savefile );
-	spriteVisual.Save( savefile );
 
 	// Wounds are very temporary, ignored at this time
 	//damageEffect_t			*damageEffects;
@@ -6105,20 +6072,17 @@ void idAnimatedEntity::Restore( idRestoreGame* savefile )
 		}
 	}
 
-	spriteVisual.Restore( savefile );
 }
 
 
 void idAnimatedEntity::WriteToSnapshot( idBitMsg& msg ) const
 {
 	idEntity::WriteToSnapshot( msg );
-	spriteVisual.WriteToSnapshot( msg );
 }
 
 void idAnimatedEntity::ReadFromSnapshot( const idBitMsg& msg )
 {
 	idEntity::ReadFromSnapshot( msg );
-	spriteVisual.ReadFromSnapshot( msg );
 }
 
 /*
@@ -6128,7 +6092,6 @@ idAnimatedEntity::ClientPredictionThink
 */
 void idAnimatedEntity::ClientPredictionThink()
 {
-	spriteVisual.Update( gameLocal.time );
 	RunPhysics();
 	UpdateAnimation();
 	Present();
@@ -6141,7 +6104,6 @@ idAnimatedEntity::ClientThink
 */
 void idAnimatedEntity::ClientThink( const int curTime, const float fraction, const bool predict )
 {
-	spriteVisual.Update( curTime );
 	InterpolatePhysics( fraction );
 	UpdateAnimation();
 	Present();
@@ -6156,7 +6118,6 @@ void idAnimatedEntity::Think()
 {
 	RunPhysics();
 	UpdateAnimation();
-	spriteVisual.Update( gameLocal.time );
 	Present();
 	UpdateDamageEffects();
 }
@@ -6204,16 +6165,7 @@ void idAnimatedEntity::UpdateAnimation()
 		return;
 	}
 
-	// Keep the billboard's material-derived bounds while continuing to run
-	// the native animator for joints and gameplay animation state.
-	if( spriteVisual.IsEnabled() )
-	{
-		spriteVisual.UpdateBounds();
-	}
-	else
-	{
-		animator.GetBounds( gameLocal.time, renderEntity->bounds );
-	}
+	animator.GetBounds( gameLocal.time, renderEntity->bounds );
 	if( renderEntity->bounds.IsCleared() && !fl.hidden )
 	{
 		gameLocal.DPrintf( "%d: inside out bounds\n", gameLocal.time );
@@ -6236,20 +6188,6 @@ idAnimator* idAnimatedEntity::GetAnimator()
 	return &animator;
 }
 
-void idAnimatedEntity::SetSkin( const idDeclSkin* skin )
-{
-	idEntity::SetSkin( skin );
-	spriteVisual.RefreshMaterial();
-}
-
-void idAnimatedEntity::SetShaderParm( int parmnum, float value )
-{
-	if( !spriteVisual.SetShaderParm( parmnum, value ) )
-	{
-		idEntity::SetShaderParm( parmnum, value );
-	}
-}
-
 /*
 ================
 idAnimatedEntity::SetModel
@@ -6257,22 +6195,12 @@ idAnimatedEntity::SetModel
 */
 void idAnimatedEntity::SetModel( const char* modelname )
 {
-	if( spriteVisual.IsEnabled() )
-	{
-		spriteVisual.SetBaseModelName( modelname );
-	}
-
 	FreeModelDef();
 
 	renderEntity->hModel = animator.SetModel( modelname );
 	if( !renderEntity->hModel )
 	{
 		idEntity::SetModel( modelname );
-		if( spriteVisual.IsEnabled() )
-		{
-			spriteVisual.ResetMappedAnimations();
-			spriteVisual.Apply();
-		}
 		return;
 	}
 
@@ -6287,11 +6215,6 @@ void idAnimatedEntity::SetModel( const char* modelname )
 	animator.GetBounds( gameLocal.time, renderEntity->bounds );
 
 	UpdateVisuals();
-	if( spriteVisual.IsEnabled() )
-	{
-		spriteVisual.ResetMappedAnimations();
-		spriteVisual.Apply();
-	}
 }
 
 /*
