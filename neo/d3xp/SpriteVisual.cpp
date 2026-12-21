@@ -225,8 +225,32 @@ void idSpriteVisual::PlayMappedAnimation( int channel, const char* animationName
 
 void idSpriteVisual::ResetMappedAnimations()
 {
+	const bool hadMappedAnimation = activeMappedChannel >= 0;
 	ResetAnimationChannels();
-	RefreshMappedAnimation();
+
+	if( hadMappedAnimation && defaultSpriteDecl != NULL )
+	{
+		if( spriteDecl != defaultSpriteDecl )
+		{
+			ActivateSprite( defaultSpriteDecl );
+		}
+		if( !playbackModeOverridden )
+		{
+			playbackMode = defaultSpriteDecl->GetPlaybackMode();
+		}
+		if( defaultAutoPlay )
+		{
+			Play( true );
+		}
+		else
+		{
+			Stop();
+		}
+	}
+	else
+	{
+		RefreshMappedAnimation();
+	}
 }
 
 void idSpriteVisual::ClearMappedAnimation( int channel )
@@ -249,6 +273,9 @@ void idSpriteVisual::StopMappedAnimation( int channel )
 		return;
 	}
 
+	// idAnimator::Clear ends the current channel, regardless of whether its
+	// sprite was selected by an animation-name or actor-state mapping.
+	animationChannels[channel].stateName.Clear();
 	animationChannels[channel].animationName.Clear();
 	animationChannels[channel].cycle = false;
 	RefreshMappedAnimation();
