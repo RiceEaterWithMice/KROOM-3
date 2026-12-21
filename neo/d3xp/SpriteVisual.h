@@ -84,6 +84,7 @@ public:
 
 	void			Update( int currentTime );
 	void			Apply();
+	void			UpdateBounds();
 	void			SetBaseModelName( const char* modelName );
 
 	void			Save( idSaveGame* savefile ) const;
