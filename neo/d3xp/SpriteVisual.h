@@ -161,6 +161,9 @@ private:
 	float					spriteHeight;
 	spritePlaybackMode_t	playbackMode;
 	spriteDeclFacingMode_t	facingMode;
+	bool					frameRateOverridden;
+	bool					playbackModeOverridden;
+	bool					facingModeOverridden;
 
 	bool					enabled;
 	bool					playing;
