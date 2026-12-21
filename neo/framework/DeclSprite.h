@@ -95,6 +95,10 @@ public:
 	int						GetAtlasColumns() const;
 	int						GetAtlasRows() const;
 	int						GetFrameCount() const;
+	int						GetDeclaredFrameCount() const
+	{
+		return frameCount;
+	}
 	float					GetFrameRate() const
 	{
 		return frameRate;

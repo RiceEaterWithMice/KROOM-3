@@ -103,10 +103,14 @@ static void R_GetSpriteDimensions( const renderEntity_t* renderEntity, const idM
 	height = Max( height, SPRITE_EPSILON );
 }
 
-static idVec2 R_GetSpritePivot( const idMaterial* material )
+static idVec2 R_GetSpritePivot( const renderEntity_t* renderEntity, const idMaterial* material )
 {
 	idVec2 pivot( 0.5f, 0.5f );
-	if( material != NULL )
+	if( renderEntity != NULL && renderEntity->spritePivotOverride )
+	{
+		pivot = renderEntity->spritePivot;
+	}
+	else if( material != NULL )
 	{
 		pivot = material->GetSpritePivot();
 	}
@@ -271,7 +275,7 @@ idRenderModel* idRenderModelSprite::InstantiateDynamicModel( const struct render
 	const idMaterial* spriteMaterial = R_GetSpriteMaterial( renderEntity );
 	float width, height;
 	R_GetSpriteDimensions( renderEntity, spriteMaterial, width, height );
-	const idVec2 pivot = R_GetSpritePivot( spriteMaterial );
+	const idVec2 pivot = R_GetSpritePivot( renderEntity, spriteMaterial );
 
 	int columns = spriteMaterial != NULL ? spriteMaterial->GetSpriteAtlasColumns() : 1;
 	int rows = spriteMaterial != NULL ? spriteMaterial->GetSpriteAtlasRows() : 1;
@@ -374,7 +378,7 @@ idBounds idRenderModelSprite::Bounds( const struct renderEntity_s* renderEntity 
 	const idMaterial* spriteMaterial = R_GetSpriteMaterial( renderEntity );
 	float width, height;
 	R_GetSpriteDimensions( renderEntity, spriteMaterial, width, height );
-	const idVec2 pivot = R_GetSpritePivot( spriteMaterial );
+	const idVec2 pivot = R_GetSpritePivot( renderEntity, spriteMaterial );
 
 	const float maxHorizontal = Max( pivot.x, 1.0f - pivot.x ) * width;
 	const float maxVertical = Max( pivot.y, 1.0f - pivot.y ) * height;

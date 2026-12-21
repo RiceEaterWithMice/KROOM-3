@@ -1,6 +1,6 @@
 project(game)
 
-file(GLOB src_d3xp_base *.cpp *.h)
+file(GLOB src_d3xp_base CONFIGURE_DEPENDS *.cpp *.h)
 list(REMOVE_ITEM src_d3xp_base ${CMAKE_CURRENT_SOURCE_DIR}/precompiled.cpp ${CMAKE_CURRENT_SOURCE_DIR}/EndLevel.cpp ${CMAKE_CURRENT_SOURCE_DIR}/EndLevel.h)
 source_group("Game-D3XP" FILES ${src_d3xp_base})
 

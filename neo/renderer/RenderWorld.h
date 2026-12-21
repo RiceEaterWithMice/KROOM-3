@@ -153,6 +153,10 @@ typedef struct renderEntity_s
 	class idSoundEmitter* 	referenceSound;			// for shader sound tables, allowing effects to vary with sounds
 	float					shaderParms[ MAX_ENTITY_SHADER_PARMS ];	// can be used in any way by shader or model generation
 
+	// Optional per-entity pivot override used by the _SPRITE render model.
+	idVec2					spritePivot;
+	bool					spritePivotOverride;
+
 	// networking: see WriteGUIToSnapshot / ReadGUIFromSnapshot
 	class idUserInterface* gui[ MAX_RENDERENTITY_GUI ];
 
