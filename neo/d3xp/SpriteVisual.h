@@ -1,0 +1,118 @@
+/*
+===========================================================================
+
+Doom 3 BFG Edition GPL Source Code
+Copyright (C) 1993-2012 id Software LLC, a ZeniMax Media company.
+Copyright (C) 2026 Justin Marshall
+
+This file is part of the Doom 3 BFG Edition GPL Source Code.
+
+Doom 3 BFG Edition Source Code is free software: you can redistribute it
+and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation, either version 3 of the License,
+or (at your option) any later version.
+
+===========================================================================
+*/
+
+#ifndef __SPRITEVISUAL_H__
+#define __SPRITEVISUAL_H__
+
+#include "../framework/DeclSprite.h"
+
+class idAnimatedEntity;
+class idDict;
+class idSaveGame;
+class idRestoreGame;
+
+/*
+===============================================================================
+
+idSpriteVisual
+
+A reusable billboard visual controller owned by idAnimatedEntity.  Keeping
+this at the animated-entity layer lets idActor/idAI/idPlayer and idWeapon
+share the same renderer without changing their gameplay inheritance.
+
+The controller changes only the entity's render model.  The native animator
+and physics model remain available to AI, damage, joints, IK, prediction,
+and weapon code.
+
+===============================================================================
+*/
+class idSpriteVisual
+{
+public:
+	idSpriteVisual();
+
+	void			Init( idAnimatedEntity* owner );
+	bool			ConfigureFromSpawnArgs( const idDict& args, const char* declKey = "sprite" );
+
+	bool			SetSprite( const char* declName );
+	bool			SetSprite( const idDeclSprite* decl );
+	void			ClearSprite( bool restoreModel = true );
+	bool			IsEnabled() const
+	{
+		return enabled;
+	}
+
+	const idDeclSprite* GetSprite() const
+	{
+		return spriteDecl;
+	}
+
+	int			GetCurrentFrame() const
+	{
+		return currentFrame;
+	}
+
+	bool			IsPlaying() const
+	{
+		return playing && !paused;
+	}
+
+	void			Play( bool restart = true );
+	void			Pause();
+	void			Resume();
+	void			Stop();
+
+	void			SetFrame( int frame );
+	void			SetFrameRate( float framesPerSecond );
+	void			SetPlaybackMode( spritePlaybackMode_t mode );
+	void			SetFacingMode( spriteDeclFacingMode_t mode );
+	void			SetSize( float width, float height );
+
+	void			Update( int currentTime );
+	void			Apply();
+	void			SetBaseModelName( const char* modelName );
+
+	void			Save( idSaveGame* savefile ) const;
+	void			Restore( idRestoreGame* savefile );
+
+private:
+	int			GetPlaybackFrameCount() const;
+	void		SetRenderFrame( int frame );
+	void		UpdateSpriteBounds();
+
+	idAnimatedEntity*		owner;
+	const idDeclSprite*	spriteDecl;
+	idStr					spriteDeclName;
+	idStr					baseModelName;
+
+	int					currentFrame;
+	int					frameOffset;
+	int					animationStartTime;
+	int					pausedElapsedTime;
+
+	float					frameRate;
+	float					spriteWidth;
+	float					spriteHeight;
+	spritePlaybackMode_t	playbackMode;
+	spriteDeclFacingMode_t	facingMode;
+
+	bool					enabled;
+	bool					playing;
+	bool					paused;
+};
+
+#endif /* !__SPRITEVISUAL_H__ */
