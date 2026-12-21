@@ -223,6 +223,12 @@ void idSpriteVisual::PlayMappedAnimation( int channel, const char* animationName
 	}
 }
 
+void idSpriteVisual::ResetMappedAnimations()
+{
+	ResetAnimationChannels();
+	RefreshMappedAnimation();
+}
+
 void idSpriteVisual::ClearMappedAnimation( int channel )
 {
 	if( channel < 0 || channel >= ANIM_NumAnimChannels )
