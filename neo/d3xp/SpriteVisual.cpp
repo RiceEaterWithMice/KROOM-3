@@ -664,13 +664,14 @@ void idSpriteVisual::ReadFromSnapshot( const idBitMsg& msg )
 		}
 	}
 
-	currentFrame = Max( 0, snapshotFrame );
-	frameOffset = Max( 0, snapshotFrameOffset );
+	const int frameCount = GetPlaybackFrameCount();
+	currentFrame = idMath::ClampInt( 0, Max( 0, frameCount - 1 ), snapshotFrame );
+	frameOffset = idMath::ClampInt( 0, Max( 0, frameCount - 1 ), snapshotFrameOffset );
 	animationStartTime = snapshotAnimationStartTime;
 	pausedElapsedTime = snapshotPausedElapsedTime;
 	frameRate = snapshotFrameRate;
-	spriteWidth = Max( 0.0f, snapshotWidth );
-	spriteHeight = Max( 0.0f, snapshotHeight );
+	spriteWidth = snapshotWidth > 0.0f ? snapshotWidth : 0.0f;
+	spriteHeight = snapshotHeight > 0.0f ? snapshotHeight : 0.0f;
 	playbackMode = ( spritePlaybackMode_t )snapshotPlaybackMode;
 	facingMode = ( spriteDeclFacingMode_t )snapshotFacingMode;
 	playing = snapshotPlaying;
