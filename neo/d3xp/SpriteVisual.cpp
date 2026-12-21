@@ -223,8 +223,15 @@ void idSpriteVisual::StopMappedAnimation( int channel )
 
 bool idSpriteVisual::SetAnimationMapping( const char* animationName, const char* spriteDeclName, int channel )
 {
-	if( animationName == NULL || animationName[0] == '\0' || defaultSpriteDecl == NULL ||
+	if( animationName == NULL || animationName[0] == '\0' || spriteDeclName == NULL ||
+		spriteDeclName[0] == '\0' || defaultSpriteDecl == NULL ||
 		channel < -1 || channel >= ANIM_NumAnimChannels )
+	{
+		return false;
+	}
+
+	const idDecl* decl = declManager->FindType( DECL_SPRITE, spriteDeclName, false );
+	if( decl == NULL || decl->GetState() != DS_PARSED )
 	{
 		return false;
 	}
@@ -245,8 +252,8 @@ bool idSpriteVisual::SetAnimationMapping( const char* animationName, const char*
 		AddMapping( stateMappings, key.c_str(), spriteDeclName );
 	}
 
-	const idDecl* decl = declManager->FindType( DECL_SPRITE, spriteDeclName, false );
-	return decl != NULL && decl->GetState() == DS_PARSED;
+	RefreshMappedAnimation();
+	return true;
 }
 
 void idSpriteVisual::ClearAnimationMappings()
