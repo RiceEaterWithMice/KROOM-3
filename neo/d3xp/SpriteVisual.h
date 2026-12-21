@@ -88,6 +88,7 @@ public:
 	// Existing idAnimator calls and idAnimState transitions feed this mapping layer.
 	void			SetAnimationState( int channel, const char* stateName );
 	void			PlayMappedAnimation( int channel, const char* animationName, bool cycle );
+	void			SyncMappedAnimation( int channel, const char* animationName, bool cycle );
 	void			ClearMappedAnimation( int channel );
 	void			ResetMappedAnimations();
 	void			StopMappedAnimation( int channel );
