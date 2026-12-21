@@ -1352,6 +1352,7 @@ void idAI::Think()
 	UpdateMuzzleFlash();
 	UpdateAnimation();
 	UpdateParticles();
+	GetSpriteVisual().Update( gameLocal.time );
 	Present();
 	UpdateDamageEffects();
 	LinkCombat();
