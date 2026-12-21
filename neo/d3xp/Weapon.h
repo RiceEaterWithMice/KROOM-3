@@ -92,9 +92,10 @@ public:
 	virtual					~idWeapon();
 
 	// Init
-	void					Spawn();
+	virtual void			Spawn();
 	void					SetOwner( idPlayer* owner );
 	idPlayer*				GetOwner();
+	idAnimatedEntity*	GetWorldModelEntity() const;
 	virtual bool			ShouldConstructScriptObjectAtSpawn() const;
 	void					SetFlashlightOwner( idPlayer* owner );
 
@@ -106,7 +107,7 @@ public:
 
 	// Weapon definition management
 	void					Clear();
-	void					GetWeaponDef( const char* objectname, int ammoinclip );
+	virtual void			GetWeaponDef( const char* objectname, int ammoinclip );
 	bool					IsLinked();
 	bool					IsWorldModelReady();
 
@@ -129,10 +130,10 @@ public:
 	void					Reload();
 	void					LowerWeapon();
 	void					RaiseWeapon();
-	void					HideWeapon();
-	void					ShowWeapon();
-	void					HideWorldModel();
-	void					ShowWorldModel();
+	virtual void			HideWeapon();
+	virtual void			ShowWeapon();
+	virtual void			HideWorldModel();
+	virtual void			ShowWorldModel();
 	void					OwnerDied();
 	void					BeginAttack();
 	void					EndAttack();
@@ -153,7 +154,7 @@ public:
 	// Script state management
 	virtual idThread* 		ConstructScriptObject();
 	virtual void			DeconstructScriptObject();
-	void					SetState( const char* statename, int blendFrames );
+	virtual void			SetState( const char* statename, int blendFrames );
 	void					UpdateScript();
 	void					EnterCinematic();
 	void					ExitCinematic();
