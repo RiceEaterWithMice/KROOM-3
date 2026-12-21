@@ -119,6 +119,7 @@ public:
 
 	virtual void			SetModel( const char* modelname );
 	virtual void			SetSkin( const idDeclSkin* skin );
+	virtual bool			RequiresWorldModelAnchor() const;
 	bool					GetGlobalJointTransform( bool viewModel, const jointHandle_t jointHandle, idVec3& offset, idMat3& axis );
 	void					SetPushVelocity( const idVec3& pushVelocity );
 	bool					UpdateSkin();
