@@ -133,6 +133,7 @@ public:
 
 	virtual void			Hide();
 	virtual void			Show();
+	void					UpdateSpriteVisualAttachments();
 	virtual int				GetDefaultSurfaceType() const;
 	virtual void			ProjectOverlay( const idVec3& origin, const idVec3& dir, float size, const char* material );
 
