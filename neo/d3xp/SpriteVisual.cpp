@@ -494,6 +494,11 @@ void idSpriteVisual::ClearSprite( bool restoreModel )
 {
 	if( !enabled )
 	{
+		animationMappings.Clear();
+		stateMappings.Clear();
+		ResetAnimationChannels();
+		defaultSpriteDecl = NULL;
+		defaultSpriteDeclName.Clear();
 		return;
 	}
 
@@ -502,6 +507,11 @@ void idSpriteVisual::ClearSprite( bool restoreModel )
 	paused = false;
 	spriteDecl = NULL;
 	spriteDeclName.Clear();
+	defaultSpriteDecl = NULL;
+	defaultSpriteDeclName.Clear();
+	animationMappings.Clear();
+	stateMappings.Clear();
+	ResetAnimationChannels();
 
 	if( restoreModel && owner != NULL )
 	{
@@ -607,7 +617,17 @@ void idSpriteVisual::ApplyRenderState()
 		return;
 	}
 
-	render->customShader = spriteDecl->GetMaterial();
+	const idMaterial* spriteMaterial = spriteDecl->GetMaterial();
+	const idDeclSkin* skin = owner->GetSkin();
+	if( skin != NULL )
+	{
+		const idMaterial* remappedMaterial = skin->RemapShaderBySkin( spriteMaterial );
+		if( remappedMaterial != NULL )
+		{
+			spriteMaterial = remappedMaterial;
+		}
+	}
+	render->customShader = spriteMaterial;
 	render->spritePivot = spriteDecl->GetPivot();
 	render->spritePivotOverride = spriteDecl->HasPivotOverride();
 	render->shaderParms[ SHADERPARM_SPRITE_FRAME ] = ( float )currentFrame;
@@ -759,6 +779,45 @@ void idSpriteVisual::SetPlaybackMode( spritePlaybackMode_t mode )
 {
 	playbackMode = ( mode >= SPRITE_PLAYBACK_LOOP && mode <= SPRITE_PLAYBACK_PINGPONG ) ?
 		mode : SPRITE_PLAYBACK_LOOP;
+}
+
+bool idSpriteVisual::SetShaderParm( int parmnum, float value )
+{
+	if( !enabled )
+	{
+		return false;
+	}
+
+	switch( parmnum )
+	{
+		case SHADERPARM_SPRITE_WIDTH:
+			SetSize( value, spriteHeight );
+			return true;
+
+		case SHADERPARM_SPRITE_HEIGHT:
+			SetSize( spriteWidth, value );
+			return true;
+
+		case SHADERPARM_SPRITE_FRAME:
+			SetFrame( idMath::Ftoi( value ) );
+			return true;
+
+		case SHADERPARM_SPRITE_FACING:
+			SetFacingMode( ( spriteDeclFacingMode_t )idMath::ClampInt(
+				SPRITE_DECL_FACING_CAMERA, SPRITE_DECL_FACING_DIRECTIONAL, idMath::Ftoi( value ) ) );
+			return true;
+
+		default:
+			return false;
+	}
+}
+
+void idSpriteVisual::RefreshMaterial()
+{
+	if( enabled )
+	{
+		ApplyRenderState();
+	}
 }
 
 void idSpriteVisual::SetFacingMode( spriteDeclFacingMode_t mode )
