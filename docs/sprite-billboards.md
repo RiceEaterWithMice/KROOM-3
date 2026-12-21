@@ -284,6 +284,68 @@ The playback and facing strings are `loop|once|pingpong` and `camera|upright|dir
 
 The billboard remains a visual replacement: the native animator, AI/player state machines, and weapon scripts keep running, while mapped names/states select the current sprite declaration. Unmapped native animations continue to use the default `sprite` declaration.
 
+## Dedicated sprite gameplay classes
+
+The gameplay integration is being consolidated around dedicated spawn classes rather than a sprite component on a shared gameplay base:
+
+```
+idEntity
+  ├─ idSpriteEntity                 standalone sprite
+  ├─ idActor
+  │    └─ idSpriteActor             one full-body sprite state
+  ├─ idAI
+  │    └─ idSpriteAI                AI behavior + one full-body sprite state
+  ├─ idPlayer
+  │    └─ idSpritePlayer            player movement/prediction + one body sprite
+  ├─ idWeapon
+  │    └─ idSpriteWeapon             view sprite + world sprite
+  └─ idItem
+       └─ idSpriteItem               pickup behavior + sprite visual
+```
+
+**Ownership rule:** only the `idSprite*` subclasses own sprite-specific state. `idEntity`, `idAnimatedEntity`, `idActor`, `idAI`, `idPlayer`, `idWeapon`, and `idItem` do not own a billboard controller or spawn a sprite child on their own. The shared `idSpriteVisual` is a composition helper used by those specialized subclasses; it creates/binds an `idSpriteEntity` child, transfers render flags, and serializes the child link. It does not require an `idAnimatedEntity` owner, so it can also be used by `idSpriteItem`.
+
+### Sprite animation is one state, not skeletal channels
+
+A billboard is one 2D image. It must not pretend to have independently animated head, torso, legs, eyelids, or other skeletal channels.
+
+`idSpriteAnimationState` therefore owns one current state/clip and a mapping table. It resolves the existing animation/state names used by actor, AI, player, or weapon script code to `.sprite` declarations. Calls that originate with a legacy channel argument are normalized to this single state; the channel value is not used to arbitrate a rendered frame. A new torso attack simply replaces the current full-body clip; walking does not continue as a separate lower-body layer.
+
+The regular skeletal classes retain their original `idAnimState` channels and `idAnimator` behavior. Sprite subclasses override the narrow animation facade on `idActor` to route state/play/cycle/stop/idle/done queries to their single `idSpriteAnimationState`. AI-only code that queries animation completion or flags must use those virtual facade methods instead of reaching into `headAnim`, `torsoAnim`, or `legsAnim` directly. This leaves native skeletal gameplay untouched while the sprite variants avoid using the channel system for their visible animation.
+
+### Spawn arguments
+
+The sprite-specific actor types use the same declaration and animation-map convention:
+
+```
+entityDef monster_imp_sprite
+{
+    "spawnclass"       "idSpriteAI"
+    "sprite"           "sprites/monsters/imp_idle"
+    "sprite_anim_walk" "sprites/monsters/imp_walk"
+    "sprite_anim_run"  "sprites/monsters/imp_run"
+    "sprite_anim_attack" "sprites/monsters/imp_attack"
+    "sprite_state_Torso_Pain" "sprites/monsters/imp_pain"
+    "sprite_state_Torso_Dead" "sprites/monsters/imp_death"
+    "sprite_frameRate" "12"
+    "sprite_playback"  "loop"
+    "sprite_facing"    "upright"
+    "networkSync"      "1"
+}
+```
+
+Mappings are name-based and full-body. No `all_`, `torso_`, `legs_`, `head_`, or `eyelids_` selector is used in sprite definitions. A state/animation change replaces the current clip. The default `sprite` declaration is the idle/fallback clip.
+
+Weapons use `sprite_view` and `sprite_world` declarations. Items use `sprite`. The sprite child remains separately network-synchronized when the owning gameplay entity requires replication.
+
+### Base-class extension policy
+
+The base gameplay classes may expose narrowly-scoped virtual extension points (for example, spawn, render-model/skin/shader updates, animation-state facade calls, and weapon-definition notification). They must not gain sprite members, sprite event tables, sprite mapping logic, or sprite-specific save/snapshot fields. The specialized classes own and serialize their own sprite components. Normal entities using `idActor`, `idAI`, `idPlayer`, `idWeapon`, or `idItem` continue through the untouched native behavior.
+
+The sprite-specific runtime events belong to the specialized classes. Existing inherited render events such as `setModel`, `setSkin`, and `setShaderParm` should reach the specialized visual through virtual dispatch, while the regular entity implementations remain generic.
+
+> Migration note: the earlier branch implementation placed `idSpriteVisual` on `idAnimatedEntity` and intercepted `idAnimator` channels globally. That is an interim design, not the intended architecture. The unified branch is replacing that integration with the dedicated `idSprite*` classes and a single-state animation controller.
+
 ## Why this is not an idActor
 
 The inheritance chain in this codebase is:
