@@ -128,6 +128,9 @@ public:
 	virtual void			SetModel( const char* modelname );
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
+	virtual void			SetColor( float red, float green, float blue );
+	virtual void			SetColor( const idVec3& color );
+	virtual void			SetColor( const idVec4& color );
 
 	virtual idActorAnimationState* GetAnimationStateAdapter();
 
