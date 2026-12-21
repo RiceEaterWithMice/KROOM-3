@@ -247,10 +247,30 @@ bool idSpriteVisual::SetAnimationMapping( const char* animationName, const char*
 
 void idSpriteVisual::ClearAnimationMappings()
 {
+	const bool hadMappedAnimation = activeMappedChannel >= 0;
 	animationMappings.Clear();
 	stateMappings.Clear();
 	ResetAnimationChannels();
-	RefreshMappedAnimation();
+	if( hadMappedAnimation && defaultSpriteDecl != NULL )
+	{
+		if( spriteDecl != defaultSpriteDecl )
+		{
+			ActivateSprite( defaultSpriteDecl );
+		}
+		SetPlaybackMode( defaultSpriteDecl->GetPlaybackMode() );
+		if( defaultAutoPlay )
+		{
+			Play( true );
+		}
+		else
+		{
+			Stop();
+		}
+	}
+	else
+	{
+		RefreshMappedAnimation();
+	}
 }
 
 void idSpriteVisual::ResetAnimationChannels()
@@ -327,17 +347,29 @@ void idSpriteVisual::RefreshMappedAnimation()
 		return;
 	}
 
+	const bool hadMappedAnimation = activeMappedChannel >= 0;
 	activeMappedAnimation.Clear();
 	activeMappedChannel = -1;
 	activeMappedCycle = false;
-	if( defaultSpriteDecl != NULL && spriteDecl != defaultSpriteDecl )
-	{
-		ActivateSprite( defaultSpriteDecl );
-	}
 	if( defaultSpriteDecl != NULL )
 	{
+		if( spriteDecl != defaultSpriteDecl )
+		{
+			ActivateSprite( defaultSpriteDecl );
+		}
 		SetPlaybackMode( defaultSpriteDecl->GetPlaybackMode() );
-		if( defaultAutoPlay && !playing )
+		if( hadMappedAnimation )
+		{
+			if( defaultAutoPlay )
+			{
+				Play( true );
+			}
+			else
+			{
+				Stop();
+			}
+		}
+		else if( defaultAutoPlay && !playing )
 		{
 			Play( false );
 		}
@@ -493,8 +525,7 @@ void idSpriteVisual::ActivateSprite( const idDeclSprite* decl )
 	frameRate = decl->GetFrameRate();
 	playbackMode = decl->GetPlaybackMode();
 	facingMode = decl->GetFacingMode();
-	spriteWidth = 0.0f;
-	spriteHeight = 0.0f;
+	// Keep entity size overrides when switching between mapped sprite clips.
 	enabled = true;
 	playing = false;
 	paused = false;
