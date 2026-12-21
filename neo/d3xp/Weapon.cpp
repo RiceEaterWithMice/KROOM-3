@@ -1012,6 +1012,14 @@ void idWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
 	const char* smokeName;
 	int			ammoAvail;
 
+	// A weapon can be switched repeatedly; discard the previous visual selection before
+	// the native view/world models are rebuilt for the new weapon definition.
+	GetSpriteVisual().ClearSprite( false );
+	if( worldModel.GetEntity() )
+	{
+		worldModel.GetEntity()->GetSpriteVisual().ClearSprite( false );
+	}
+
 	Clear();
 
 	if( !objectname || !objectname[ 0 ] )
@@ -1087,6 +1095,13 @@ void idWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
 
 	// setup the world model
 	InitWorldModel( weaponDef );
+
+	// First-person and third-person weapons are separate animated entities.
+	GetSpriteVisual().ConfigureFromSpawnArgs( weaponDef->dict, "sprite_view" );
+	if( worldModel.GetEntity() )
+	{
+		worldModel.GetEntity()->GetSpriteVisual().ConfigureFromSpawnArgs( weaponDef->dict, "sprite_world" );
+	}
 
 	// copy the sounds from the weapon view model def into out spawnargs
 	const idKeyValue* kv = weaponDef->dict.MatchPrefix( "snd_" );
@@ -1690,6 +1705,10 @@ idWeapon::SetModel
 void idWeapon::SetModel( const char* modelname )
 {
 	assert( modelname );
+	if( GetSpriteVisual().IsEnabled() )
+	{
+		GetSpriteVisual().SetBaseModelName( modelname );
+	}
 
 	if( modelDefHandle >= 0 )
 	{
@@ -1712,6 +1731,10 @@ void idWeapon::SetModel( const char* modelname )
 
 	// hide the model until an animation is played
 	Hide();
+	if( GetSpriteVisual().IsEnabled() )
+	{
+		GetSpriteVisual().Apply();
+	}
 }
 
 /*
