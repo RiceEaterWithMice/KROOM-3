@@ -6103,6 +6103,19 @@ void idAnimatedEntity::Restore( idRestoreGame* savefile )
 	spriteVisual.Restore( savefile );
 }
 
+
+void idAnimatedEntity::WriteToSnapshot( idBitMsg& msg ) const
+{
+	idEntity::WriteToSnapshot( msg );
+	spriteVisual.WriteToSnapshot( msg );
+}
+
+void idAnimatedEntity::ReadFromSnapshot( const idBitMsg& msg )
+{
+	idEntity::ReadFromSnapshot( msg );
+	spriteVisual.ReadFromSnapshot( msg );
+}
+
 /*
 ================
 idAnimatedEntity::ClientPredictionThink
