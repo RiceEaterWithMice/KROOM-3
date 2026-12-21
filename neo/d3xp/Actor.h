@@ -248,6 +248,7 @@ public:
 	virtual animFlags_t	GetAnimFlags( int channel ) const;
 	virtual void			ResetAnimStates();
 	virtual idActorAnimationState* GetAnimationStateAdapter();
+	virtual bool			UsesSkeletalAnimationChannels() const;
 	const char* 			WaitState() const;
 	void					SetWaitState( const char* _waitstate );
 	virtual void			SpawnGibs( const idVec3& dir, const char* damageDefName );
