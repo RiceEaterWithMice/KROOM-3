@@ -5997,6 +5997,19 @@ const idEventDef EV_SetJointAngle( "setJointAngle", "ddv" );
 const idEventDef EV_GetJointPos( "getJointPos", "d", 'v' );
 const idEventDef EV_GetJointAngle( "getJointAngle", "d", 'v' );
 
+const idEventDef EV_BillboardSprite_SetDecl( "setBillboardSpriteDecl", "s" );
+const idEventDef EV_BillboardSprite_Play( "playBillboardSprite" );
+const idEventDef EV_BillboardSprite_Pause( "pauseBillboardSprite" );
+const idEventDef EV_BillboardSprite_Resume( "resumeBillboardSprite" );
+const idEventDef EV_BillboardSprite_Stop( "stopBillboardSprite" );
+const idEventDef EV_BillboardSprite_SetFrame( "setBillboardSpriteFrame", "d" );
+const idEventDef EV_BillboardSprite_GetFrame( "getBillboardSpriteFrame", NULL, 'f' );
+const idEventDef EV_BillboardSprite_SetFrameRate( "setBillboardSpriteFrameRate", "f" );
+const idEventDef EV_BillboardSprite_SetPlayback( "setBillboardSpritePlayback", "s" );
+const idEventDef EV_BillboardSprite_SetFacing( "setBillboardSpriteFacing", "s" );
+const idEventDef EV_BillboardSprite_SetSize( "setBillboardSpriteSize", "ff" );
+const idEventDef EV_BillboardSprite_IsPlaying( "isBillboardSpritePlaying", NULL, 'f' );
+
 CLASS_DECLARATION( idEntity, idAnimatedEntity )
 EVENT( EV_GetJointHandle,		idAnimatedEntity::Event_GetJointHandle )
 EVENT( EV_ClearAllJoints,		idAnimatedEntity::Event_ClearAllJoints )
@@ -6005,6 +6018,18 @@ EVENT( EV_SetJointPos,			idAnimatedEntity::Event_SetJointPos )
 EVENT( EV_SetJointAngle,		idAnimatedEntity::Event_SetJointAngle )
 EVENT( EV_GetJointPos,			idAnimatedEntity::Event_GetJointPos )
 EVENT( EV_GetJointAngle,		idAnimatedEntity::Event_GetJointAngle )
+EVENT( EV_BillboardSprite_SetDecl, idAnimatedEntity::Event_SetBillboardSpriteDecl )
+EVENT( EV_BillboardSprite_Play, idAnimatedEntity::Event_PlayBillboardSprite )
+EVENT( EV_BillboardSprite_Pause, idAnimatedEntity::Event_PauseBillboardSprite )
+EVENT( EV_BillboardSprite_Resume, idAnimatedEntity::Event_ResumeBillboardSprite )
+EVENT( EV_BillboardSprite_Stop, idAnimatedEntity::Event_StopBillboardSprite )
+EVENT( EV_BillboardSprite_SetFrame, idAnimatedEntity::Event_SetBillboardSpriteFrame )
+EVENT( EV_BillboardSprite_GetFrame, idAnimatedEntity::Event_GetBillboardSpriteFrame )
+EVENT( EV_BillboardSprite_SetFrameRate, idAnimatedEntity::Event_SetBillboardSpriteFrameRate )
+EVENT( EV_BillboardSprite_SetPlayback, idAnimatedEntity::Event_SetBillboardSpritePlayback )
+EVENT( EV_BillboardSprite_SetFacing, idAnimatedEntity::Event_SetBillboardSpriteFacing )
+EVENT( EV_BillboardSprite_SetSize, idAnimatedEntity::Event_SetBillboardSpriteSize )
+EVENT( EV_BillboardSprite_IsPlaying, idAnimatedEntity::Event_IsBillboardSpritePlaying )
 END_CLASS
 
 /*
@@ -6014,6 +6039,7 @@ idAnimatedEntity::idAnimatedEntity
 */
 idAnimatedEntity::idAnimatedEntity()
 {
+	spriteVisual.Init( this );
 	animator.SetEntity( this );
 	damageEffects = NULL;
 }
@@ -6044,6 +6070,7 @@ archives object for save game file
 void idAnimatedEntity::Save( idSaveGame* savefile ) const
 {
 	animator.Save( savefile );
+	spriteVisual.Save( savefile );
 
 	// Wounds are very temporary, ignored at this time
 	//damageEffect_t			*damageEffects;
@@ -6072,6 +6099,8 @@ void idAnimatedEntity::Restore( idRestoreGame* savefile )
 			renderEntity->CommitThisFrame();
 		}
 	}
+
+	spriteVisual.Restore( savefile );
 }
 
 /*
@@ -6109,6 +6138,17 @@ void idAnimatedEntity::Think()
 	UpdateAnimation();
 	Present();
 	UpdateDamageEffects();
+}
+
+/*
+================
+idAnimatedEntity::Present
+================
+*/
+void idAnimatedEntity::Present()
+{
+	spriteVisual.Update( gameLocal.time );
+	idEntity::Present();
 }
 
 /*
@@ -6175,12 +6215,21 @@ idAnimatedEntity::SetModel
 */
 void idAnimatedEntity::SetModel( const char* modelname )
 {
+	if( spriteVisual.IsEnabled() )
+	{
+		spriteVisual.SetBaseModelName( modelname );
+	}
+
 	FreeModelDef();
 
 	renderEntity->hModel = animator.SetModel( modelname );
 	if( !renderEntity->hModel )
 	{
 		idEntity::SetModel( modelname );
+		if( spriteVisual.IsEnabled() )
+		{
+			spriteVisual.Apply();
+		}
 		return;
 	}
 
@@ -6195,6 +6244,10 @@ void idAnimatedEntity::SetModel( const char* modelname )
 	animator.GetBounds( gameLocal.time, renderEntity->bounds );
 
 	UpdateVisuals();
+	if( spriteVisual.IsEnabled() )
+	{
+		spriteVisual.Apply();
+	}
 }
 
 /*
