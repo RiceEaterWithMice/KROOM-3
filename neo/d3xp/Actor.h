@@ -56,6 +56,7 @@ extern const idEventDef AI_GetBlendFrames;
 extern const idEventDef AI_SetState;
 
 class idDeclParticle;
+class idSpriteVisual;
 
 class idAnimState
 {
@@ -234,6 +235,7 @@ protected:
 
 	bool						use_combat_bbox;	// whether to use the bounding box for combat collision
 	idEntityPtr<idAFAttachment>	head;
+	idSpriteVisual*			spriteVisual;
 	idList<copyJoints_t, TAG_ACTOR>		copyJoints;			// copied from the body animation to the head model
 
 	// state variables
@@ -274,6 +276,7 @@ protected:
 
 	int						damageCap;
 
+	void					InitSpriteVisual();
 	virtual void			Gib( const idVec3& dir, const char* damageDefName );
 
 	// removes attachments with "remove" set for when character dies
