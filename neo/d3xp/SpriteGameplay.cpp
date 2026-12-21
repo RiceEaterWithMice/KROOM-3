@@ -149,7 +149,7 @@ void idSpriteAnimationState::AddMapping( idList<spriteAnimationMapping_t>& mappi
 	for( int i = 0; i < sizeof( channelPrefixes ) / sizeof( channelPrefixes[0] ); i++ )
 	{
 		const int prefixLength = idStr::Length( channelPrefixes[i] );
-		if( idStr::Icmpn( normalizedName, channelPrefixes[i], prefixLength ) == 0 )
+		if( strncmp( normalizedName, channelPrefixes[i], prefixLength ) == 0 )
 		{
 			normalizedName += prefixLength;
 			break;
@@ -563,10 +563,7 @@ static void SyncSpriteBodyVisual( idActor* actor, idSpriteVisual& visual )
 	visual.SyncRenderFlags();
 	if( visual.GetEntity() )
 	{
-		if( actor->GetSkin() )
-		{
-			visual.GetEntity()->SetSkin( actor->GetSkin() );
-		}
+		visual.GetEntity()->SetSkin( actor->GetSkin() );
 		visual.SetHidden( actor->IsHidden() );
 	}
 	if( actor->GetHeadEntity() )
@@ -925,7 +922,7 @@ void idSpriteWeapon::ConfigureSpriteVisuals()
 void idSpriteWeapon::SyncSpriteVisuals()
 {
 	viewSpriteVisual.SyncRenderFlags();
-	if( viewSpriteVisual.GetEntity() && GetSkin() )
+	if( viewSpriteVisual.GetEntity() )
 	{
 		viewSpriteVisual.GetEntity()->SetSkin( GetSkin() );
 	}
@@ -933,15 +930,18 @@ void idSpriteWeapon::SyncSpriteVisuals()
 	{
 		worldSpriteVisual.SetOwner( GetWorldModel() );
 		worldSpriteVisual.SyncRenderFlags();
-		if( worldSpriteVisual.GetEntity() && GetWorldModel()->GetSkin() )
+		if( worldSpriteVisual.GetEntity() )
 		{
 			worldSpriteVisual.GetEntity()->SetSkin( GetWorldModel()->GetSkin() );
+			worldSpriteVisual.SuppressOwnerModel();
 		}
 	}
 }
 
 void idSpriteWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
 {
+	viewSpriteVisual.Clear();
+	worldSpriteVisual.Clear();
 	idWeapon::GetWeaponDef( objectname, ammoinclip );
 	ConfigureSpriteVisuals();
 }
@@ -1058,7 +1058,7 @@ void idSpriteItem::InitSpriteVisual()
 	spriteVisual.SuppressOwnerModel();
 	spriteVisual.SetHidden( IsHidden() );
 	spriteVisual.SyncRenderFlags();
-	if( spriteVisual.GetEntity() && GetSkin() )
+	if( spriteVisual.GetEntity() )
 	{
 		spriteVisual.GetEntity()->SetSkin( GetSkin() );
 	}
@@ -1069,10 +1069,7 @@ void idSpriteItem::SyncSpriteVisual()
 	spriteVisual.SyncRenderFlags();
 	if( spriteVisual.GetEntity() )
 	{
-		if( GetSkin() )
-		{
-			spriteVisual.GetEntity()->SetSkin( GetSkin() );
-		}
+		spriteVisual.GetEntity()->SetSkin( GetSkin() );
 		spriteVisual.SetHidden( IsHidden() );
 	}
 }
