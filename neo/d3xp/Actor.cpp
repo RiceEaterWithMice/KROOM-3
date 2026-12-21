@@ -166,6 +166,7 @@ void idAnimState::SetState( const char* statename, int blendFrames )
 	}
 
 	state = statename;
+	self->GetSpriteVisual().SetAnimationState( channel, statename );
 	disabled = false;
 	animBlendFrames = blendFrames;
 	lastAnimBlendFrames = blendFrames;
