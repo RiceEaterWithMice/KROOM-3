@@ -728,6 +728,11 @@ idSpriteAI::~idSpriteAI()
 	spriteAnimationState.Shutdown();
 }
 
+bool idSpriteAI::UsesSkeletalAnimationChannels() const
+{
+	return false;
+}
+
 void idSpriteAI::Spawn()
 {
 	spriteAnimationState.Init( this, &spriteVisual, spawnArgs );
@@ -854,6 +859,11 @@ idSpritePlayer::idSpritePlayer() : spriteVisual( this )
 idSpritePlayer::~idSpritePlayer()
 {
 	spriteAnimationState.Shutdown();
+}
+
+bool idSpritePlayer::UsesSkeletalAnimationChannels() const
+{
+	return false;
 }
 
 void idSpritePlayer::Spawn()
@@ -1033,6 +1043,20 @@ void idSpriteWeapon::SyncSpriteVisuals()
 			worldSpriteVisual.SuppressOwnerModel();
 		}
 	}
+}
+
+bool idSpriteWeapon::RequiresWorldModelAnchor() const
+{
+	const idDeclEntityDef* definition = GetDeclEntityDef();
+	if( !definition || !definition->dict.GetString( "sprite_world" )[0] )
+	{
+		return false;
+	}
+	if( !definition->dict.GetString( "joint_attach" )[0] )
+	{
+		gameLocal.Error( "Sprite weapon '%s' uses sprite_world but is missing joint_attach", GetName() );
+	}
+	return true;
 }
 
 void idSpriteWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
