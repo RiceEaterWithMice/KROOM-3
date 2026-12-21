@@ -19,6 +19,7 @@ or (at your option) any later version.
 #define __SPRITEVISUAL_H__
 
 #include "../framework/DeclSprite.h"
+#include "anim/Anim.h"
 
 class idAnimatedEntity;
 class idDict;
@@ -108,15 +109,46 @@ private:
 	void		CaptureBaseRenderState();
 	void		RestoreBaseRenderState();
 	void		ApplyRenderState();
+	void		LoadAnimationMappings( const idDict& args, const char* declKey );
+	void		AddAnimationMappings( const idDict& args, const char* prefix, bool stateMapping );
+	void		AddMapping( idList<spriteAnimationMapping_t>& mappings, const char* keySuffix, const char* declName );
+	const idDeclSprite* FindMapping( const idList<spriteAnimationMapping_t>& mappings, const char* name, int channel ) const;
+	void		RefreshMappedAnimation();
+	void		ActivateSprite( const idDeclSprite* decl );
+	void		ResetAnimationChannels();
+
+	struct spriteAnimationMapping_t
+	{
+		idStr			name;
+		int			channel;	// -1 matches any animator channel
+		const idDeclSprite* decl;
+	};
+
+	struct spriteAnimationChannel_t
+	{
+		idStr			stateName;
+		idStr			animationName;
+		bool			cycle;
+	};
 
 	idAnimatedEntity*		owner;
 	const idDeclSprite*	spriteDecl;
+	const idDeclSprite*	defaultSpriteDecl;
 	idStr					spriteDeclName;
+	idStr					defaultSpriteDeclName;
 	idStr					baseModelName;
 	idStr					baseCustomShaderName;
 	idVec2					baseSpritePivot;
 	bool					baseSpritePivotOverride;
 	float					baseSpriteShaderParms[4];
+
+	idList<spriteAnimationMapping_t> animationMappings;
+	idList<spriteAnimationMapping_t> stateMappings;
+	spriteAnimationChannel_t animationChannels[ ANIM_NumAnimChannels ];
+	idStr					activeMappedAnimation;
+	int					activeMappedChannel;
+	bool					activeMappedCycle;
+	bool					defaultAutoPlay;
 
 	int					currentFrame;
 	int					frameOffset;
