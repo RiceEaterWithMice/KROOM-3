@@ -95,11 +95,17 @@ private:
 	int			GetPlaybackFrameCount() const;
 	void		SetRenderFrame( int frame );
 	void		UpdateSpriteBounds();
+	void		CaptureBaseRenderState();
+	void		RestoreBaseRenderState();
 
 	idAnimatedEntity*		owner;
 	const idDeclSprite*	spriteDecl;
 	idStr					spriteDeclName;
 	idStr					baseModelName;
+	idStr					baseCustomShaderName;
+	idVec2					baseSpritePivot;
+	bool					baseSpritePivotOverride;
+	float					baseSpriteShaderParms[4];
 
 	int					currentFrame;
 	int					frameOffset;
