@@ -2225,6 +2225,11 @@ bool idActor::UsesSkeletalAnimationChannels() const
 	return true;
 }
 
+bool idActor::CanModifyJointTransforms() const
+{
+	return UsesSkeletalAnimationChannels();
+}
+
 jointHandle_t idActor::GetJointHandle( const char* jointname )
 {
 	idActorAnimationState* adapter = GetAnimationStateAdapter();
