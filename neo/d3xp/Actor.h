@@ -93,6 +93,8 @@ public:
 	virtual animFlags_t GetAnimFlags() const = 0;
 	virtual void			SetBlendFrames( int frames ) = 0;
 	virtual int			GetBlendFrames() const = 0;
+	virtual jointHandle_t	GetJointHandle( const char* jointname ) = 0;
+	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis ) = 0;
 };
 
 class idAnimState
@@ -249,6 +251,8 @@ public:
 	virtual void			ResetAnimStates();
 	virtual idActorAnimationState* GetAnimationStateAdapter();
 	virtual bool			UsesSkeletalAnimationChannels() const;
+	virtual jointHandle_t	GetJointHandle( const char* jointname ) override;
+	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis ) override;
 	const char* 			WaitState() const;
 	void					SetWaitState( const char* _waitstate );
 	virtual void			SpawnGibs( const idVec3& dir, const char* damageDefName );
