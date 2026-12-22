@@ -1044,7 +1044,7 @@ void idAI::Spawn()
 
 	BecomeActive( TH_THINK );
 
-	if( af_push_moveables )
+	if( af_push_moveables && UsesSkeletalAnimationChannels() )
 	{
 		af.SetupPose( this, gameLocal.time );
 		af.GetPhysics()->EnableClip();
