@@ -213,6 +213,20 @@ bool idDeclSprite::HasAnchor( const char* name ) const
 
 /*
 =================
+idDeclSprite::GetDamageZoneName
+=================
+*/
+const char* idDeclSprite::GetDamageZoneName( int index ) const
+{
+	if( index < 0 || index >= damageZones.Num() )
+	{
+		return "";
+	}
+	return damageZones[index].name.c_str();
+}
+
+/*
+=================
 idDeclSprite::GetDamageZoneAtPoint
 =================
 */
