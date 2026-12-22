@@ -542,7 +542,7 @@ bool idSpriteAnimationState::GetJointWorldTransform( jointHandle_t jointHandle, 
 		return false;
 	}
 
-	const int frame = sprite ? sprite->GetSpriteFrame() : 0;
+	const int frame = sprite ? sprite->GetCurrentFrame() : 0;
 	idVec2 anchor;
 	if( !declaration->GetAnchorPosition( jointNames[jointHandle].c_str(), frame, anchor ) )
 	{
