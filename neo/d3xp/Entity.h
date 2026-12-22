@@ -306,6 +306,7 @@ public:
 	bool					UpdateRenderEntity( renderEntity_t* renderEntity, const renderView_t* renderView );
 	static bool				ModelCallback( renderEntity_t* renderEntity, const renderView_t* renderView );
 	virtual idAnimator* 	GetAnimator();	// returns animator object used by this entity
+	virtual bool			CanModifyJointTransforms() const;
 	virtual jointHandle_t	GetJointHandle( const char* jointname );
 	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& offset, idMat3& axis );
 
@@ -700,6 +701,7 @@ public:
 	void					UpdateAnimation();
 
 	virtual idAnimator* 	GetAnimator();
+	virtual bool			CanModifyJointTransforms() const override;
 	virtual jointHandle_t	GetJointHandle( const char* jointname ) override;
 	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& offset, idMat3& axis ) override;
 	virtual void			SetModel( const char* modelname );
