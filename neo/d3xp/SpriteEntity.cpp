@@ -352,7 +352,7 @@ void idSpriteEntity::GetSpriteWorldSize( float& width, float& height ) const
 		height *= unitsPerPixel;
 	}
 
-	const renderEntity_t* render = GetRenderEntity();
+	const renderEntity_t* render = const_cast<idSpriteEntity*>( this )->GetRenderEntity();
 	if( render != NULL )
 	{
 		const float explicitWidth = render->shaderParms[ SHADERPARM_SPRITE_WIDTH ];
