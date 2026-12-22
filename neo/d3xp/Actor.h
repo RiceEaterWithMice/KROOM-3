@@ -96,6 +96,12 @@ public:
 	virtual jointHandle_t	GetJointHandle( const char* jointname ) = 0;
 	virtual const char*	GetJointName( jointHandle_t jointHandle ) const = 0;
 	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis ) = 0;
+	virtual int				GetDamageLocation( const idVec3& point, int fallbackLocation ) = 0;
+	virtual int				GetDamageForLocation( int damage, int location ) const = 0;
+	virtual const char*		GetDamageGroup( int location ) const = 0;
+	virtual void			SetDamageGroupScale( const char* groupName, float scale ) = 0;
+	virtual void			SetDamageGroupScaleAll( float scale ) = 0;
+	virtual float			GetDamageGroupScale( const char* groupName ) const = 0;
 };
 
 class idAnimState
@@ -208,6 +214,7 @@ public:
 	// damage
 	void					SetupDamageGroups();
 	virtual	void			Damage( idEntity* inflictor, idEntity* attacker, const idVec3& dir, const char* damageDefName, const float damageScale, const int location );
+	virtual int				GetDamageLocation( const idVec3& point, int fallbackLocation );
 	int						GetDamageForLocation( int damage, int location );
 	const char* 			GetDamageGroup( int location );
 	void					ClearPain();
