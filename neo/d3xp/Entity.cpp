@@ -6568,7 +6568,8 @@ void idAnimatedEntity::Event_GetJointPos( jointHandle_t jointnum )
 
 	if( !GetJointWorldTransform( jointnum, gameLocal.time, offset, axis ) )
 	{
-		gameLocal.Warning( "Joint # %d out of range on entity '%s'",  jointnum, name.c_str() );
+		gameLocal.Warning( "Joint # %d out of range on entity '%s'", jointnum, name.c_str() );
+		offset.Zero();
 	}
 
 	idThread::ReturnVector( offset );
@@ -6588,7 +6589,8 @@ void idAnimatedEntity::Event_GetJointAngle( jointHandle_t jointnum )
 
 	if( !GetJointWorldTransform( jointnum, gameLocal.time, offset, axis ) )
 	{
-		gameLocal.Warning( "Joint # %d out of range on entity '%s'",  jointnum, name.c_str() );
+		gameLocal.Warning( "Joint # %d out of range on entity '%s'", jointnum, name.c_str() );
+		axis.Identity();
 	}
 
 	idAngles ang = axis.ToAngles();
