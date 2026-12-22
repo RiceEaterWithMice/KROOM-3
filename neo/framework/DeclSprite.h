@@ -64,6 +64,13 @@ typedef struct spriteDeclAnchor_s
 	idVec2	position;	// Normalized image coordinates: origin is top-left.
 } spriteDeclAnchor_t;
 
+typedef struct spriteDeclDamageZone_s
+{
+	idStr	name;
+	int		frame;		// -1 supplies the default region for every frame.
+	idVec4	bounds;		// Normalized left, top, right, bottom coordinates.
+} spriteDeclDamageZone_t;
+
 typedef enum
 {
 	SPRITE_PLAYBACK_LOOP,
@@ -125,6 +132,7 @@ public:
 
 	bool					GetAnchorPosition( const char* name, int frame, idVec2& position ) const;
 	bool					HasAnchor( const char* name ) const;
+	bool					GetDamageZoneAtPoint( int frame, float x, float y, idStr& name ) const;
 
 	bool					HasPivotOverride() const
 	{
@@ -144,6 +152,7 @@ private:
 	bool					hasPivotOverride;
 	idVec2					pivot;
 	idList<spriteDeclAnchor_t> anchors;
+	idList<spriteDeclDamageZone_t> damageZones;
 };
 
 #endif /* !__DECLSPRITE_H__ */
