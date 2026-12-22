@@ -104,12 +104,12 @@ The active anchor is resolved from the sprite declaration for the current playba
 The child visual is bound to its owner. Its physics origin is the local bind offset, so the implementation converts that offset into world space before adding the normalized anchor displacement:
 
 ```
-worldOrigin = ownerWorldOrigin + localVisualOffset * ownerAxis
+worldOrigin = ownerRenderOrigin + localVisualOffset * ownerRenderAxis
 worldOrigin += spriteRight * (anchorX - pivotX) * spriteWidth
 worldOrigin += spriteUp    * (pivotY - anchorY) * spriteHeight
 ```
 
-The current gameplay transform uses the owner's physics right/up axes. This is appropriate for upright/directional sprites and world gameplay attachment points. A camera-facing billboard can rotate differently for each view, so view-specific anchor projection is not implemented. Avoid depending on camera-facing anchors for world-space attachments until a render-view-aware transform design is added.
+The current gameplay transform uses the owner's render-space right/up axes. This is appropriate for upright/directional sprites and world gameplay attachment points. A camera-facing billboard can rotate differently for each view, so view-specific anchor projection is not implemented. Avoid depending on camera-facing anchors for world-space attachments until a render-view-aware transform design is added.
 
 The lookup can also resolve the default/mapped declaration before the child visual has been spawned. In that case it uses frame zero, material-derived dimensions plus `sprite_width`/`sprite_height` spawnarg overrides, and `sprite_offset`. This supports spawn-time joint attachments without creating a hidden skeletal model.
 
