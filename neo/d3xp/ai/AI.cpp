@@ -3932,8 +3932,7 @@ void idAI::Killed( idEntity* inflictor, idEntity* attacker, int damage, const id
 
 	if( g_debugDamage.GetBool() )
 	{
-		const char* jointName = UsesSkeletalAnimationChannels() ?
-			animator.GetJointName( ( jointHandle_t )location ) : GetJointName( ( jointHandle_t )location );
+		const char* jointName = GetJointName( ( jointHandle_t )location );
 		gameLocal.Printf( "Damage: joint: '%s', zone '%s'\n", jointName, GetDamageGroup( location ) );
 	}
 
