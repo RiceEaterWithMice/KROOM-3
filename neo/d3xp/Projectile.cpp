@@ -2204,7 +2204,9 @@ void idSoulCubeMissile::KillTarget( const idVec3& dir )
 		{
 			static_cast<idPlayer*>( ownerEnt )->GiveHealthPool( act->health );
 		}
-		act->Damage( this, owner.GetEntity(), dir,  spawnArgs.GetString( "def_damage" ), 1.0f, INVALID_JOINT );
+		const idVec3 hitPoint = act->GetPhysics()->GetAbsBounds().GetCenter();
+		const int hitLocation = act->GetDamageLocation( hitPoint, INVALID_JOINT );
+		act->Damage( this, owner.GetEntity(), dir, spawnArgs.GetString( "def_damage" ), 1.0f, hitLocation );
 		act->GetAFPhysics()->SetTimeScale( 0.25 );
 		StartSound( "snd_explode", SND_CHANNEL_BODY, 0, false, NULL );
 	}
