@@ -27,7 +27,8 @@ A sprite is a complete 2D pose. There is one current full-body clip, not indepen
 - `neo/d3xp/SpriteGameplay.h/.cpp`: `idSpriteAnimationState` and the specialized actor/AI/player/weapon/item classes.
 - `neo/d3xp/Entity.h/.cpp`: generic entity joint-provider virtuals and binding through those virtuals.
 - `neo/d3xp/ai/AI.cpp`: AI use of logical anchors for aim/focus, muzzle, particle, emitter and FX locations.
-- `neo/d3xp/Player.cpp`: player spawn joint lookup, aim targets, bone FX, first-person camera lookup, and guards around skeletal-only body pose/ragdoll operations.
+- `neo/d3xp/Player.cpp`: player spawn joint lookup, aim targets, bone FX, first-person camera lookup, and guards around skeletal-only body pose/IK/ragdoll operations.
+- `neo/d3xp/PlayerIcon.cpp`: player head-marker placement with eye-position fallback when the active sprite clip has no `head` anchor.
 - `docs/sprite-billboards.md`: main system guide and current limitations.
 
 ## Declaration syntax and coordinates
@@ -123,11 +124,11 @@ The lookup can also resolve the default/mapped declaration before the child visu
 
 The AI code now uses the provider for relevant anchor names and transforms, including look/focus/orientation, flash/muzzle, particle, emitter and FX locations. Missing sprite muzzle/focus transforms use root/eye fallbacks where possible. The no-model attack-offset table contains a zero entry so the AI's usual animation-number-zero lookup is valid.
 
-Skeletal-only operations are gated for sprite actors where inspected: walk IK joint clearing, joint-axis/joint-position edits, head-eye joint modification, ragdoll, model-death mesh replacement, hidden animation servicing and root-motion extraction. Sprite AI movement deltas therefore do not come from MD5 root motion.
+Skeletal-only operations are gated for sprite actors where inspected: walk-IK initialization/clearing/script events, joint-axis/joint-position edits, head-eye joint modification, ragdoll, model-death mesh replacement, hidden animation servicing and root-motion extraction. Sprite AI movement deltas therefore do not come from MD5 root motion.
 
 ### Player
 
-Player hip/chest/head handle initialization, AI aim targets, bone-triggered FX, and the optional camera-joint first-person view use the generic provider. If the optional camera anchor is absent, first-person view falls back to the normal view position. Hip rotation, torso/legs synchronized animation weights, skeletal joint clearing and ragdoll are guarded for skeletal players only.
+Player hip/chest/head handle initialization, AI aim targets, bone-triggered FX, the optional camera-joint first-person view, and the player head marker use the generic provider. If the optional camera anchor is absent, first-person view falls back to the normal view position; if the active clip lacks a head anchor, the player marker uses the eye position. Hip rotation, torso/legs synchronized animation weights, skeletal joint clearing, walk-IK calls and ragdoll are guarded for skeletal players only.
 
 ## Intentional behavior differences and unfinished work
 
