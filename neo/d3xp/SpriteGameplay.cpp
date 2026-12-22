@@ -1621,21 +1621,25 @@ void idSpriteWeapon::ClearViewSprite()
 {
 	viewSpriteVisual.Clear();
 	viewAnchorNames.Clear();
-	barrelJointView = INVALID_JOINT;
-	flashJointView = INVALID_JOINT;
-	ejectJointView = INVALID_JOINT;
-	guiLightJointView = INVALID_JOINT;
-	ventLightJointView = INVALID_JOINT;
-	smokeJointView = INVALID_JOINT;
+	barrelJointView = animator.GetJointHandle( "barrel" );
+	flashJointView = animator.GetJointHandle( "flash" );
+	ejectJointView = animator.GetJointHandle( "eject" );
+	guiLightJointView = animator.GetJointHandle( "guiLight" );
+	ventLightJointView = animator.GetJointHandle( "ventLight" );
+	const idDeclEntityDef* definition = GetDeclEntityDef();
+	const char* smokeJoint = definition ? definition->dict.GetString( "smoke_joint", "" ) : "";
+	smokeJointView = smokeJoint[0] ? animator.GetJointHandle( smokeJoint ) : INVALID_JOINT;
 }
 
 void idSpriteWeapon::ClearWorldSprite()
 {
 	worldSpriteVisual.Clear();
 	worldAnchorNames.Clear();
-	flashJointWorld = INVALID_JOINT;
-	barrelJointWorld = INVALID_JOINT;
-	ejectJointWorld = INVALID_JOINT;
+	idAnimatedEntity* worldModel = GetWorldModel();
+	idAnimator* worldAnimator = worldModel ? worldModel->GetAnimator() : NULL;
+	flashJointWorld = worldAnimator ? worldAnimator->GetJointHandle( "flash" ) : INVALID_JOINT;
+	barrelJointWorld = worldAnimator ? worldAnimator->GetJointHandle( "muzzle" ) : INVALID_JOINT;
+	ejectJointWorld = worldAnimator ? worldAnimator->GetJointHandle( "eject" ) : INVALID_JOINT;
 }
 
 void idSpriteWeapon::Event_GetViewSpriteEntity()
@@ -1696,12 +1700,16 @@ void idSpriteWeapon::RegisterSpriteWeaponAnchors()
 	const idDeclEntityDef* definition = GetDeclEntityDef();
 	if( !definition )
 	{
+		viewAnchorNames.Clear();
+		worldAnchorNames.Clear();
 		return;
 	}
 
+	viewAnchorNames.Clear();
+	worldAnchorNames.Clear();
+
 	if( viewSpriteVisual.IsConfigured() )
 	{
-		viewAnchorNames.Clear();
 		barrelJointView = RegisterSpriteWeaponAnchor( viewAnchorNames, "barrel" );
 		flashJointView = RegisterSpriteWeaponAnchor( viewAnchorNames, "flash" );
 		ejectJointView = RegisterSpriteWeaponAnchor( viewAnchorNames, "eject" );
