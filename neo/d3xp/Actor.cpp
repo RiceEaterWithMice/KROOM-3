@@ -2236,6 +2236,12 @@ jointHandle_t idActor::GetJointHandle( const char* jointname )
 	return adapter ? adapter->GetJointHandle( jointname ) : idAnimatedEntity::GetJointHandle( jointname );
 }
 
+const char* idActor::GetJointName( jointHandle_t jointHandle ) const
+{
+	idActorAnimationState* adapter = const_cast<idActor*>( this )->GetAnimationStateAdapter();
+	return adapter ? adapter->GetJointName( jointHandle ) : idAnimatedEntity::GetJointName( jointHandle );
+}
+
 bool idActor::GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis )
 {
 	idActorAnimationState* adapter = GetAnimationStateAdapter();
