@@ -4653,7 +4653,12 @@ void idGameLocal::RadiusDamage( const idVec3& origin, idEntity* inflictor, idEnt
 				killedBySplash = false;
 			}
 
-			ent->Damage( inflictor, attacker, dir, damageDefName, damageScale, INVALID_JOINT );
+			int hitLocation = INVALID_JOINT;
+			if( ent->IsType( idActor::Type ) )
+			{
+				hitLocation = static_cast<idActor*>( ent )->GetDamageLocation( damagePoint, INVALID_JOINT );
+			}
+			ent->Damage( inflictor, attacker, dir, damageDefName, damageScale, hitLocation );
 
 
 			// If the player is local. SHAkkkkkkeeee!
