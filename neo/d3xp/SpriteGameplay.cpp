@@ -470,6 +470,88 @@ int idSpriteAnimationState::GetBlendFrames() const
 	return animBlendFrames;
 }
 
+jointHandle_t idSpriteAnimationState::GetJointHandle( const char* jointname )
+{
+	if( !jointname || !jointname[0] )
+	{
+		return INVALID_JOINT;
+	}
+
+	for( int i = 0; i < jointNames.Num(); i++ )
+	{
+		if( !jointNames[i].Icmp( jointname ) )
+		{
+			return ( jointHandle_t )i;
+		}
+	}
+
+	// Handles are stable name-table indices, not offsets into one clip.
+	if( jointNames.Num() >= 32767 )
+	{
+		return INVALID_JOINT;
+	}
+
+	jointNames.Append( jointname );
+	return ( jointHandle_t )( jointNames.Num() - 1 );
+}
+
+const char* idSpriteAnimationState::GetJointName( jointHandle_t jointHandle ) const
+{
+	if( jointHandle < 0 || jointHandle >= jointNames.Num() )
+	{
+		return "";
+	}
+	return jointNames[jointHandle].c_str();
+}
+
+bool idSpriteAnimationState::GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis )
+{
+	(void)currentTime;
+
+	if( jointHandle < 0 || jointHandle >= jointNames.Num() ||
+		owner == NULL || owner->GetPhysics() == NULL || visual == NULL || visual->GetEntity() == NULL )
+	{
+		return false;
+	}
+
+	idSpriteEntity* sprite = visual->GetEntity();
+	const idDeclSprite* declaration = sprite->GetSprite();
+	if( declaration == NULL )
+	{
+		return false;
+	}
+
+	idVec2 anchor;
+	if( !sprite->GetAnchorPosition( jointNames[jointHandle].c_str(), anchor ) )
+	{
+		return false;
+	}
+
+	float width;
+	float height;
+	sprite->GetSpriteWorldSize( width, height );
+
+	const idVec2& pivot = declaration->GetPivot();
+	axis = owner->GetPhysics()->GetAxis();
+
+	idVec3 right = axis[1];
+	idVec3 up = axis[2];
+	if( right.Normalize() <= 0.0001f || up.Normalize() <= 0.0001f )
+	{
+		return false;
+	}
+
+	origin = sprite->GetPhysics()->GetOrigin();
+	origin += right * ( ( anchor.x - pivot.x ) * width );
+	origin += up * ( ( pivot.y - anchor.y ) * height );
+	return true;
+}
+
+/*
+================
+idSpriteAnimationState::SetAnimationMapping
+================
+*/
 void idSpriteAnimationState::SetAnimationMapping( const char* animationName, const char* spriteDeclName )
 {
 	AddMapping( animationMappings, animationName, spriteDeclName );
@@ -553,6 +635,15 @@ void idSpriteAnimationState::Restore( idRestoreGame* savefile )
 		savefile->ReadString( mapping.name );
 		savefile->ReadString( mapping.spriteDecl );
 		stateMappings.Append( mapping );
+	}
+
+	jointNames.Clear();
+	savefile->ReadInt( count );
+	for( int i = 0; i < count; i++ )
+	{
+		idStr jointName;
+		savefile->ReadString( jointName );
+		jointNames.Append( jointName );
 	}
 }
 
