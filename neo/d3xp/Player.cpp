@@ -2098,7 +2098,10 @@ void idPlayer::Spawn()
 	// set up conditions for animation
 	LinkScriptVariables();
 
-	animator.RemoveOriginOffset( true );
+	if( UsesSkeletalAnimationChannels() )
+	{
+		animator.RemoveOriginOffset( true );
+	}
 
 	// create combat collision hull for exact collision detection
 	SetCombatModel();
