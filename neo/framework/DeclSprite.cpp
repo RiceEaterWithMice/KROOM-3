@@ -148,6 +148,69 @@ const idVec2& idDeclSprite::GetPivot() const
 
 /*
 =================
+idDeclSprite::GetAnchorPosition
+=================
+*/
+bool idDeclSprite::GetAnchorPosition( const char* name, int frame, idVec2& position ) const
+{
+	if( !name || !name[0] )
+	{
+		return false;
+	}
+
+	const spriteDeclAnchor_t* fallback = NULL;
+	for( int i = 0; i < anchors.Num(); i++ )
+	{
+		const spriteDeclAnchor_t& anchor = anchors[i];
+		if( anchor.name.Icmp( name ) != 0 )
+		{
+			continue;
+		}
+
+		if( anchor.frame == frame )
+		{
+			position = anchor.position;
+			return true;
+		}
+		if( anchor.frame == -1 )
+		{
+			fallback = &anchor;
+		}
+	}
+
+	if( fallback )
+	{
+		position = fallback->position;
+		return true;
+	}
+
+	return false;
+}
+
+/*
+=================
+idDeclSprite::HasAnchor
+=================
+*/
+bool idDeclSprite::HasAnchor( const char* name ) const
+{
+	if( !name || !name[0] )
+	{
+		return false;
+	}
+
+	for( int i = 0; i < anchors.Num(); i++ )
+	{
+		if( !anchors[i].name.Icmp( name ) )
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/*
+=================
 idDeclSprite::Parse
 =================
 */
@@ -181,6 +244,39 @@ bool idDeclSprite::Parse( const char* text, const int textLength, bool allowBina
 			}
 			materialName = token.c_str();
 			material = declManager->FindMaterial( materialName.c_str() );
+			continue;
+		}
+
+		if( !token.Icmp( "anchor" ) || !token.Icmp( "frameAnchor" ) )
+		{
+			const bool frameSpecific = !token.Icmp( "frameAnchor" );
+			spriteDeclAnchor_t anchor;
+			anchor.frame = frameSpecific ? src.ParseInt() : -1;
+
+			if( !src.ReadToken( &token ) )
+			{
+				src.Warning( "expected a sprite anchor name" );
+				MakeDefault();
+				return false;
+			}
+			anchor.name = token.c_str();
+			anchor.position.x = src.ParseFloat();
+			anchor.position.y = src.ParseFloat();
+
+			bool replaced = false;
+			for( int i = 0; i < anchors.Num(); i++ )
+			{
+				if( anchors[i].name.Icmp( anchor.name ) == 0 && anchors[i].frame == anchor.frame )
+				{
+					anchors[i] = anchor;
+					replaced = true;
+					break;
+				}
+			}
+			if( !replaced )
+			{
+				anchors.Append( anchor );
+			}
 			continue;
 		}
 
@@ -366,6 +462,19 @@ bool idDeclSprite::Parse( const char* text, const int textLength, bool allowBina
 		src.Warning( "sprite declaration '%s' does not fit its material atlas", GetName() );
 		MakeDefault();
 		return false;
+	}
+
+	for( int i = 0; i < anchors.Num(); i++ )
+	{
+		const spriteDeclAnchor_t& anchor = anchors[i];
+		if( ( anchor.frame < -1 || anchor.frame >= GetFrameCount() ) ||
+			anchor.position.x < 0.0f || anchor.position.x > 1.0f ||
+			anchor.position.y < 0.0f || anchor.position.y > 1.0f )
+		{
+			src.Warning( "sprite declaration '%s' has an invalid anchor '%s'", GetName(), anchor.name.c_str() );
+			MakeDefault();
+			return false;
+		}
 	}
 
 	return true;
