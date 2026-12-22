@@ -867,7 +867,7 @@ void idAI::Spawn()
 		jointName = kv->GetKey();
 		jointName.StripLeadingOnce( "look_joint " );
 
-		joint = animator.GetJointHandle( jointName );
+		joint = GetJointHandle( jointName );
 		if( joint == INVALID_JOINT )
 		{
 			gameLocal.Warning( "Unknown look_joint '%s' on entity %s", jointName.c_str(), name.c_str() );
@@ -899,7 +899,7 @@ void idAI::Spawn()
 	headFocusRate		= spawnArgs.GetFloat( "head_focus_rate", "0.1" );
 	focusAlignTime		= SEC2MS( spawnArgs.GetFloat( "focus_align_time", "1" ) );
 
-	flashJointWorld = animator.GetJointHandle( "flash" );
+	flashJointWorld = GetJointHandle( "flash" );
 
 	if( head.GetEntity() )
 	{
@@ -920,7 +920,7 @@ void idAI::Spawn()
 		jointname = spawnArgs.GetString( "bone_focus" );
 		if( *jointname )
 		{
-			focusJoint = animator.GetJointHandle( jointname );
+			focusJoint = GetJointHandle( jointname );
 			if( focusJoint == INVALID_JOINT )
 			{
 				gameLocal.Warning( "Joint '%s' not found on '%s'", jointname, name.c_str() );
@@ -931,7 +931,7 @@ void idAI::Spawn()
 	jointname = spawnArgs.GetString( "bone_orientation" );
 	if( *jointname )
 	{
-		orientationJoint = animator.GetJointHandle( jointname );
+		orientationJoint = GetJointHandle( jointname );
 		if( orientationJoint == INVALID_JOINT )
 		{
 			gameLocal.Warning( "Joint '%s' not found on '%s'", jointname, name.c_str() );
@@ -941,7 +941,7 @@ void idAI::Spawn()
 	jointname = spawnArgs.GetString( "bone_flytilt" );
 	if( *jointname )
 	{
-		flyTiltJoint = animator.GetJointHandle( jointname );
+		flyTiltJoint = GetJointHandle( jointname );
 		if( flyTiltJoint == INVALID_JOINT )
 		{
 			gameLocal.Warning( "Joint '%s' not found on '%s'", jointname, name.c_str() );
@@ -1324,7 +1324,7 @@ void idAI::Think()
 		RunPhysics();
 	}
 
-	if( af_push_moveables )
+	if( af_push_moveables && UsesSkeletalAnimationChannels() )
 	{
 		PushWithAF();
 	}
@@ -1332,7 +1332,10 @@ void idAI::Think()
 	if( fl.hidden && allowHiddenMovement )
 	{
 		// UpdateAnimation won't call frame commands when hidden, so call them here when we allow hidden movement
-		animator.ServiceAnims( gameLocal.previousTime, gameLocal.time );
+		if( UsesSkeletalAnimationChannels() )
+		{
+			animator.ServiceAnims( gameLocal.previousTime, gameLocal.time );
+		}
 	}
 
 	if( health > 0 )
@@ -3409,7 +3412,7 @@ void idAI::AdjustFlyingAngles()
 	fly_roll = fly_roll * 0.95f + roll * 0.05f;
 	fly_pitch = fly_pitch * 0.95f + pitch * 0.05f;
 
-	if( flyTiltJoint != INVALID_JOINT )
+	if( flyTiltJoint != INVALID_JOINT && UsesSkeletalAnimationChannels() )
 	{
 		animator.SetJointAxis( flyTiltJoint, JOINTMOD_WORLD, idAngles( fly_pitch, 0.0f, fly_roll ).ToMat3() );
 	}
@@ -3856,7 +3859,7 @@ const idDeclParticle* idAI::SpawnParticlesOnJoint( particleEmitter_t& pe, const 
 		return pe.particle;
 	}
 
-	pe.joint = animator.GetJointHandle( jointName );
+	pe.joint = GetJointHandle( jointName );
 	if( pe.joint == INVALID_JOINT )
 	{
 		gameLocal.Warning( "Unknown particleJoint '%s' on '%s'", jointName, name.c_str() );
@@ -3865,8 +3868,13 @@ const idDeclParticle* idAI::SpawnParticlesOnJoint( particleEmitter_t& pe, const 
 	}
 	else
 	{
-		animator.GetJointTransform( pe.joint, gameLocal.time, origin, axis );
-		origin = renderEntity->origin + origin * renderEntity->axis;
+		if( !GetJointWorldTransform( pe.joint, gameLocal.time, origin, axis ) )
+		{
+			gameLocal.Warning( "Particle joint '%s' has no sprite anchor on '%s'", jointName, name.c_str() );
+			pe.time = 0;
+			pe.particle = NULL;
+			return NULL;
+		}
 
 		BecomeActive( TH_UPDATEPARTICLES );
 
@@ -3911,8 +3919,9 @@ void idAI::Killed( idEntity* inflictor, idEntity* attacker, int damage, const id
 
 	if( g_debugDamage.GetBool() )
 	{
-		gameLocal.Printf( "Damage: joint: '%s', zone '%s'\n", animator.GetJointName( ( jointHandle_t )location ),
-						  GetDamageGroup( location ) );
+		const char* jointName = UsesSkeletalAnimationChannels() ?
+			animator.GetJointName( ( jointHandle_t )location ) : GetJointName( ( jointHandle_t )location );
+		gameLocal.Printf( "Damage: joint: '%s', zone '%s'\n", jointName, GetDamageGroup( location ) );
 	}
 
 	if( inflictor )
@@ -4679,7 +4688,7 @@ void idAI::CalculateAttackOffsets()
 			frame = anim->FindFrameForFrameCommand( FC_LAUNCHMISSILE, &command );
 			if( frame >= 0 )
 			{
-				joint = animator.GetJointHandle( command->string->c_str() );
+				joint = GetJointHandle( command->string->c_str() );
 				if( joint == INVALID_JOINT )
 				{
 					gameLocal.Error( "Invalid joint '%s' on 'launch_missile' frame command on frame %d of model '%s'", command->string->c_str(), frame, modelDef->GetName() );
@@ -5290,12 +5299,17 @@ void idAI::GetMuzzle( const char* jointname, idVec3& muzzle, idMat3& axis )
 	}
 	else
 	{
-		joint = animator.GetJointHandle( jointname );
-		if( joint == INVALID_JOINT )
+		joint = GetJointHandle( jointname );
+		if( joint == INVALID_JOINT || !GetJointWorldTransform( joint, gameLocal.time, muzzle, axis ) )
 		{
-			gameLocal.Error( "Unknown joint '%s' on %s", jointname, GetEntityDefName() );
+			if( UsesSkeletalAnimationChannels() )
+			{
+				gameLocal.Error( "Unknown joint '%s' on %s", jointname, GetEntityDefName() );
+			}
+			muzzle = physicsObj.GetOrigin() + viewAxis[0] * physicsObj.GetGravityAxis() * 14;
+			muzzle -= physicsObj.GetGravityNormal() * physicsObj.GetBounds()[1].z * 0.5f;
+			axis = viewAxis * physicsObj.GetGravityAxis();
 		}
-		GetJointWorldTransform( joint, gameLocal.time, muzzle, axis );
 	}
 }
 
@@ -5613,9 +5627,12 @@ void idAI::UpdateParticles()
 				}
 				else
 				{
-					animator.GetJointTransform( particles[i].joint, gameLocal.time, realVector, realAxis );
-					realAxis *= renderEntity->axis;
-					realVector = physicsObj.GetOrigin() + ( realVector + modelOffset ) * ( viewAxis * physicsObj.GetGravityAxis() );
+					if( !GetJointWorldTransform( particles[i].joint, gameLocal.time, realVector, realAxis ) )
+					{
+						particles[i].time = 0;
+						particlesAlive--;
+						continue;
+					}
 				}
 
 				if( !gameLocal.smokeParticles->EmitSmoke( particles[i].particle, particles[i].time, gameLocal.random.CRandomFloat(), realVector, realAxis, TIME_GROUP1 /*_D3XP*/ ) )
@@ -5648,7 +5665,7 @@ void idAI::TriggerParticles( const char* jointName )
 {
 	jointHandle_t jointNum;
 
-	jointNum = animator.GetJointHandle( jointName );
+	jointNum = GetJointHandle( jointName );
 	for( int i = 0; i < particles.Num(); i++ )
 	{
 		if( particles[i].joint == jointNum )
@@ -5671,7 +5688,7 @@ void idAI::TriggerFX( const char* joint, const char* fx )
 		idVec3	joint_origin;
 		idMat3	joint_axis;
 		jointHandle_t jointNum;
-		jointNum = animator.GetJointHandle( joint );
+		jointNum = GetJointHandle( joint );
 
 		if( jointNum == INVALID_JOINT )
 		{
@@ -5679,7 +5696,11 @@ void idAI::TriggerFX( const char* joint, const char* fx )
 			return;
 		}
 
-		GetJointWorldTransform( jointNum, gameLocal.time, joint_origin, joint_axis );
+		if( !GetJointWorldTransform( jointNum, gameLocal.time, joint_origin, joint_axis ) )
+		{
+			gameLocal.Warning( "FX joint '%s' has no sprite anchor on entity %s", joint, name.c_str() );
+			return;
+		}
 		idEntityFx::StartFx( fx, &joint_origin, &joint_axis, this, true );
 	}
 }
@@ -5694,12 +5715,16 @@ idEntity* idAI::StartEmitter( const char* name, const char* joint, const char* p
 	}
 
 	jointHandle_t jointNum;
-	jointNum = animator.GetJointHandle( joint );
+	jointNum = GetJointHandle( joint );
 
 	idVec3 offset;
 	idMat3 axis;
 
-	GetJointWorldTransform( jointNum, gameLocal.time, offset, axis );
+	if( jointNum == INVALID_JOINT || !GetJointWorldTransform( jointNum, gameLocal.time, offset, axis ) )
+	{
+		gameLocal.Warning( "Emitter joint '%s' has no sprite anchor on entity %s", joint, name.c_str() );
+		return NULL;
+	}
 
 	/*animator.GetJointTransform( jointNum, gameLocal.time, offset, axis );
 	offset = GetPhysics()->GetOrigin() + offset * GetPhysics()->GetAxis();
@@ -5958,11 +5983,14 @@ bool idAI::UpdateAnimationControllers()
 	lookAng.Normalize180();
 
 	jointAng.roll = 0.0f;
-	for( i = 0; i < lookJoints.Num(); i++ )
+	if( UsesSkeletalAnimationChannels() )
 	{
-		jointAng.pitch	= lookAng.pitch * lookJointAngles[ i ].pitch;
-		jointAng.yaw	= lookAng.yaw * lookJointAngles[ i ].yaw;
-		animator.SetJointAxis( lookJoints[ i ], JOINTMOD_WORLD, jointAng.ToMat3() );
+		for( i = 0; i < lookJoints.Num(); i++ )
+		{
+			jointAng.pitch	= lookAng.pitch * lookJointAngles[ i ].pitch;
+			jointAng.yaw	= lookAng.yaw * lookJointAngles[ i ].yaw;
+			animator.SetJointAxis( lookJoints[ i ], JOINTMOD_WORLD, jointAng.ToMat3() );
+		}
 	}
 
 	if( move.moveType == MOVETYPE_FLY )
@@ -5991,7 +6019,7 @@ bool idAI::UpdateAnimationControllers()
 			headAnimator->ClearJoint( rightEyeJoint );
 		}
 	}
-	else
+	else if( UsesSkeletalAnimationChannels() )
 	{
 		if( allowEyeFocus )
 		{
