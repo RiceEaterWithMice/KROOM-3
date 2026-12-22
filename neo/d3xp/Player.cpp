@@ -1932,21 +1932,21 @@ void idPlayer::Init()
 	}
 
 	value = spawnArgs.GetString( "bone_hips", "" );
-	hipJoint = animator.GetJointHandle( value );
+	hipJoint = GetJointHandle( value );
 	if( hipJoint == INVALID_JOINT )
 	{
 		gameLocal.Warning( "Joint '%s' not found for 'bone_hips' on '%s'", value, name.c_str() );
 	}
 
 	value = spawnArgs.GetString( "bone_chest", "" );
-	chestJoint = animator.GetJointHandle( value );
+	chestJoint = GetJointHandle( value );
 	if( chestJoint == INVALID_JOINT )
 	{
 		gameLocal.Warning( "Joint '%s' not found for 'bone_chest' on '%s'", value, name.c_str() );
 	}
 
 	value = spawnArgs.GetString( "bone_head", "" );
-	headJoint = animator.GetJointHandle( value );
+	headJoint = GetJointHandle( value );
 	if( headJoint == INVALID_JOINT )
 	{
 		gameLocal.Warning( "Joint '%s' not found for 'bone_head' on '%s'", value, name.c_str() );
@@ -8156,7 +8156,10 @@ void idPlayer::AdjustBodyAngles()
 		legsYaw = legsYaw * 0.9f + idealLegsYaw * 0.1f;
 	}
 	legsAxis = idAngles( 0.0f, legsYaw, 0.0f ).ToMat3();
-	animator.SetJointAxis( hipJoint, JOINTMOD_WORLD, legsAxis );
+	if( UsesSkeletalAnimationChannels() )
+	{
+		animator.SetJointAxis( hipJoint, JOINTMOD_WORLD, legsAxis );
+	}
 
 	// calculate the blending between down, straight, and up
 	frac = viewAngles.pitch / 90.0f;
@@ -8173,13 +8176,21 @@ void idPlayer::AdjustBodyAngles()
 		upBlend			= -frac;
 	}
 
-	animator.CurrentAnim( ANIMCHANNEL_TORSO )->SetSyncedAnimWeight( 0, downBlend );
-	animator.CurrentAnim( ANIMCHANNEL_TORSO )->SetSyncedAnimWeight( 1, forwardBlend );
-	animator.CurrentAnim( ANIMCHANNEL_TORSO )->SetSyncedAnimWeight( 2, upBlend );
+	if( UsesSkeletalAnimationChannels() )
+	{
+		idAnim* torsoAnim = animator.CurrentAnim( ANIMCHANNEL_TORSO );
+		idAnim* legsAnim = animator.CurrentAnim( ANIMCHANNEL_LEGS );
+		if( torsoAnim && legsAnim )
+		{
+			torsoAnim->SetSyncedAnimWeight( 0, downBlend );
+			torsoAnim->SetSyncedAnimWeight( 1, forwardBlend );
+			torsoAnim->SetSyncedAnimWeight( 2, upBlend );
 
-	animator.CurrentAnim( ANIMCHANNEL_LEGS )->SetSyncedAnimWeight( 0, downBlend );
-	animator.CurrentAnim( ANIMCHANNEL_LEGS )->SetSyncedAnimWeight( 1, forwardBlend );
-	animator.CurrentAnim( ANIMCHANNEL_LEGS )->SetSyncedAnimWeight( 2, upBlend );
+			legsAnim->SetSyncedAnimWeight( 0, downBlend );
+			legsAnim->SetSyncedAnimWeight( 1, forwardBlend );
+			legsAnim->SetSyncedAnimWeight( 2, upBlend );
+		}
+	}
 }
 
 /*
@@ -8960,7 +8971,7 @@ void idPlayer::StartFxOnBone( const char* fx, const char* bone )
 {
 	idVec3 offset;
 	idMat3 axis;
-	jointHandle_t jointHandle = GetAnimator()->GetJointHandle( bone );
+	jointHandle_t jointHandle = GetJointHandle( bone );
 
 	if( jointHandle == INVALID_JOINT )
 	{
@@ -8968,10 +8979,10 @@ void idPlayer::StartFxOnBone( const char* fx, const char* bone )
 		return;
 	}
 
-	if( GetAnimator()->GetJointTransform( jointHandle, gameLocal.time, offset, axis ) )
+	if( !GetJointWorldTransform( jointHandle, gameLocal.time, offset, axis ) )
 	{
-		offset = GetPhysics()->GetOrigin() + offset * GetPhysics()->GetAxis();
-		axis = axis * GetPhysics()->GetAxis();
+		gameLocal.Warning( "FX joint '%s' has no transform on '%s'", bone, name.c_str() );
+		return;
 	}
 
 	idEntityFx::StartFx( fx, &offset, &axis, this, true );
@@ -9625,9 +9636,12 @@ void idPlayer::Killed( idEntity* inflictor, idEntity* attacker, int damage, cons
 	SetAnimState( ANIMCHANNEL_TORSO, "Torso_Death", 4 );
 	SetWaitState( "" );
 
-	animator.ClearAllJoints();
+	if( UsesSkeletalAnimationChannels() )
+	{
+		animator.ClearAllJoints();
+	}
 
-	if( StartRagdoll() )
+	if( UsesSkeletalAnimationChannels() && StartRagdoll() )
 	{
 		pm_modelView.SetInteger( 0 );
 		minRespawnTime = gameLocal.time + RAGDOLL_DEATH_TIME;
@@ -10728,10 +10742,16 @@ void idPlayer::CalculateFirstPersonView()
 		ang = viewBobAngles + playerView.AngleOffset();
 		ang.yaw += viewAxis[ 0 ].ToYaw();
 
-		jointHandle_t joint = animator.GetJointHandle( "camera" );
-		animator.GetJointTransform( joint, gameLocal.time, origin, axis );
-		firstPersonViewOrigin = ( origin + modelOffset ) * ( viewAxis * physicsObj.GetGravityAxis() ) + physicsObj.GetOrigin() + viewBob;
-		firstPersonViewAxis = axis * ang.ToMat3() * physicsObj.GetGravityAxis();
+		jointHandle_t joint = GetJointHandle( "camera" );
+		if( joint != INVALID_JOINT && GetJointWorldTransform( joint, gameLocal.time, origin, axis ) )
+		{
+			firstPersonViewOrigin = origin + viewBob;
+			firstPersonViewAxis = axis * ang.ToMat3() * physicsObj.GetGravityAxis();
+		}
+		else
+		{
+			GetViewPos( firstPersonViewOrigin, firstPersonViewAxis );
+		}
 	}
 	else
 	{
@@ -12036,8 +12056,11 @@ void idPlayer::ReadFromSnapshot( const idBitMsg& msg )
 		SetAnimState( ANIMCHANNEL_LEGS, "Legs_Death", 4 );
 		SetAnimState( ANIMCHANNEL_TORSO, "Torso_Death", 4 );
 		SetWaitState( "" );
-		animator.ClearAllJoints();
-		StartRagdoll();
+		if( UsesSkeletalAnimationChannels() )
+		{
+			animator.ClearAllJoints();
+			StartRagdoll();
+		}
 		physicsObj.SetMovementType( PM_DEAD );
 		if( !snapshotStale )
 		{
