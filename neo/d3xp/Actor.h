@@ -254,6 +254,7 @@ public:
 	virtual bool			UsesSkeletalAnimationChannels() const;
 	virtual bool			CanModifyJointTransforms() const override;
 	virtual jointHandle_t	GetJointHandle( const char* jointname ) override;
+	virtual const char*		GetJointName( jointHandle_t jointHandle ) const override;
 	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis ) override;
 	const char* 			WaitState() const;
 	void					SetWaitState( const char* _waitstate );
