@@ -94,6 +94,7 @@ public:
 	virtual void			SetBlendFrames( int frames ) = 0;
 	virtual int			GetBlendFrames() const = 0;
 	virtual jointHandle_t	GetJointHandle( const char* jointname ) = 0;
+	virtual const char*	GetJointName( jointHandle_t jointHandle ) const = 0;
 	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis ) = 0;
 };
 
