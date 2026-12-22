@@ -541,7 +541,10 @@ bool idSpriteAnimationState::GetJointWorldTransform( jointHandle_t jointHandle, 
 		return false;
 	}
 
-	origin = sprite->GetPhysics()->GetOrigin();
+	// The visual child is bound to the owner, so its physics origin is
+	// the local bind offset. Convert that offset to world space first.
+	origin = owner->GetPhysics()->GetOrigin() +
+		sprite->GetPhysics()->GetOrigin() * owner->GetPhysics()->GetAxis();
 	origin += right * ( ( anchor.x - pivot.x ) * width );
 	origin += up * ( ( pivot.y - anchor.y ) * height );
 	return true;
