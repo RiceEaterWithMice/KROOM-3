@@ -630,6 +630,7 @@ bool idProjectile::Collide( const trace_t& collision, const idVec3& velocity )
 	idVec3		dir;
 	float		push;
 	float		damageScale;
+	int			hitLocation;
 
 	if( state == EXPLODED || state == FIZZLED )
 	{
@@ -672,6 +673,14 @@ bool idProjectile::Collide( const trace_t& collision, const idVec3& velocity )
 	{
 		PostEventMS( &EV_Remove, 0 );
 		return true;
+	}
+
+	// Resolve sprite damage regions from the actual impact point while
+	// retaining the legacy clip-model joint location for skeletal actors.
+	hitLocation = CLIPMODEL_ID_TO_JOINT_HANDLE( collision.c.id );
+	if( ent->IsType( idActor::Type ) )
+	{
+		hitLocation = static_cast<idActor*>( ent )->GetDamageLocation( collision.c.point, hitLocation );
 	}
 
 	// direction of projectile
@@ -786,13 +795,13 @@ bool idProjectile::Collide( const trace_t& collision, const idVec3& velocity )
 			// reliable messages.
 			if( !common->IsMultiplayer() || common->IsClient() || ( common->IsServer() && owner.GetEntityNum() == gameLocal.GetLocalClientNum() ) || ( common->IsServer() && !isHitscan ) )
 			{
-				ent->Damage( this, owner.GetEntity(), dir, damageDefName, damageScale, CLIPMODEL_ID_TO_JOINT_HANDLE( collision.c.id ) );
+				ent->Damage( this, owner.GetEntity(), dir, damageDefName, damageScale, hitLocation );
 			}
 			else
 			{
 				if( ent->IsType( idPlayer::Type ) ==  false && common->IsServer() )
 				{
-					ent->Damage( this, owner.GetEntity(), dir, damageDefName, damageScale, CLIPMODEL_ID_TO_JOINT_HANDLE( collision.c.id ) );
+					ent->Damage( this, owner.GetEntity(), dir, damageDefName, damageScale, hitLocation );
 				}
 			}
 
@@ -2753,9 +2762,15 @@ void idBFGProjectile::Explode( const trace_t& collision, idEntity* ignore )
 
 		if( !common->IsClient() && damage[0] && ( beamTargets[i].target.GetEntity()->entityNumber > gameLocal.numClients - 1 ) )
 		{
-			dir = beamTargets[i].target.GetEntity()->GetPhysics()->GetOrigin() - GetPhysics()->GetOrigin();
+			idEntity* target = beamTargets[i].target.GetEntity();
+			dir = target->GetPhysics()->GetOrigin() - GetPhysics()->GetOrigin();
 			dir.Normalize();
-			beamTargets[i].target.GetEntity()->Damage( this, ownerEnt, dir, damage, damageScale, ( collision.c.id < 0 ) ? CLIPMODEL_ID_TO_JOINT_HANDLE( collision.c.id ) : INVALID_JOINT );
+			int hitLocation = ( collision.c.id < 0 ) ? CLIPMODEL_ID_TO_JOINT_HANDLE( collision.c.id ) : INVALID_JOINT;
+			if( target->IsType( idActor::Type ) )
+			{
+				hitLocation = static_cast<idActor*>( target )->GetDamageLocation( dmgPoint, hitLocation );
+			}
+			target->Damage( this, ownerEnt, dir, damage, damageScale, hitLocation );
 		}
 	}
 
