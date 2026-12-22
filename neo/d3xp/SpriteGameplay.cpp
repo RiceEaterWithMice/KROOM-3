@@ -1719,6 +1719,12 @@ void idSpriteWeapon::RegisterSpriteWeaponAnchors()
 		return;
 	}
 
+	// This registry is intentionally rebuilt in a deterministic order. The
+	// weapon serializer stores numeric handles in particle/light records, so
+	// the same names must receive the same indices after restore.
+	viewAnchorNames.Clear();
+	worldAnchorNames.Clear();
+
 	if( viewSpriteVisual.IsConfigured() )
 	{
 		barrelJointView = RegisterSpriteWeaponAnchor( viewAnchorNames, "barrel" );
@@ -1730,14 +1736,57 @@ void idSpriteWeapon::RegisterSpriteWeaponAnchors()
 		const char* smokeJoint = definition->dict.GetString( "smoke_joint", "" );
 		smokeJointView = smokeJoint[0] ?
 			RegisterSpriteWeaponAnchor( viewAnchorNames, smokeJoint ) : INVALID_JOINT;
+
+		for( int i = 0; i < weaponParticles.Num(); i++ )
+		{
+			WeaponParticle_t* particle = weaponParticles.GetIndex( i );
+			const char* jointName = definition->dict.GetString( va( "%s_joint", particle->name ) );
+			particle->joint = RegisterSpriteWeaponAnchor( viewAnchorNames, jointName );
+		}
+
+		for( int i = 0; i < weaponLights.Num(); i++ )
+		{
+			WeaponLight_t* light = weaponLights.GetIndex( i );
+			const char* jointName = definition->dict.GetString( va( "%s_joint", light->name ) );
+			light->joint = RegisterSpriteWeaponAnchor( viewAnchorNames, jointName );
+		}
+	}
+	else
+	{
+		barrelJointView = idWeapon::GetWeaponJointHandle( true, "barrel" );
+		flashJointView = idWeapon::GetWeaponJointHandle( true, "flash" );
+		ejectJointView = idWeapon::GetWeaponJointHandle( true, "eject" );
+		guiLightJointView = idWeapon::GetWeaponJointHandle( true, "guiLight" );
+		ventLightJointView = idWeapon::GetWeaponJointHandle( true, "ventLight" );
+		const char* smokeJoint = definition->dict.GetString( "smoke_joint", "" );
+		smokeJointView = smokeJoint[0] ? idWeapon::GetWeaponJointHandle( true, smokeJoint ) : INVALID_JOINT;
+
+		for( int i = 0; i < weaponParticles.Num(); i++ )
+		{
+			WeaponParticle_t* particle = weaponParticles.GetIndex( i );
+			const char* jointName = definition->dict.GetString( va( "%s_joint", particle->name ) );
+			particle->joint = idWeapon::GetWeaponJointHandle( true, jointName );
+		}
+
+		for( int i = 0; i < weaponLights.Num(); i++ )
+		{
+			WeaponLight_t* light = weaponLights.GetIndex( i );
+			const char* jointName = definition->dict.GetString( va( "%s_joint", light->name ) );
+			light->joint = idWeapon::GetWeaponJointHandle( true, jointName );
+		}
 	}
 
 	if( worldSpriteVisual.IsConfigured() )
 	{
-		worldAnchorNames.Clear();
 		flashJointWorld = RegisterSpriteWeaponAnchor( worldAnchorNames, "flash" );
 		barrelJointWorld = RegisterSpriteWeaponAnchor( worldAnchorNames, "muzzle" );
 		ejectJointWorld = RegisterSpriteWeaponAnchor( worldAnchorNames, "eject" );
+	}
+	else
+	{
+		flashJointWorld = idWeapon::GetWeaponJointHandle( false, "flash" );
+		barrelJointWorld = idWeapon::GetWeaponJointHandle( false, "muzzle" );
+		ejectJointWorld = idWeapon::GetWeaponJointHandle( false, "eject" );
 	}
 }
 
