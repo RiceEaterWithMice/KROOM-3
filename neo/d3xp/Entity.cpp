@@ -1602,6 +1602,12 @@ jointHandle_t idEntity::GetJointHandle( const char* jointname )
 	return INVALID_JOINT;
 }
 
+const char* idEntity::GetJointName( jointHandle_t jointHandle ) const
+{
+	(void)jointHandle;
+	return "";
+}
+
 bool idEntity::GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& offset, idMat3& axis )
 {
 	(void)jointHandle;
@@ -6192,6 +6198,11 @@ bool idAnimatedEntity::CanModifyJointTransforms() const
 jointHandle_t idAnimatedEntity::GetJointHandle( const char* jointname )
 {
 	return animator.GetJointHandle( jointname );
+}
+
+const char* idAnimatedEntity::GetJointName( jointHandle_t jointHandle ) const
+{
+	return animator.GetJointName( jointHandle );
 }
 
 /*
