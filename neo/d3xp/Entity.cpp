@@ -1591,6 +1591,11 @@ idAnimator* idEntity::GetAnimator()
 	return NULL;
 }
 
+bool idEntity::CanModifyJointTransforms() const
+{
+	return false;
+}
+
 jointHandle_t idEntity::GetJointHandle( const char* jointname )
 {
 	(void)jointname;
@@ -6179,6 +6184,11 @@ idAnimator* idAnimatedEntity::GetAnimator()
 	return &animator;
 }
 
+bool idAnimatedEntity::CanModifyJointTransforms() const
+{
+	return true;
+}
+
 jointHandle_t idAnimatedEntity::GetJointHandle( const char* jointname )
 {
 	return animator.GetJointHandle( jointname );
@@ -6512,7 +6522,10 @@ removes any custom transforms on all joints
 */
 void idAnimatedEntity::Event_ClearAllJoints()
 {
-	animator.ClearAllJoints();
+	if( CanModifyJointTransforms() )
+	{
+		animator.ClearAllJoints();
+	}
 }
 
 /*
@@ -6524,7 +6537,10 @@ removes any custom transforms on the specified joint
 */
 void idAnimatedEntity::Event_ClearJoint( jointHandle_t jointnum )
 {
-	animator.ClearJoint( jointnum );
+	if( CanModifyJointTransforms() )
+	{
+		animator.ClearJoint( jointnum );
+	}
 }
 
 /*
@@ -6536,7 +6552,10 @@ modifies the position of the joint based on the transform type
 */
 void idAnimatedEntity::Event_SetJointPos( jointHandle_t jointnum, jointModTransform_t transform_type, const idVec3& pos )
 {
-	animator.SetJointPos( jointnum, transform_type, pos );
+	if( CanModifyJointTransforms() )
+	{
+		animator.SetJointPos( jointnum, transform_type, pos );
+	}
 }
 
 /*
@@ -6548,8 +6567,12 @@ modifies the orientation of the joint based on the transform type
 */
 void idAnimatedEntity::Event_SetJointAngle( jointHandle_t jointnum, jointModTransform_t transform_type, const idAngles& angles )
 {
-	idMat3 mat;
+	if( !CanModifyJointTransforms() )
+	{
+		return;
+	}
 
+	idMat3 mat;
 	mat = angles.ToMat3();
 	animator.SetJointAxis( jointnum, transform_type, mat );
 }
