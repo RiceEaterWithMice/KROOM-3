@@ -197,7 +197,7 @@ Use these anchor names to replace the corresponding weapon-model joints:
 
 | Sprite representation | Anchor names |
 |---|---|
-| View sprite | `barrel`, `flash`, `eject`, `guiLight`, `ventLight`, and the custom `smoke_joint` name when configured |
+| View sprite | `barrel`, `flash`, `eject`, `guiLight`, `ventLight`, the custom `smoke_joint` name, and custom joint names configured by `weapon_particle`/`weapon_light` entries |
 | World sprite | `muzzle`, `flash`, and `eject` |
 
 For example:
@@ -233,7 +233,7 @@ sprites/weapons/pistol_world
 }
 ```
 
-The weapon's existing `GetGlobalJointTransform` path is virtual. `idSpriteWeapon` resolves those familiar handles against the current view/world sprite declaration and frame, so projectile launch, muzzle lights, weapon smoke, GUI/vent lights, world muzzle effects, and brass ejection can use sprite anchors without changing weapon gameplay states. A missing anchor returns a failed transform rather than treating a sprite handle as an `idAnimator` bone. Anchor handles are rebuilt deterministically from the weapon definition after a save restore.
+The weapon's existing `GetGlobalJointTransform` path is virtual. `idSpriteWeapon` resolves those familiar handles against the current view/world sprite declaration and frame, so projectile launch, muzzle lights, weapon smoke, GUI/vent lights, world muzzle effects, brass ejection, and custom view weapon particles/lights can use sprite anchors without changing weapon gameplay states. Custom `weapon_particle <name>` and `weapon_light <name>` entries resolve their corresponding `<name>_joint` strings through the same view-sprite anchor registry. A missing anchor returns a failed transform rather than treating a sprite handle as an `idAnimator` bone. Anchor handles are rebuilt deterministically from the weapon definition after a save restore.
 
 Use `sprite_view_state_<weaponState>` and `sprite_world_state_<weaponState>` to map the weapon script state to separate view/world clips. The code also accepts the corresponding `sprite_view_anim_<name>` and `sprite_world_anim_<name>` aliases. The weapon's native script state machine continues to run for weapon gameplay; the two sprite children simply display the mapped clips.
 
