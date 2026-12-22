@@ -4568,7 +4568,12 @@ void idWeapon::Event_Melee()
 					//Only do a quater of the damage mod
 					mod *= 0.25f;
 				}
-				ent->Damage( owner, owner, globalKickDir, meleeDefName, mod, tr.c.id );
+				int hitLocation = tr.c.id;
+				if( ent->IsType( idActor::Type ) )
+				{
+					hitLocation = static_cast<idActor*>( ent )->GetDamageLocation( tr.c.point, hitLocation );
+				}
+				ent->Damage( owner, owner, globalKickDir, meleeDefName, mod, hitLocation );
 				hit = true;
 			}
 
