@@ -63,6 +63,7 @@ idDeclSprite::FreeData
 */
 void idDeclSprite::FreeData()
 {
+	anchors.Clear();
 	material = NULL;
 	materialName.Clear();
 	frameCount = 0;
