@@ -81,13 +81,14 @@ Current extension contract includes:
 - `GetJointHandle(name)`: allocate/find a stable per-instance handle for a logical joint name.
 - `GetJointName(handle)`: reverse lookup for diagnostics.
 - `GetJointWorldTransform(handle, time, origin, axis)`: resolve the current declaration/frame anchor to a world transform.
+- Entity-level `GetJointName(handle)` delegates to the animation-state adapter or the native animator, just like handle lookup and transform queries.
 - Existing methods for script state, full-body clip selection, idle/once/cycle, completion, enable/disable, mappings and animation length.
 
 The handle is an index into `idSpriteAnimationState::jointNames`, not an animator index. The names and their order are serialized with the animation state. Requests can register a name before the currently selected clip supplies that anchor; the transform will return false until the active declaration has it.
 
 The generic path is:
 
-1. `idEntity` defines virtual `GetJointHandle` and `GetJointWorldTransform` methods. Its default implementation reports no joints.
+1. `idEntity` defines virtual `GetJointHandle`, `GetJointName`, and `GetJointWorldTransform` methods. Its default implementation reports no joints.
 2. `idAnimatedEntity` implements those methods with its normal `idAnimator`.
 3. `idActor` delegates to `GetAnimationStateAdapter()` when a specialized animation state exists; otherwise it calls the inherited skeletal implementation.
 4. `CanModifyJointTransforms()` reports whether the entity supports skeletal joint mutation. It is true for normal `idAnimatedEntity` and follows `UsesSkeletalAnimationChannels()` for actors. The inherited joint-mutator script events are no-ops for sprite actors so a logical anchor handle is never accidentally passed to `idAnimator::SetJointPos/SetJointAxis`.
