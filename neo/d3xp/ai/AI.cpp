@@ -5089,7 +5089,10 @@ void idAI::DirectDamage( const char* meleeDefName, idEntity* ent )
 	idVec3	globalKickDir;
 	globalKickDir = ( viewAxis * physicsObj.GetGravityAxis() ) * kickDir;
 
-	ent->Damage( this, this, globalKickDir, meleeDefName, 1.0f, INVALID_JOINT );
+	const idVec3 hitPoint = ent->GetPhysics()->GetAbsBounds().GetCenter();
+	const int hitLocation = ent->IsType( idActor::Type ) ?
+		static_cast<idActor*>( ent )->GetDamageLocation( hitPoint, INVALID_JOINT ) : INVALID_JOINT;
+	ent->Damage( this, this, globalKickDir, meleeDefName, 1.0f, hitLocation );
 
 	// end the attack if we're a multiframe attack
 	EndAttack();
@@ -5100,7 +5103,7 @@ void idAI::DirectDamage( const char* meleeDefName, idEntity* ent )
 idAI::TestMelee
 =====================
 */
-bool idAI::TestMelee() const
+bool idAI::TestMelee( idVec3* impactPoint ) const
 {
 	trace_t trace;
 	idActor* enemyEnt = enemy.GetEntity();
@@ -5144,6 +5147,10 @@ bool idAI::TestMelee() const
 	gameLocal.clip.TracePoint( trace, start, end, MASK_SHOT_BOUNDINGBOX, this );
 	if( ( trace.fraction == 1.0f ) || ( gameLocal.GetTraceEntity( trace ) == enemyEnt ) )
 	{
+		if( impactPoint )
+		{
+			*impactPoint = trace.endpos;
+		}
 		return true;
 	}
 
@@ -5167,6 +5174,7 @@ bool idAI::AttackMelee( const char* meleeDefName )
 	const idDict* meleeDef;
 	idActor* enemyEnt = enemy.GetEntity();
 	const char* p;
+	idVec3 meleeHitPoint = vec3_zero;
 	const idSoundShader* shader;
 
 	meleeDef = gameLocal.FindEntityDefDict( meleeDefName, false );
@@ -5213,7 +5221,7 @@ bool idAI::AttackMelee( const char* meleeDefName )
 	}
 
 	// make sure the trace can actually hit the enemy
-	if( forceMiss || !TestMelee() )
+	if( forceMiss || !TestMelee( &meleeHitPoint ) )
 	{
 		// missed
 		p = meleeDef->GetString( "snd_miss" );
@@ -5241,7 +5249,8 @@ bool idAI::AttackMelee( const char* meleeDefName )
 	idVec3	globalKickDir;
 	globalKickDir = ( viewAxis * physicsObj.GetGravityAxis() ) * kickDir;
 
-	enemyEnt->Damage( this, this, globalKickDir, meleeDefName, 1.0f, INVALID_JOINT );
+	const int hitLocation = enemyEnt->GetDamageLocation( meleeHitPoint, INVALID_JOINT );
+	enemyEnt->Damage( this, this, globalKickDir, meleeDefName, 1.0f, hitLocation );
 
 	lastAttackTime = gameLocal.time;
 
@@ -5289,7 +5298,9 @@ void idAI::PushWithAF()
 			vel.Normalize();
 			if( attack.Length() && ent->IsType( idActor::Type ) )
 			{
-				ent->Damage( this, this, vel, attack, 1.0f, INVALID_JOINT );
+				const idVec3 hitPoint = ent->GetPhysics()->GetAbsBounds().GetCenter();
+				const int hitLocation = static_cast<idActor*>( ent )->GetDamageLocation( hitPoint, INVALID_JOINT );
+				ent->Damage( this, this, vel, attack, 1.0f, hitLocation );
 			}
 			else
 			{
