@@ -46,6 +46,7 @@ idSpriteAnimationState::idSpriteAnimationState()
 	owner = NULL;
 	visual = NULL;
 	thread = NULL;
+	defaultDamageScale = 1.0f;
 	animBlendFrames = 0;
 	lastAnimBlendFrames = 0;
 	disabled = false;
@@ -65,6 +66,9 @@ void idSpriteAnimationState::Init( idActor* actor, idSpriteVisual* spriteVisual,
 	defaultSpriteDecl = args.GetString( "sprite", "" );
 	animationMappings.Clear();
 	stateMappings.Clear();
+	damageZoneNames.Clear();
+	damageZoneScales.Clear();
+	defaultDamageScale = 1.0f;
 	stateName.Clear();
 	animationName.Clear();
 	animBlendFrames = 0;
@@ -633,6 +637,236 @@ bool idSpriteAnimationState::GetJointWorldTransform( jointHandle_t jointHandle, 
 
 /*
 ================
+idSpriteAnimationState::FindDamageZoneHandle
+================
+*/
+int idSpriteAnimationState::FindDamageZoneHandle( const char* name )
+{
+	if( !name || !name[0] )
+	{
+		return INVALID_JOINT;
+	}
+
+	for( int i = 0; i < damageZoneNames.Num(); i++ )
+	{
+		if( !damageZoneNames[i].Icmp( name ) )
+		{
+			return i;
+		}
+	}
+
+	if( damageZoneNames.Num() >= 32767 )
+	{
+		return INVALID_JOINT;
+	}
+
+	damageZoneNames.Append( name );
+	damageZoneScales.Append( owner ? owner->spawnArgs.GetFloat(
+		va( "damage_scale %s", name ), va( "%f", defaultDamageScale ) ) : defaultDamageScale );
+	return damageZoneNames.Num() - 1;
+}
+
+/*
+================
+idSpriteAnimationState::GetDamageLocation
+================
+*/
+int idSpriteAnimationState::GetDamageLocation( const idVec3& point, int fallbackLocation )
+{
+	if( owner == NULL )
+	{
+		return fallbackLocation;
+	}
+
+	idSpriteEntity* sprite = visual ? visual->GetEntity() : NULL;
+	const char* declarationName = NULL;
+	if( sprite && sprite->GetSprite() )
+	{
+		declarationName = sprite->GetSprite()->GetName();
+	}
+	else if( stateName.Length() )
+	{
+		declarationName = GetMappedDeclaration( stateName.c_str(), true );
+	}
+	else if( animationName.Length() )
+	{
+		declarationName = FindMapping( animationMappings, animationName.c_str() );
+	}
+	if( !declarationName || !declarationName[0] )
+	{
+		declarationName = defaultSpriteDecl.c_str();
+	}
+
+	const idDeclSprite* declaration = declarationName && declarationName[0] ?
+		static_cast<const idDeclSprite*>( declManager->FindType( DECL_SPRITE, declarationName, false ) ) : NULL;
+	if( !declaration || declaration->GetState() != DS_PARSED )
+	{
+		return fallbackLocation;
+	}
+
+	const int frame = sprite ? sprite->GetCurrentFrame() : 0;
+	float width = 16.0f;
+	float height = 16.0f;
+	if( sprite )
+	{
+		sprite->GetSpriteWorldSize( width, height );
+	}
+	else
+	{
+		const idMaterial* material = declaration->GetMaterial();
+		if( material )
+		{
+			int pixelWidth = 0;
+			int pixelHeight = 0;
+			if( material->GetSpriteFrameSize( pixelWidth, pixelHeight ) )
+			{
+				width = ( float )pixelWidth;
+				height = ( float )pixelHeight;
+			}
+			float unitsPerPixel = material->GetSpriteUnitsPerPixel();
+			if( unitsPerPixel <= 0.0f )
+			{
+				unitsPerPixel = 1.0f;
+			}
+			width *= unitsPerPixel;
+			height *= unitsPerPixel;
+		}
+
+		const float explicitWidth = owner->spawnArgs.GetFloat( "sprite_width", "0" );
+		const float explicitHeight = owner->spawnArgs.GetFloat( "sprite_height", "0" );
+		if( explicitWidth > 0.0f && explicitHeight > 0.0f )
+		{
+			width = explicitWidth;
+			height = explicitHeight;
+		}
+		else if( explicitWidth > 0.0f && width > 0.0f )
+		{
+			height *= explicitWidth / width;
+			width = explicitWidth;
+		}
+		else if( explicitHeight > 0.0f && height > 0.0f )
+		{
+			width *= explicitHeight / height;
+			height = explicitHeight;
+		}
+	}
+
+	renderEntity_t* ownerRenderEntity = owner->GetRenderEntity();
+	if( ownerRenderEntity == NULL || width <= 0.0001f || height <= 0.0001f )
+	{
+		return fallbackLocation;
+	}
+
+	idVec3 right = ownerRenderEntity->axis[1];
+	idVec3 up = ownerRenderEntity->axis[2];
+	if( right.Normalize() <= 0.0001f || up.Normalize() <= 0.0001f )
+	{
+		return fallbackLocation;
+	}
+
+	idVec3 localOffset = vec3_zero;
+	if( sprite && sprite->GetPhysics() )
+	{
+		localOffset = sprite->GetPhysics()->GetOrigin();
+	}
+	else
+	{
+		owner->spawnArgs.GetVector( "sprite_offset", "0 0 0", localOffset );
+	}
+	const idVec3 pivotOrigin = ownerRenderEntity->origin + localOffset * ownerRenderEntity->axis;
+	const idVec3 relativePoint = point - pivotOrigin;
+	const idVec2& pivot = declaration->GetPivot();
+
+	// Project the trace point into the owner-facing sprite plane. Camera-facing
+	// sprites use the owner plane as the authoritative gameplay hit plane;
+	// per-view billboard projection is a rendering concern.
+	const float normalizedX = pivot.x + ( relativePoint * right ) / width;
+	const float normalizedY = pivot.y - ( relativePoint * up ) / height;
+
+	idStr zoneName;
+	if( !declaration->GetDamageZoneAtPoint( frame, normalizedX, normalizedY, zoneName ) )
+	{
+		return fallbackLocation;
+	}
+	return FindDamageZoneHandle( zoneName.c_str() );
+}
+
+/*
+================
+idSpriteAnimationState::GetDamageForLocation
+================
+*/
+int idSpriteAnimationState::GetDamageForLocation( int damage, int location ) const
+{
+	if( location < 0 || location >= damageZoneScales.Num() )
+	{
+		return damage;
+	}
+	return ( int )ceil( damage * damageZoneScales[location] );
+}
+
+/*
+================
+idSpriteAnimationState::GetDamageGroup
+================
+*/
+const char* idSpriteAnimationState::GetDamageGroup( int location ) const
+{
+	if( location < 0 || location >= damageZoneNames.Num() )
+	{
+		return "";
+	}
+	return damageZoneNames[location].c_str();
+}
+
+/*
+================
+idSpriteAnimationState::SetDamageGroupScale
+================
+*/
+void idSpriteAnimationState::SetDamageGroupScale( const char* groupName, float scale )
+{
+	const int handle = FindDamageZoneHandle( groupName );
+	if( handle != INVALID_JOINT )
+	{
+		damageZoneScales[handle] = scale;
+	}
+}
+
+/*
+================
+idSpriteAnimationState::SetDamageGroupScaleAll
+================
+*/
+void idSpriteAnimationState::SetDamageGroupScaleAll( float scale )
+{
+	defaultDamageScale = scale;
+	for( int i = 0; i < damageZoneScales.Num(); i++ )
+	{
+		damageZoneScales[i] = scale;
+	}
+}
+
+/*
+================
+idSpriteAnimationState::GetDamageGroupScale
+================
+*/
+float idSpriteAnimationState::GetDamageGroupScale( const char* groupName ) const
+{
+	for( int i = 0; i < damageZoneNames.Num(); i++ )
+	{
+		if( !damageZoneNames[i].Icmp( groupName ) )
+		{
+			return damageZoneScales[i];
+		}
+	}
+	return owner ? owner->spawnArgs.GetFloat(
+		va( "damage_scale %s", groupName ), va( "%f", defaultDamageScale ) ) : defaultDamageScale;
+}
+
+/*
+================
 idSpriteAnimationState::SetAnimationMapping
 ================
 */
@@ -685,6 +919,14 @@ void idSpriteAnimationState::Save( idSaveGame* savefile ) const
 	{
 		savefile->WriteString( jointNames[i] );
 	}
+
+	savefile->WriteInt( damageZoneNames.Num() );
+	for( int i = 0; i < damageZoneNames.Num(); i++ )
+	{
+		savefile->WriteString( damageZoneNames[i] );
+		savefile->WriteFloat( damageZoneScales[i] );
+	}
+	savefile->WriteFloat( defaultDamageScale );
 }
 
 void idSpriteAnimationState::Restore( idRestoreGame* savefile )
@@ -729,6 +971,20 @@ void idSpriteAnimationState::Restore( idRestoreGame* savefile )
 		savefile->ReadString( jointName );
 		jointNames.Append( jointName );
 	}
+
+	damageZoneNames.Clear();
+	damageZoneScales.Clear();
+	savefile->ReadInt( count );
+	for( int i = 0; i < count; i++ )
+	{
+		idStr zoneName;
+		float scale;
+		savefile->ReadString( zoneName );
+		savefile->ReadFloat( scale );
+		damageZoneNames.Append( zoneName );
+		damageZoneScales.Append( scale );
+	}
+	savefile->ReadFloat( defaultDamageScale );
 }
 
 
