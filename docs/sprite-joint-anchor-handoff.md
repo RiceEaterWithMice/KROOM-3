@@ -150,6 +150,31 @@ These are not hidden-skeleton requirements; they are capabilities that still nee
 - **Weapon-local anchors:** implemented through `idSpriteWeapon::GetGlobalJointTransform`, separately from the actor animation-state adapter. View effects use the owner's first-person view basis; world effect transforms are canonical to the owner's current view and are not exact for mirror/security-camera/remote views.
 - **Network determinism:** both peers must create logical handles in the same order. Keep spawnargs and script paths deterministic, and test bind snapshots after load/join.
 
+## View-dependent billboard anchors — design boundary
+
+The renderer's current billboard basis is built inside `neo/renderer/Model_sprite.cpp` for each `viewDef`. For camera-facing sprites it uses the active `renderView.viewaxis[1]` and `viewaxis[2]` as right/up. For upright/directional sprites it derives world-up from the sprite entity axis and projects the active view-right vector onto that up plane, with fallbacks. Directional sprites also select an atlas row using the active view origin. Mirrors can flip the right vector.
+
+Consequently, a normalized anchor such as `flash = (0.5, 0.2)` has a stable location on the texture frame, but not one universal world-space position for a camera-facing billboard. A mirror, security camera, remote player view, or other scene view can produce a different billboard plane. The renderer knows the correct plane because it has the current `viewDef`; a gameplay actor generally does not.
+
+Keep two contracts separate:
+
+- **World/gameplay anchor:** one authoritative world transform for physics, projectile simulation, entity binding, server-side damage, AI and networked state. This cannot vary with the observer's camera.
+- **View anchor:** a transform evaluated for a particular render view, used only for view-specific visual placement such as 2D muzzle flashes, overlays, attachment quads, and other render-only effects.
+
+A future API could look like:
+
+```cpp
+bool GetWorldAnchorTransform( const char* name, int time, idVec3& origin, idMat3& axis ) const;
+bool GetViewAnchorTransform( const renderView_t& view, const char* name,
+                             idVec3& origin, idMat3& axis ) const;
+```
+
+The view variant must take the render view explicitly and use exactly the same basis, mirror flip, pivot, facing mode, and directional-row selection as `Model_sprite.cpp`. Do not implement it by reading a global current camera or by calling a separate approximation from gameplay code. The clean long-term design is a shared billboard-basis helper used by both the renderer's vertex generation and the view-anchor query, so the quad and its anchors cannot drift apart.
+
+Do not use a view anchor to launch an authoritative projectile or move a physics attachment. Those operations must use the world/gameplay transform. A camera-facing world sprite cannot have one single muzzle world point that simultaneously matches every observer's camera plane. For world gameplay weapons, prefer `upright`/directional sprites and a canonical owner-facing basis. For a purely visual muzzle flash that must sit exactly on a camera-facing sprite in every view, submit a view-local render effect using that view's anchor rather than spawning one shared world light entity.
+
+Current status: the generic actor anchor transform uses the owner's render-space right/up axes, and sprite-weapon effects use the owner's current view as their canonical basis. This is adequate for the owner's first-person weapon view and predictable world gameplay, but it is not a general per-render-view anchor API. The renderer remains authoritative for the actual billboard geometry in mirrors and remote views.
+
 ## Sprite damage regions
 
 Damage regions are rectangles in the same normalized per-frame coordinate system as sprite anchors. They are not skeletal joints and do not require an animator.
