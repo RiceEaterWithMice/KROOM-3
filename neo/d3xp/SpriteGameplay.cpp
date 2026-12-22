@@ -1629,6 +1629,7 @@ void idSpriteWeapon::ClearViewSprite()
 	const idDeclEntityDef* definition = GetDeclEntityDef();
 	const char* smokeJoint = definition ? definition->dict.GetString( "smoke_joint", "" ) : "";
 	smokeJointView = smokeJoint[0] ? animator.GetJointHandle( smokeJoint ) : INVALID_JOINT;
+	RegisterSpriteWeaponAnchors();
 }
 
 void idSpriteWeapon::ClearWorldSprite()
@@ -1640,6 +1641,7 @@ void idSpriteWeapon::ClearWorldSprite()
 	flashJointWorld = worldAnimator ? worldAnimator->GetJointHandle( "flash" ) : INVALID_JOINT;
 	barrelJointWorld = worldAnimator ? worldAnimator->GetJointHandle( "muzzle" ) : INVALID_JOINT;
 	ejectJointWorld = worldAnimator ? worldAnimator->GetJointHandle( "eject" ) : INVALID_JOINT;
+	RegisterSpriteWeaponAnchors();
 }
 
 void idSpriteWeapon::Event_GetViewSpriteEntity()
