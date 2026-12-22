@@ -1380,9 +1380,25 @@ bool idActor::GetPhysicsToSoundTransform( idVec3& origin, idMat3& axis )
 {
 	if( soundJoint != INVALID_JOINT )
 	{
-		animator.GetJointTransform( soundJoint, gameLocal.time, origin, axis );
-		origin += modelOffset;
-		axis = viewAxis;
+		if( GetAnimationStateAdapter() )
+		{
+			if( !GetJointWorldTransform( soundJoint, gameLocal.time, origin, axis ) )
+			{
+				origin = GetPhysics()->GetGravityNormal() * -eyeOffset.z;
+				axis = mat3_identity;
+			}
+			else
+			{
+				origin -= GetPhysics()->GetOrigin();
+				axis = viewAxis;
+			}
+		}
+		else
+		{
+			animator.GetJointTransform( soundJoint, gameLocal.time, origin, axis );
+			origin += modelOffset;
+			axis = viewAxis;
+		}
 	}
 	else
 	{
@@ -1985,7 +2001,7 @@ void idActor::Attach( idEntity* ent )
 	idVec3			originOffset;
 
 	jointName = ent->spawnArgs.GetString( "joint" );
-	joint = animator.GetJointHandle( jointName );
+	joint = GetJointHandle( jointName );
 	if( joint == INVALID_JOINT )
 	{
 		gameLocal.Error( "Joint '%s' not found for attaching '%s' on '%s'", jointName.c_str(), ent->GetClassname(), name.c_str() );
@@ -1994,8 +2010,11 @@ void idActor::Attach( idEntity* ent )
 	angleOffset = ent->spawnArgs.GetAngles( "angles" );
 	originOffset = ent->spawnArgs.GetVector( "origin" );
 
-	attach.channel = animator.GetChannelForJoint( joint );
-	GetJointWorldTransform( joint, gameLocal.time, origin, axis );
+	attach.channel = UsesSkeletalAnimationChannels() ? animator.GetChannelForJoint( joint ) : 0;
+	if( !GetJointWorldTransform( joint, gameLocal.time, origin, axis ) )
+	{
+		gameLocal.Error( "Joint '%s' has no transform for attaching '%s' on '%s'", jointName.c_str(), ent->GetClassname(), name.c_str() );
+	}
 	attach.ent = ent;
 
 	ent->SetOrigin( origin + originOffset * renderEntity->axis );
@@ -2181,6 +2200,19 @@ idActorAnimationState* idActor::GetAnimationStateAdapter()
 bool idActor::UsesSkeletalAnimationChannels() const
 {
 	return true;
+}
+
+jointHandle_t idActor::GetJointHandle( const char* jointname )
+{
+	idActorAnimationState* adapter = GetAnimationStateAdapter();
+	return adapter ? adapter->GetJointHandle( jointname ) : idAnimatedEntity::GetJointHandle( jointname );
+}
+
+bool idActor::GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis )
+{
+	idActorAnimationState* adapter = GetAnimationStateAdapter();
+	return adapter ? adapter->GetJointWorldTransform( jointHandle, currentTime, origin, axis ) :
+		idAnimatedEntity::GetJointWorldTransform( jointHandle, currentTime, origin, axis );
 }
 
 /*
