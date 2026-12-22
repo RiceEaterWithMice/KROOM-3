@@ -1695,6 +1695,20 @@ const char* idSpriteWeapon::FindSpriteWeaponAnchor( const idList<idStr>& names, 
 	return names[handle].c_str();
 }
 
+jointHandle_t idSpriteWeapon::GetWeaponJointHandle( bool viewModel, const char* jointName )
+{
+	const idDeclEntityDef* definition = GetDeclEntityDef();
+	if( definition )
+	{
+		const char* spriteDeclaration = definition->dict.GetString( viewModel ? "sprite_view" : "sprite_world" );
+		if( spriteDeclaration && spriteDeclaration[0] )
+		{
+			return RegisterSpriteWeaponAnchor( viewModel ? viewAnchorNames : worldAnchorNames, jointName );
+		}
+	}
+	return idWeapon::GetWeaponJointHandle( viewModel, jointName );
+}
+
 void idSpriteWeapon::RegisterSpriteWeaponAnchors()
 {
 	const idDeclEntityDef* definition = GetDeclEntityDef();
@@ -1704,9 +1718,6 @@ void idSpriteWeapon::RegisterSpriteWeaponAnchors()
 		worldAnchorNames.Clear();
 		return;
 	}
-
-	viewAnchorNames.Clear();
-	worldAnchorNames.Clear();
 
 	if( viewSpriteVisual.IsConfigured() )
 	{
