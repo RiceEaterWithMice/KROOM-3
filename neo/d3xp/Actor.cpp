@@ -3004,7 +3004,11 @@ bool idActor::Pain( idEntity* inflictor, idEntity* attacker, int damage, const i
 	if( g_debugDamage.GetBool() )
 	{
 		const char* jointName = UsesSkeletalAnimationChannels() ?
-			animator.GetJointName( ( jointHandle_t )location ) : GetAnimationStateAdapter()->GetJointName( ( jointHandle_t )location );
+			animator.GetJointName( ( jointHandle_t )location ) : GetDamageGroup( location );
+		if( !jointName[0] && GetAnimationStateAdapter() )
+		{
+			jointName = GetAnimationStateAdapter()->GetJointName( ( jointHandle_t )location );
+		}
 		gameLocal.Printf( "Damage: joint: '%s', zone '%s', anim '%s'\n",
 			jointName, damageGroup.c_str(), painAnim.c_str() );
 	}
