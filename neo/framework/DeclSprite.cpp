@@ -64,6 +64,7 @@ idDeclSprite::FreeData
 void idDeclSprite::FreeData()
 {
 	anchors.Clear();
+	damageZones.Clear();
 	material = NULL;
 	materialName.Clear();
 	frameCount = 0;
@@ -212,6 +213,35 @@ bool idDeclSprite::HasAnchor( const char* name ) const
 
 /*
 =================
+idDeclSprite::GetDamageZoneAtPoint
+=================
+*/
+bool idDeclSprite::GetDamageZoneAtPoint( int frame, float x, float y, idStr& name ) const
+{
+	// Frame-specific regions are more specific than declaration-wide regions.
+	for( int pass = 0; pass < 2; pass++ )
+	{
+		const int requestedFrame = ( pass == 0 ) ? frame : -1;
+		for( int i = 0; i < damageZones.Num(); i++ )
+		{
+			const spriteDeclDamageZone_t& zone = damageZones[i];
+			if( zone.frame != requestedFrame )
+			{
+				continue;
+			}
+			if( x >= zone.bounds.x && x <= zone.bounds.z &&
+				y >= zone.bounds.y && y <= zone.bounds.w )
+			{
+				name = zone.name;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+/*
+=================
 idDeclSprite::Parse
 =================
 */
@@ -277,6 +307,43 @@ bool idDeclSprite::Parse( const char* text, const int textLength, bool allowBina
 			if( !replaced )
 			{
 				anchors.Append( anchor );
+			}
+			continue;
+		}
+
+		if( !token.Icmp( "damageZone" ) || !token.Icmp( "frameDamageZone" ) )
+		{
+			const bool frameSpecific = !token.Icmp( "frameDamageZone" );
+			spriteDeclDamageZone_t zone;
+			zone.frame = frameSpecific ? src.ParseInt() : -1;
+
+			if( !src.ReadToken( &token ) )
+			{
+				src.Warning( "expected a sprite damage-zone name" );
+				MakeDefault();
+				return false;
+			}
+			zone.name = token.c_str();
+
+			const float x = src.ParseFloat();
+			const float y = src.ParseFloat();
+			const float width = src.ParseFloat();
+			const float height = src.ParseFloat();
+			zone.bounds.Set( x, y, x + width, y + height );
+
+			bool replaced = false;
+			for( int i = 0; i < damageZones.Num(); i++ )
+			{
+				if( damageZones[i].name.Icmp( zone.name ) == 0 && damageZones[i].frame == zone.frame )
+				{
+					damageZones[i] = zone;
+					replaced = true;
+					break;
+				}
+			}
+			if( !replaced )
+			{
+				damageZones.Append( zone );
 			}
 			continue;
 		}
@@ -473,6 +540,20 @@ bool idDeclSprite::Parse( const char* text, const int textLength, bool allowBina
 			anchor.position.y < 0.0f || anchor.position.y > 1.0f )
 		{
 			src.Warning( "sprite declaration '%s' has an invalid anchor '%s'", GetName(), anchor.name.c_str() );
+			MakeDefault();
+			return false;
+		}
+	}
+
+	for( int i = 0; i < damageZones.Num(); i++ )
+	{
+		const spriteDeclDamageZone_t& zone = damageZones[i];
+		if( zone.frame < -1 || zone.frame >= GetFrameCount() ||
+			zone.bounds.x < 0.0f || zone.bounds.y < 0.0f ||
+			zone.bounds.z > 1.0f || zone.bounds.w > 1.0f ||
+			zone.bounds.x >= zone.bounds.z || zone.bounds.y >= zone.bounds.w )
+		{
+			src.Warning( "sprite declaration '%s' has an invalid damage zone '%s'", GetName(), zone.name.c_str() );
 			MakeDefault();
 			return false;
 		}
