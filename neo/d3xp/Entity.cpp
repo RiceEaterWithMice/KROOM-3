@@ -2017,11 +2017,6 @@ void idEntity::BindToJoint( idEntity* master, const char* jointname, bool orient
 		gameLocal.Warning( "idEntity::BindToJoint: joint '%s' not found or not supported on entity '%s'.", jointname, master->GetName() );
 		return;
 	}
-	if( jointnum == INVALID_JOINT )
-	{
-		gameLocal.Warning( "idEntity::BindToJoint: joint '%s' not found on entity '%s'.", jointname, master->GetName() );
-	}
-
 	PreBind();
 
 	bindJoint = jointnum;
@@ -2441,10 +2436,6 @@ idEntity::GetMasterPosition
 */
 bool idEntity::GetMasterPosition( idVec3& masterOrigin, idMat3& masterAxis ) const
 {
-	idVec3		localOrigin;
-	idMat3		localAxis;
-	idAnimator*	masterAnimator;
-
 	if( bindMaster )
 	{
 		// Resolve animated bones and sprite anchors through the same entity interface.
