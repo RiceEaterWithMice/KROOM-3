@@ -512,13 +512,13 @@ public:
 	{
 		return false;
 	}
-	virtual const char*		GetDeviceName( int index )
+	virtual const char*		GetDeviceName( int index )		// CREATIVE
 	{
-		return "";
+		return NULL;
 	}
-	virtual const char*		GetDefaultDeviceName()
+	virtual const char*		GetDefaultDeviceName()			// CREATIVE
 	{
-		return "";
+		return NULL;
 	}
 	// subtitles come from BFG's captions (idSoundShader captions -> idGame::SetCaption), these tables stay empty
 	// HUMANHEAD rww - subtitle table, indices are 1 based and 0 means none

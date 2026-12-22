@@ -86,6 +86,19 @@ public:
 								  execProcessWorkFunction_t workFn, execOutputFunction_t outputFn,
 								  const int waitMS, unsigned int& exitCode );
 
+	//HUMANHEAD rww
+	virtual bool			LGLCD_Init( void ) { return false; }
+	virtual void			LGLCD_Shutdown( void ) {}
+	virtual bool			LGLCD_Valid( void ) { return false; }
+	virtual void			LGLCD_UploadImage( unsigned char *pixels, int w, int h, bool highPriority, bool flipColor ) {}
+	virtual bool			LGLCD_ReadSoftButtons( DWORD *out ) { return false; }
+	virtual void			LGLCD_DrawBegin( void ) {}
+	virtual void			LGLCD_DrawFinish( bool clearBuffer ) {}
+	virtual void			LGLCD_DrawRaw( unsigned char *pixels, int x, int y, int w, int h, int pitch, bool flipColor, bool layered, int rotate ) {}
+	virtual void			LGLCD_DrawText( const char *text, int x, int y, bool layered ) {}
+	virtual void			LGLCD_DrawShape( int shapeType, int x, int y, int sizeX, int sizeY, int parm, bool layered ) {}
+	//HUMANHEAD END
+
 	virtual const char*		TimeStampToStr( ID_TIME_T timeStamp );
 	virtual const char*		SecToStr( int sec );
 };

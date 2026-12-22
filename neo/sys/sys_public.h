@@ -576,6 +576,31 @@ int				Sys_PollMouseInputEvents( int mouseEvents[MAX_MOUSE_EVENTS][2] );
 
 // joystick input polling
 void			Sys_SetRumble( int device, int low, int hi );
+
+#if GAMEPAD_SUPPORT	// VENOM BEGIN
+void Sys_SetRumble ( int effect );
+void Sys_StopRumble( void );
+#endif // VENOM END
+
+#if !defined( _WIN32 ) && !defined( DWORD )
+typedef unsigned int DWORD;
+#endif
+
+#if 0
+//HUMANHEAD rww
+//logitech lcd keyboard interface functions
+bool			Sys_LGLCD_Init( void ) { return false; }
+void			Sys_LGLCD_Shutdown( void ) {}
+bool			Sys_LGLCD_Valid( void ) { return false; }
+void			Sys_LGLCD_UploadImage( unsigned char *pixels, int w, int h, bool highPriority, bool flipColor ) { (void)pixels; (void)w; (void)h; (void)highPriority; (void)flipColor; }
+bool			Sys_LGLCD_ReadSoftButtons( DWORD *out ) { (void)out; return false; }
+void			Sys_LGLCD_DrawBegin( void ) {}
+void			Sys_LGLCD_DrawFinish( bool clearBuffer ) { (void)clearBuffer; }
+void			Sys_LGLCD_DrawRaw( unsigned char *pixels, int x, int y, int w, int h, int pitch, bool flipColor, bool layered, int rotate ) { (void)pixels; (void)w; (void)h; (void)pitch; (void)flipColor; (void)layered; (void)rotate; }
+void			Sys_LGLCD_DrawText( const char *text, int x, int y, bool layered ) { (void)text; (void)x; (void)y; (void)text; }
+void			Sys_LGLCD_DrawShape( int shapeType, int x, int y, int sizeX, int sizeY, int parm, bool layered ) { (void)shapeType; (void)x; (void)y; (void)sizeX; (void)sizeY; (void)parm; (void)layered; }
+//HUMANHEAD END
+#endif
 int				Sys_PollJoystickInputEvents( int deviceNum );
 int				Sys_ReturnJoystickInputEvent( const int n, int& action, int& value );
 void			Sys_EndJoystickInputEvents();
@@ -820,6 +845,20 @@ public:
 	virtual bool			Exec( const char* appPath, const char* workingPath, const char* args,
 								  execProcessWorkFunction_t workFn, execOutputFunction_t outputFn,
 								  const int waitMS, unsigned int& exitCode ) = 0;
+
+	//HUMANHEAD rww
+	//logitech lcd keyboard interface functions
+	virtual bool			LGLCD_Init(void) = 0;
+	virtual void			LGLCD_Shutdown(void) = 0;
+	virtual bool			LGLCD_Valid(void) = 0;
+	virtual void			LGLCD_UploadImage(unsigned char *pixels, int w, int h, bool highPriority, bool flipColor) = 0;
+	virtual bool			LGLCD_ReadSoftButtons(DWORD *out) = 0;
+	virtual void			LGLCD_DrawBegin(void) = 0;
+	virtual void			LGLCD_DrawFinish(bool clearBuffer) = 0;
+	virtual void			LGLCD_DrawRaw(unsigned char *pixels, int x, int y, int w, int h, int pitch, bool flipColor, bool layered, int rotate) = 0;
+	virtual void			LGLCD_DrawText(const char *text, int x, int y, bool layered) = 0;
+	virtual void			LGLCD_DrawShape(int shapeType, int x, int y, int sizeX, int sizeY, int parm, bool layered) = 0;
+	//HUMANHEAD END
 
 	virtual const char*		TimeStampToStr( ID_TIME_T timeStamp ) = 0;
 	virtual const char*		SecToStr( int sec ) = 0;
