@@ -75,6 +75,7 @@ public:
 	void				ClearMappings();
 	void				SetStateMapping( const char* stateName, const char* spriteDeclName );
 	jointHandle_t		GetJointHandle( const char* jointname ) override;
+	const char*			GetJointName( jointHandle_t jointHandle ) const override;
 	bool				GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis ) override;
 
 private:
