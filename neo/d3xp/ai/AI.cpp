@@ -1265,8 +1265,11 @@ void idAI::Think()
 		}
 		else
 		{
-			// clear the ik before we do anything else so the skeleton doesn't get updated twice
-			walkIK.ClearJointMods();
+			// Clear skeletal IK only when this actor owns an initialized IK controller.
+			if( walkIK.IsInitialized() )
+			{
+				walkIK.ClearJointMods();
+			}
 
 			switch( move.moveType )
 			{
@@ -3979,12 +3982,12 @@ void idAI::Killed( idEntity* inflictor, idEntity* attacker, int damage, const id
 
 	Unbind();
 
-	if( StartRagdoll() )
+	if( UsesSkeletalAnimationChannels() && StartRagdoll() )
 	{
 		StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, NULL );
 	}
 
-	if( spawnArgs.GetString( "model_death", "", &modelDeath ) )
+	if( UsesSkeletalAnimationChannels() && spawnArgs.GetString( "model_death", "", &modelDeath ) )
 	{
 		// lost soul is only case that does not use a ragdoll and has a model_death so get the death sound in here
 		StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, NULL );
