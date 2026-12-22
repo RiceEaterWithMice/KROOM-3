@@ -587,8 +587,11 @@ void idActor::Spawn()
 
 	// the animation used to be set to the IK_ANIM at this point, but that was fixed, resulting in
 	// attachments not binding correctly, so we're stuck setting the IK_ANIM before attaching things.
-	animator.ClearAllAnims( gameLocal.time, 0 );
-	animator.SetFrame( ANIMCHANNEL_ALL, animator.GetAnim( IK_ANIM ), 0, 0, 0 );
+	if( UsesSkeletalAnimationChannels() )
+	{
+		animator.ClearAllAnims( gameLocal.time, 0 );
+		animator.SetFrame( ANIMCHANNEL_ALL, animator.GetAnim( IK_ANIM ), 0, 0, 0 );
+	}
 
 	// spawn any attachments we might have
 	const idKeyValue* kv = spawnArgs.MatchPrefix( "def_attach", NULL );
@@ -1246,15 +1249,15 @@ void idActor::SetupBody()
 {
 	const char* jointname;
 
-	animator.ClearAllAnims( gameLocal.time, 0 );
-	animator.ClearAllJoints();
-
 	if( !UsesSkeletalAnimationChannels() )
 	{
 		eyeOffset.z = spawnArgs.GetFloat( "eye_height", va( "%f", GetPhysics()->GetBounds()[ 1 ].z - 6.0f ) );
 		waitState.Clear();
 		return;
 	}
+
+	animator.ClearAllAnims( gameLocal.time, 0 );
+	animator.ClearAllJoints();
 
 	// Native skeletal actors clear animator joints below as part of setup.
 
@@ -1391,7 +1394,7 @@ bool idActor::GetPhysicsToSoundTransform( idVec3& origin, idMat3& axis )
 			}
 			else
 			{
-				origin -= GetPhysics()->GetOrigin();
+				origin = ( origin - GetPhysics()->GetOrigin() ) * viewAxis.Transpose();
 				axis = viewAxis;
 			}
 		}
