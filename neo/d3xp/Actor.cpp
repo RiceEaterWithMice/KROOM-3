@@ -742,6 +742,8 @@ void idActor::SetupHead()
 {
 	if( !UsesSkeletalAnimationChannels() )
 	{
+		const char* soundAnchor = spawnArgs.GetString( "sound_bone", "sound" );
+		soundJoint = ( soundAnchor && soundAnchor[0] ) ? GetJointHandle( soundAnchor ) : INVALID_JOINT;
 		return;
 	}
 
@@ -1945,6 +1947,10 @@ idActor::UpdateAnimationControllers
 */
 bool idActor::UpdateAnimationControllers()
 {
+	if( !UsesSkeletalAnimationChannels() )
+	{
+		return false;
+	}
 
 	if( af.IsActive() )
 	{
@@ -2222,6 +2228,12 @@ idActor::IsAnimStateDisabled
 */
 bool idActor::IsAnimStateDisabled( int channel ) const
 {
+	idActorAnimationState* adapter = const_cast<idActor*>( this )->GetAnimationStateAdapter();
+	if( adapter )
+	{
+		return adapter->Disabled();
+	}
+
 	switch( channel )
 	{
 		case ANIMCHANNEL_HEAD: return headAnim.Disabled();
@@ -2238,6 +2250,12 @@ idActor::GetAnimFlags
 */
 animFlags_t idActor::GetAnimFlags( int channel ) const
 {
+	idActorAnimationState* adapter = const_cast<idActor*>( this )->GetAnimationStateAdapter();
+	if( adapter )
+	{
+		return adapter->GetAnimFlags();
+	}
+
 	switch( channel )
 	{
 		case ANIMCHANNEL_HEAD: return headAnim.GetAnimFlags();
@@ -2476,6 +2494,11 @@ idActor::GetAnim
 */
 int idActor::GetAnim( int channel, const char* animname )
 {
+	if( GetAnimationStateAdapter() )
+	{
+		return 0;
+	}
+
 	int			anim;
 	idStr		temp;
 	idAnimator* animatorPtr;
