@@ -96,9 +96,43 @@ A sprite is one 2D image, so the sprite gameplay variants do not maintain separa
 
 `idSpriteAnimationState` owns one current full-body state/clip and the mapping tables. It adapts the existing actor animation API to that single state. If a native script or AI path requests a torso attack, that request replaces the full sprite clip; it does not blend an attack image with a walking image.
 
-The normal skeletal classes retain their native `idAnimState` channels. Sprite actor variants report that they do not use those channel objects, and `idActor::SetupHead/SetupBody` skip skeletal head/channel setup for those variants. Actor script animation events dispatch through a generic animation-state interface, so the base actor does not depend on the sprite implementation.
+The normal skeletal classes retain their native `idAnimState` channels. Sprite actor variants report that they do not use those channel objects. Actor animation calls dispatch through `idActorAnimationState`, so one sprite clip replaces the complete body pose without using skeletal animation channels.
 
-The native `idAnimator` may still be retained as a hidden gameplay/joint source for legacy AI/player behavior (for example, AI aim offsets, joint-dependent effects, attachments, or weapon transforms). It is not used as the sprite animation controller, and its head/torso/legs channels do not select the visible sprite frame. A definition that relies on joint-driven gameplay should continue to provide the required hidden native model/joints; the visible body remains the 2D sprite.
+Sprite actors do **not** require a hidden skeletal model to supply joints. The same animation-state adapter also supplies logical joints from named points in the current sprite declaration. `idActor` delegates joint queries to the adapter when one is present; ordinary actors continue to use their native `idAnimator`.
+
+### Logical joints are sprite-sheet anchors
+
+A sprite joint is a named 2D point, not a bone. Coordinates are normalized to the individual atlas frame, with `(0, 0)` at its top-left and `(1, 1)` at its bottom-right. Use a declaration-wide anchor as the fallback, then override it on frames where the pose moves the point:
+
+```
+sprites/monsters/imp_attack
+{
+    material    textures/sprites/imp_attack
+    frameCount  4
+    frameRate   12
+    playback    once
+    facing      upright
+    pivot       bottomCenter
+
+    anchor      origin  0.50 0.98
+    anchor      head    0.50 0.16
+    anchor      chest   0.50 0.42
+    anchor      hips    0.50 0.75
+    anchor      muzzle  0.61 0.37
+    anchor      hand_r  0.69 0.55
+
+    frameAnchor 2 muzzle 0.77 0.34
+    frameAnchor 3 hand_r 0.73 0.51
+}
+```
+
+`anchor <name> <x> <y>` defines a fallback point for every frame. `frameAnchor <frame> <name> <x> <y>` overrides that point on one zero-based animation frame. Coordinates outside 0..1 and frame indices outside the declaration's frame range make the declaration invalid. If a frame has no exact override, the fallback anchor is used.
+
+The sprite animation adapter assigns stable per-instance handles to anchor names. The numeric handle is not an MD5 joint index. The handle-to-name table is saved with the sprite animation state so save-game restores preserve the mapping. A requested name can be registered even if the currently selected clip does not contain that anchor; its transform query returns false until the active declaration supplies an exact or fallback anchor.
+
+Anchor world positions use the active frame's normalized point, effective sprite world dimensions, and declaration/material pivot. The visual child's local bind offset is transformed by the owner's physics axis and added to the owner's world origin before the anchor offset is applied. The current implementation uses the owner's right/up axes for the gameplay transform. Use `upright` or `directional` facing for attached gameplay points; a `camera`-facing quad can rotate differently in each rendered view and does not yet provide a per-view anchor transform. Directional atlas rows are also selected per view by the renderer; anchor frame overrides currently address the animation frame/column.
+
+The generic entity joint path now covers name lookup, world-transform queries, `BindToJoint`, and bound-entity master transforms. This allows a player weapon/world attachment or another entity to bind to an anchor such as `hand_r` or `chest`, without an animator on the parent. AI joint-driven effects use the same adapter for muzzle, flash, focus, particle, emitter, and FX positions. Player camera/FX/aim-target queries also use it, with root/view fallbacks where appropriate.
 
 Mapping keys are exact names:
 
@@ -163,16 +197,18 @@ actor.clearBillboardSprite();
 
 The returned child is an `idSpriteEntity`, so its existing `setSpriteDecl`, `playSprite`, `pauseSprite`, `resumeSprite`, `stopSprite`, frame, rate, playback, facing, and size events can be used directly. Calling `clearBillboardSprite` removes the child and restores the native owner model.
 
+The sprite actor's logical joint names are looked up through `idActorAnimationState`. Configure every anchor used by gameplay on the appropriate animation declarations. For example, a player weapon definition using `joint_attach "hand_r"` requires a `hand_r` anchor in the active player sprite clip (or a fallback `anchor hand_r ...` in that declaration). The player flashlight's default chest attachment similarly requires a `chest` anchor.
+
 Sprite weapons expose `getViewSpriteEntity()`, `getWorldSpriteEntity()`, `clearViewSprite()`, and `clearWorldSprite()`. Sprite items expose `getBillboardSprite()` and `clearBillboardSprite()`.
 
 Existing render events such as `setModel`, `setSkin`, `setShaderParm`, and `setColor` reach the specialized visual via virtual dispatch. Ordinary entities still use the standard base implementation.
 
 ## Save games and multiplayer
 
-- The owning sprite subclass saves/restores its `idSpriteVisual` child reference and, for actor/AI/player variants, the one-state animation controller and mapping tables.
+- The owning sprite subclass saves/restores its `idSpriteVisual` child reference and, for actor/AI/player variants, the one-state animation controller, mapping tables, and logical joint-name/handle table.
 - The child `idSpriteEntity` saves/restores its declaration, frame, timing, rate, playback, facing, dimensions, binding, and visibility.
 - Networked sprite children use `networkSync` based on their owner. The sprite entity serializes current playback state in its own snapshots.
-- Spawnarg mappings are expected to be identical on all peers. Runtime mapping changes should be executed deterministically on every peer; the mapping tables are save-game state, not a substitute for synchronized script execution.
+- Spawnarg mappings and the order in which logical joint names are first requested must be identical on all peers. Runtime mapping changes and any new joint-name requests should be executed deterministically on every peer; the mapping tables are save-game state, not a substitute for synchronized script execution.
 - A sprite world weapon is a distinct child bound through its world-model anchor and has its own snapshot state.
 
 ## Base-class boundary
@@ -190,8 +226,22 @@ idActor / idAI / idPlayer / idWeapon / idItem
           idSpriteEntity
 ```
 
-The base gameplay types do not know about sprite declarations or billboard controllers. The actor base exposes a generic animation-state adapter interface; a sprite subclass supplies the single-state adapter, while normal actors return no adapter and continue using native skeletal channels.
+The base gameplay types do not own sprite declarations, visuals, mappings, or sprite state. They expose generic virtual extension points for animation-state and logical joint queries. `idActor` delegates animation and joint requests to `idActorAnimationState` when a specialized subclass supplies one. `idAnimatedEntity` keeps the native animator implementation, so ordinary actors remain skeletal and do not use the sprite code. Entity binding uses the generic virtual joint-transform path, so both an MD5 bone and a sprite-sheet anchor can be a bind target.
 
-## Validation status
+## Current limitations and validation
 
-The canonical work branch is `feature/sprite-gameplay-classes`. The implementation has been statically inspected, but no local C++ build or runtime test has been run for this refactor. In particular, validate normal and sprite actor spawning, AI movement/attack/pain/death states, player movement/prediction, view/world weapon visibility and attachment, item pickup/respawn, save/load, and multiplayer snapshot behavior before merging.
+Sprite playback is one full-body clip. Skeletal head/torso/legs blending, IK, per-bone rotation/position overrides, and ragdoll are intentionally not run for sprite actors. AI focus/look calculations can still use logical anchor positions, but they do not currently deform the sprite; use directional/aim-specific clips and state mappings until pose selection is added. Player body-angle logic still calculates movement-facing state, but its hip-joint rotation and skeletal aim blending are skipped for sprite players. Root-motion deltas from skeletal animations are not used.
+
+Sprite hit-location/damage-zone authoring is not yet mapped from anchor points. The skeletal `damage_zone` and `damage_scale` spawnargs continue to apply only to model-backed actors. Weapon-local sprite anchors for barrel/flash/eject effects are a separate follow-up; this work enables weapon world-model attachments to bind to a sprite player's anchors.
+
+The implementation has been updated on `feature/sprite-billboard-renderer`. The source changes have been statically inspected through GitHub, but no local C++ build, runtime test, or passing CI result has been verified. Before merging, build Debug and Release and validate:
+
+- Normal skeletal actor/AI/player behavior remains unchanged.
+- `idSpriteActor`, `idSpriteAI`, and `idSpritePlayer` spawn without a skeletal model and play full-body sprite clips.
+- AI movement, attack, pain, death, muzzle/flash anchors, particles, emitters, FX, and sound anchors.
+- Player movement/prediction, first-person camera anchor fallback, aim targets, flashlight/weapon attachment to `chest`/`hand_r`.
+- `bindToJoint`/spawn-bind against both skeletal bones and sprite anchors.
+- Frame-specific anchor overrides across looping and one-shot playback.
+- Save/load, multiplayer snapshots, and deterministic joint-handle creation.
+- Sprite weapon view/world visibility and sprite item pickup/respawn.
+
