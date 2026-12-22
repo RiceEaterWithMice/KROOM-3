@@ -509,27 +509,92 @@ bool idSpriteAnimationState::GetJointWorldTransform( jointHandle_t jointHandle, 
 	(void)currentTime;
 
 	if( jointHandle < 0 || jointHandle >= jointNames.Num() ||
-		owner == NULL || owner->GetPhysics() == NULL || visual == NULL || visual->GetEntity() == NULL )
+		owner == NULL || owner->GetPhysics() == NULL )
 	{
 		return false;
 	}
 
-	idSpriteEntity* sprite = visual->GetEntity();
-	const idDeclSprite* declaration = sprite->GetSprite();
-	if( declaration == NULL )
+	idSpriteEntity* sprite = visual ? visual->GetEntity() : NULL;
+	const char* declarationName = NULL;
+
+	if( sprite && sprite->GetSprite() )
+	{
+		declarationName = sprite->GetSprite()->GetName();
+	}
+	else if( stateName.Length() )
+	{
+		declarationName = GetMappedDeclaration( stateName.c_str(), true );
+	}
+	else if( animationName.Length() )
+	{
+		declarationName = FindMapping( animationMappings, animationName.c_str() );
+	}
+
+	if( !declarationName || !declarationName[0] )
+	{
+		declarationName = defaultSpriteDecl.c_str();
+	}
+
+	const idDeclSprite* declaration = declarationName && declarationName[0] ?
+		static_cast<const idDeclSprite*>( declManager->FindType( DECL_SPRITE, declarationName, false ) ) : NULL;
+	if( !declaration || declaration->GetState() != DS_PARSED )
 	{
 		return false;
 	}
 
+	const int frame = sprite ? sprite->GetSpriteFrame() : 0;
 	idVec2 anchor;
-	if( !sprite->GetAnchorPosition( jointNames[jointHandle].c_str(), anchor ) )
+	if( !declaration->GetAnchorPosition( jointNames[jointHandle].c_str(), frame, anchor ) )
 	{
 		return false;
 	}
 
-	float width;
-	float height;
-	sprite->GetSpriteWorldSize( width, height );
+	float width = 16.0f;
+	float height = 16.0f;
+	if( sprite )
+	{
+		sprite->GetSpriteWorldSize( width, height );
+	}
+	else
+	{
+		const idMaterial* material = declaration->GetMaterial();
+		if( material )
+		{
+			int pixelWidth = 0;
+			int pixelHeight = 0;
+			if( material->GetSpriteFrameSize( pixelWidth, pixelHeight ) )
+			{
+				width = ( float )pixelWidth;
+				height = ( float )pixelHeight;
+			}
+			float unitsPerPixel = material->GetSpriteUnitsPerPixel();
+			if( unitsPerPixel <= 0.0f )
+			{
+				unitsPerPixel = 1.0f;
+			}
+			width *= unitsPerPixel;
+			height *= unitsPerPixel;
+		}
+
+		// Match idSpriteVisual's prefixed size overrides before its child exists.
+		const float explicitWidth = owner->spawnArgs.GetFloat( "sprite_width", "0" );
+		const float explicitHeight = owner->spawnArgs.GetFloat( "sprite_height", "0" );
+		if( explicitWidth > 0.0f && explicitHeight > 0.0f )
+		{
+			width = explicitWidth;
+			height = explicitHeight;
+		}
+		else if( explicitWidth > 0.0f && width > 0.0f )
+		{
+			height *= explicitWidth / width;
+			width = explicitWidth;
+		}
+		else if( explicitHeight > 0.0f && height > 0.0f )
+		{
+			width *= explicitHeight / height;
+			height = explicitHeight;
+		}
+	}
 
 	const idVec2& pivot = declaration->GetPivot();
 	axis = owner->GetPhysics()->GetAxis();
@@ -541,10 +606,19 @@ bool idSpriteAnimationState::GetJointWorldTransform( jointHandle_t jointHandle, 
 		return false;
 	}
 
-	// The visual child is bound to the owner, so its physics origin is
-	// the local bind offset. Convert that offset to world space first.
-	origin = owner->GetPhysics()->GetOrigin() +
-		sprite->GetPhysics()->GetOrigin() * owner->GetPhysics()->GetAxis();
+	// The visual child is bound to the owner, so its physics origin is a
+	// local bind offset. Resolve that offset even before the child is spawned:
+	// gameplay attachments may request joints during the owner's Spawn().
+	idVec3 localOffset = vec3_zero;
+	if( sprite && sprite->GetPhysics() )
+	{
+		localOffset = sprite->GetPhysics()->GetOrigin();
+	}
+	else
+	{
+		owner->spawnArgs.GetVector( "sprite_offset", "0 0 0", localOffset );
+	}
+	origin = owner->GetPhysics()->GetOrigin() + localOffset * axis;
 	origin += right * ( ( anchor.x - pivot.x ) * width );
 	origin += up * ( ( pivot.y - anchor.y ) * height );
 	return true;
