@@ -77,7 +77,12 @@ void idPlayerIcon::Draw( idPlayer* player, jointHandle_t joint )
 		return;
 	}
 
-	player->GetJointWorldTransform( joint, gameLocal.time, origin, axis );
+	if( !player->GetJointWorldTransform( joint, gameLocal.time, origin, axis ) )
+	{
+		// Sprite players may not define a head anchor on every clip.
+		origin = player->GetEyePosition();
+		axis = player->GetPhysics()->GetAxis();
+	}
 	origin.z += 16.0f;
 
 	Draw( player, origin );
