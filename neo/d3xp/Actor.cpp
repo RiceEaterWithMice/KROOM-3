@@ -581,9 +581,11 @@ void idActor::Spawn()
 	pain_delay		= SEC2MS( spawnArgs.GetFloat( "pain_delay" ) );
 	pain_threshold	= spawnArgs.GetInt( "pain_threshold" );
 
-	LoadAF();
-
-	walkIK.Init( this, IK_ANIM, modelOffset );
+	if( UsesSkeletalAnimationChannels() )
+	{
+		LoadAF();
+		walkIK.Init( this, IK_ANIM, modelOffset );
+	}
 
 	// the animation used to be set to the IK_ANIM at this point, but that was fixed, resulting in
 	// attachments not binding correctly, so we're stuck setting the IK_ANIM before attaching things.
@@ -622,89 +624,101 @@ void idActor::Spawn()
 	SetupDamageGroups();
 	SetupHead();
 
-	// clear the bind anim
-	animator.ClearAllAnims( gameLocal.time, 0 );
-
-	idEntity* headEnt = head.GetEntity();
-	idAnimator* headAnimator;
-	if( headEnt )
+	if( UsesSkeletalAnimationChannels() )
 	{
-		headAnimator = headEnt->GetAnimator();
-	}
-	else
-	{
-		headAnimator = &animator;
-	}
+		// clear the bind anim
+		animator.ClearAllAnims( gameLocal.time, 0 );
 
-	if( headEnt )
-	{
-		// set up the list of joints to copy to the head
-		for( kv = spawnArgs.MatchPrefix( "copy_joint", NULL ); kv != NULL; kv = spawnArgs.MatchPrefix( "copy_joint", kv ) )
-		{
-			if( kv->GetValue() == "" )
-			{
-				// probably clearing out inherited key, so skip it
-				continue;
-			}
-
-			jointName = kv->GetKey();
-
-			if( jointName.StripLeadingOnce( "copy_joint_world " ) )
-			{
-				copyJoint.mod = JOINTMOD_WORLD_OVERRIDE;
-			}
-			else
-			{
-				jointName.StripLeadingOnce( "copy_joint " );
-				copyJoint.mod = JOINTMOD_LOCAL_OVERRIDE;
-			}
-
-			copyJoint.from = animator.GetJointHandle( jointName );
-			if( copyJoint.from == INVALID_JOINT )
-			{
-				gameLocal.Warning( "Unknown copy_joint '%s' on entity %s", jointName.c_str(), name.c_str() );
-				continue;
-			}
-
-			jointName = kv->GetValue();
-			copyJoint.to = headAnimator->GetJointHandle( jointName );
-			if( copyJoint.to == INVALID_JOINT )
-			{
-				gameLocal.Warning( "Unknown copy_joint '%s' on head of entity %s", jointName.c_str(), name.c_str() );
-				continue;
-			}
-
-			copyJoints.Append( copyJoint );
-		}
-	}
-
-	// set up blinking
-	blink_anim = headAnimator->GetAnim( "blink" );
-	blink_time = 0;	// it's ok to blink right away
-	blink_min = SEC2MS( spawnArgs.GetFloat( "blink_min", "0.5" ) );
-	blink_max = SEC2MS( spawnArgs.GetFloat( "blink_max", "8" ) );
-
-	// set up the head anim if necessary
-	int headAnim = headAnimator->GetAnim( "def_head" );
-	if( headAnim )
-	{
+		idEntity* headEnt = head.GetEntity();
+		idAnimator* headAnimator;
 		if( headEnt )
 		{
-			headAnimator->CycleAnim( ANIMCHANNEL_ALL, headAnim, gameLocal.time, 0 );
+			headAnimator = headEnt->GetAnimator();
 		}
 		else
 		{
-			headAnimator->CycleAnim( ANIMCHANNEL_HEAD, headAnim, gameLocal.time, 0 );
+			headAnimator = &animator;
+		}
+
+		if( headEnt )
+		{
+			// set up the list of joints to copy to the head
+			for( kv = spawnArgs.MatchPrefix( "copy_joint", NULL ); kv != NULL; kv = spawnArgs.MatchPrefix( "copy_joint", kv ) )
+			{
+				if( kv->GetValue() == "" )
+				{
+					// probably clearing out inherited key, so skip it
+					continue;
+				}
+
+				jointName = kv->GetKey();
+
+				if( jointName.StripLeadingOnce( "copy_joint_world " ) )
+				{
+					copyJoint.mod = JOINTMOD_WORLD_OVERRIDE;
+				}
+				else
+				{
+					jointName.StripLeadingOnce( "copy_joint " );
+					copyJoint.mod = JOINTMOD_LOCAL_OVERRIDE;
+				}
+
+				copyJoint.from = animator.GetJointHandle( jointName );
+				if( copyJoint.from == INVALID_JOINT )
+				{
+					gameLocal.Warning( "Unknown copy_joint '%s' on entity %s", jointName.c_str(), name.c_str() );
+					continue;
+				}
+
+				jointName = kv->GetValue();
+				copyJoint.to = headAnimator->GetJointHandle( jointName );
+				if( copyJoint.to == INVALID_JOINT )
+				{
+					gameLocal.Warning( "Unknown copy_joint '%s' on head of entity %s", jointName.c_str(), name.c_str() );
+					continue;
+				}
+
+				copyJoints.Append( copyJoint );
+			}
+		}
+
+		// set up blinking
+		blink_anim = headAnimator->GetAnim( "blink" );
+		blink_time = 0;	// it's ok to blink right away
+		blink_min = SEC2MS( spawnArgs.GetFloat( "blink_min", "0.5" ) );
+		blink_max = SEC2MS( spawnArgs.GetFloat( "blink_max", "8" ) );
+
+		// set up the head anim if necessary
+		int headAnim = headAnimator->GetAnim( "def_head" );
+		if( headAnim )
+		{
+			if( headEnt )
+			{
+				headAnimator->CycleAnim( ANIMCHANNEL_ALL, headAnim, gameLocal.time, 0 );
+			}
+			else
+			{
+				headAnimator->CycleAnim( ANIMCHANNEL_HEAD, headAnim, gameLocal.time, 0 );
+			}
+		}
+
+		if( spawnArgs.GetString( "sound_bone", "", jointName ) )
+		{
+			soundJoint = animator.GetJointHandle( jointName );
+			if( soundJoint == INVALID_JOINT )
+			{
+				gameLocal.Warning( "idAnimated '%s' at (%s): cannot find joint '%s' for sound playback", name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ), jointName.c_str() );
+			}
 		}
 	}
-
-	if( spawnArgs.GetString( "sound_bone", "", jointName ) )
+	else
 	{
-		soundJoint = animator.GetJointHandle( jointName );
-		if( soundJoint == INVALID_JOINT )
-		{
-			gameLocal.Warning( "idAnimated '%s' at (%s): cannot find joint '%s' for sound playback", name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ), jointName.c_str() );
-		}
+		const char* soundAnchor = spawnArgs.GetString( "sound_bone", "sound" );
+		soundJoint = ( soundAnchor && soundAnchor[0] ) ? GetJointHandle( soundAnchor ) : INVALID_JOINT;
+		blink_anim = 0;
+		blink_time = 0;
+		blink_min = SEC2MS( spawnArgs.GetFloat( "blink_min", "0.5" ) );
+		blink_max = SEC2MS( spawnArgs.GetFloat( "blink_max", "8" ) );
 	}
 
 	finalBoss = spawnArgs.GetBool( "finalBoss" );
@@ -2940,10 +2954,11 @@ bool idActor::Pain( idEntity* inflictor, idEntity* attacker, int damage, const i
 		if( damageGroup.Length() && ( damageGroup != "legs" ) )
 		{
 			sprintf( painAnim, "%s_pain_%s", animPrefix.c_str(), damageGroup.c_str() );
-			if( !animator.HasAnim( painAnim ) )
+			idActorAnimationState* adapter = GetAnimationStateAdapter();
+			if( !( adapter ? adapter->HasAnimation( painAnim ) : animator.HasAnim( painAnim ) ) )
 			{
 				sprintf( painAnim, "pain_%s", damageGroup.c_str() );
-				if( !animator.HasAnim( painAnim ) )
+				if( !( adapter ? adapter->HasAnimation( painAnim ) : animator.HasAnim( painAnim ) ) )
 				{
 					painAnim = "";
 				}
@@ -2953,7 +2968,8 @@ bool idActor::Pain( idEntity* inflictor, idEntity* attacker, int damage, const i
 		if( !painAnim.Length() )
 		{
 			sprintf( painAnim, "%s_pain", animPrefix.c_str() );
-			if( !animator.HasAnim( painAnim ) )
+			idActorAnimationState* adapter = GetAnimationStateAdapter();
+			if( !( adapter ? adapter->HasAnimation( painAnim ) : animator.HasAnim( painAnim ) ) )
 			{
 				painAnim = "";
 			}
@@ -2962,13 +2978,10 @@ bool idActor::Pain( idEntity* inflictor, idEntity* attacker, int damage, const i
 	else if( damageGroup.Length() && ( damageGroup != "legs" ) )
 	{
 		sprintf( painAnim, "pain_%s", damageGroup.c_str() );
-		if( !animator.HasAnim( painAnim ) )
+		idActorAnimationState* adapter = GetAnimationStateAdapter();
+		if( !( adapter ? adapter->HasAnimation( painAnim ) : animator.HasAnim( painAnim ) ) )
 		{
-			sprintf( painAnim, "pain_%s", damageGroup.c_str() );
-			if( !animator.HasAnim( painAnim ) )
-			{
-				painAnim = "";
-			}
+			painAnim = "";
 		}
 	}
 
@@ -2979,8 +2992,10 @@ bool idActor::Pain( idEntity* inflictor, idEntity* attacker, int damage, const i
 
 	if( g_debugDamage.GetBool() )
 	{
-		gameLocal.Printf( "Damage: joint: '%s', zone '%s', anim '%s'\n", animator.GetJointName( ( jointHandle_t )location ),
-						  damageGroup.c_str(), painAnim.c_str() );
+		const char* jointName = UsesSkeletalAnimationChannels() ?
+			animator.GetJointName( ( jointHandle_t )location ) : GetAnimationStateAdapter()->GetJointName( ( jointHandle_t )location );
+		gameLocal.Printf( "Damage: joint: '%s', zone '%s', anim '%s'\n",
+			jointName, damageGroup.c_str(), painAnim.c_str() );
 	}
 
 	return true;
@@ -3006,6 +3021,13 @@ FIXME: only store group names once and store an index for each joint
 */
 void idActor::SetupDamageGroups()
 {
+	if( !UsesSkeletalAnimationChannels() )
+	{
+		damageGroups.Clear();
+		damageScale.Clear();
+		return;
+	}
+
 	int						i;
 	const idKeyValue*		arg;
 	idStr					groupname;
