@@ -239,7 +239,7 @@ Anchor handles are rebuilt deterministically after a save restore from the weapo
 - `idSpriteEntity` owns its current declaration, frame/playback timing, rate, facing, dimensions, binding and snapshot playback state.
 - Anchor and damage-region coordinates live in decl data and are expected to be identical on all peers.
 - Weapon view/world anchor name tables are rebuilt from the active weapon definition in a fixed registration order after restore.
-- Damage-zone names from the default sprite declaration and all spawnarg animation/state mappings are pre-registered deterministically before gameplay hits. Runtime-added mappings and sprite declarations must still be applied identically on server and clients so newly introduced region names are appended in the same order.
+- Damage-zone names from the default sprite declaration and all spawnarg animation/state mappings are pre-registered deterministically before gameplay hits. Runtime-added mappings and direct child `setSpriteDecl` changes must still be applied identically on server and clients so newly introduced region names are appended in the same order.
 - Logical joint names are allocated on first request, so attachment/effect joint requests must execute deterministically on each peer.
 - Weapon view/world anchor tables, including custom `weapon_particle`/`weapon_light` names, are rebuilt from the weapon definition in a fixed order after restore. The base weapon restores its particle/light records, then the sprite weapon rebinds their numeric joint handles.
 - The saved actor damage-region and joint-name tables preserve handles across save/load; they do not themselves synchronize arbitrary runtime script execution.
