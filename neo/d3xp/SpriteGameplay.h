@@ -74,6 +74,8 @@ public:
 	void				SetAnimationMapping( const char* animationName, const char* spriteDeclName );
 	void				ClearMappings();
 	void				SetStateMapping( const char* stateName, const char* spriteDeclName );
+	jointHandle_t		GetJointHandle( const char* jointname ) override;
+	bool				GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis ) override;
 
 private:
 	struct spriteAnimationMapping_t
@@ -95,6 +97,7 @@ private:
 	idStr					defaultSpriteDecl;
 	idList<spriteAnimationMapping_t> animationMappings;
 	idList<spriteAnimationMapping_t> stateMappings;
+	idList<idStr>		jointNames;
 	int					animBlendFrames;
 	int					lastAnimBlendFrames;
 	bool					disabled;
