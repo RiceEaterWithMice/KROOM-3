@@ -271,6 +271,7 @@ public:
 	virtual void			GetWeaponDef( const char* objectname, int ammoinclip );
 	virtual void			SetState( const char* stateName, int blendFrames ) override;
 	virtual bool			RequiresWorldModelAnchor() const override;
+	virtual jointHandle_t	GetWeaponJointHandle( bool viewModel, const char* jointName ) override;
 	virtual bool			GetGlobalJointTransform( bool viewModel, const jointHandle_t jointHandle, idVec3& offset, idMat3& axis ) override;
 	virtual void			SetModel( const char* modelname );
 	idSpriteEntity*		GetViewSpriteEntity() const { return viewSpriteVisual.GetEntity(); }
