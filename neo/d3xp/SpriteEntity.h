@@ -72,6 +72,8 @@ public:
 
 	bool					SetSprite( const char* declName );
 	bool					SetSprite( const idDeclSprite* decl );
+	bool					GetAnchorPosition( const char* name, idVec2& position ) const;
+	void					GetSpriteWorldSize( float& width, float& height ) const;
 	const idDeclSprite*	GetSprite() const
 	{
 		return spriteDecl;
