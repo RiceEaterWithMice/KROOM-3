@@ -1834,7 +1834,7 @@ bool idSpriteWeapon::GetSpriteWeaponAnchorTransform( bool viewModel, jointHandle
 	}
 	else
 	{
-		idAnimatedEntity* worldModel = GetWorldModel();
+		idAnimatedEntity* worldModel = const_cast<idSpriteWeapon*>( this )->GetWorldModel();
 		renderEntity_t* worldRender = worldModel ? worldModel->GetRenderEntity() : NULL;
 		if( worldRender == NULL )
 		{
