@@ -4623,7 +4623,8 @@ void idEntity::Event_SpawnBind()
 				}
 
 				// Animated bind poses are supported by skeletal parents only.
-				if( parentAnimator && ( parent->spawnArgs.GetString( "bindanim", "", &bindanim ) || parent->spawnArgs.GetString( "anim", "", &bindanim ) ) && *bindanim )
+				if( parentAnimator && parentAnimator->ModelDef() &&
+					( parent->spawnArgs.GetString( "bindanim", "", &bindanim ) || parent->spawnArgs.GetString( "anim", "", &bindanim ) ) && *bindanim )
 				{
 					animNum = parentAnimator->GetAnim( bindanim );
 					if( !animNum )
