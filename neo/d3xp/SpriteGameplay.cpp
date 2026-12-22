@@ -77,6 +77,19 @@ void idSpriteAnimationState::Init( idActor* actor, idSpriteVisual* spriteVisual,
 	idleAnim = true;
 	cycle = true;
 	LoadMappings( args );
+
+	// Pre-register every region referenced by the default and mapped clips so
+	// damage-location integers are independent of which region is hit first.
+	RegisterDamageZonesForDeclaration( defaultSpriteDecl.c_str() );
+	for( int i = 0; i < animationMappings.Num(); i++ )
+	{
+		RegisterDamageZonesForDeclaration( animationMappings[i].spriteDecl.c_str() );
+	}
+	for( int i = 0; i < stateMappings.Num(); i++ )
+	{
+		RegisterDamageZonesForDeclaration( stateMappings[i].spriteDecl.c_str() );
+	}
+
 	RefreshVisual();
 }
 
@@ -637,6 +650,31 @@ bool idSpriteAnimationState::GetJointWorldTransform( jointHandle_t jointHandle, 
 
 /*
 ================
+idSpriteAnimationState::RegisterDamageZonesForDeclaration
+================
+*/
+void idSpriteAnimationState::RegisterDamageZonesForDeclaration( const char* declarationName )
+{
+	if( !declarationName || !declarationName[0] )
+	{
+		return;
+	}
+
+	const idDecl* decl = declManager->FindType( DECL_SPRITE, declarationName, false );
+	const idDeclSprite* spriteDecl = static_cast<const idDeclSprite*>( decl );
+	if( !spriteDecl || spriteDecl->GetState() != DS_PARSED )
+	{
+		return;
+	}
+
+	for( int i = 0; i < spriteDecl->GetDamageZoneCount(); i++ )
+	{
+		FindDamageZoneHandle( spriteDecl->GetDamageZoneName( i ) );
+	}
+}
+
+/*
+================
 idSpriteAnimationState::FindDamageZoneHandle
 ================
 */
@@ -704,6 +742,7 @@ int idSpriteAnimationState::GetDamageLocation( const idVec3& point, int fallback
 		return fallbackLocation;
 	}
 
+	RegisterDamageZonesForDeclaration( declarationName );
 	const int frame = sprite ? sprite->GetCurrentFrame() : 0;
 	float width = 16.0f;
 	float height = 16.0f;
@@ -878,6 +917,7 @@ idSpriteAnimationState::SetAnimationMapping
 void idSpriteAnimationState::SetAnimationMapping( const char* animationName, const char* spriteDeclName )
 {
 	AddMapping( animationMappings, animationName, spriteDeclName );
+	RegisterDamageZonesForDeclaration( spriteDeclName );
 }
 
 void idSpriteAnimationState::ClearMappings()
@@ -890,6 +930,7 @@ void idSpriteAnimationState::ClearMappings()
 void idSpriteAnimationState::SetStateMapping( const char* stateName, const char* spriteDeclName )
 {
 	AddMapping( stateMappings, stateName, spriteDeclName );
+	RegisterDamageZonesForDeclaration( spriteDeclName );
 }
 
 void idSpriteAnimationState::Save( idSaveGame* savefile ) const
