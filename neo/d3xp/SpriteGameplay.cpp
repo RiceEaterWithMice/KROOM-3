@@ -2169,7 +2169,6 @@ void idSpriteWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
 	worldAnchorNames.Clear();
 	idWeapon::GetWeaponDef( objectname, ammoinclip );
 	ConfigureSpriteVisuals();
-	RegisterSpriteWeaponAnchors();
 	if( state.Length() )
 	{
 		ApplySpriteState( state.c_str() );
