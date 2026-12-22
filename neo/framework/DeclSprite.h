@@ -132,6 +132,8 @@ public:
 
 	bool					GetAnchorPosition( const char* name, int frame, idVec2& position ) const;
 	bool					HasAnchor( const char* name ) const;
+	int						GetDamageZoneCount() const { return damageZones.Num(); }
+	const char*				GetDamageZoneName( int index ) const;
 	bool					GetDamageZoneAtPoint( int frame, float x, float y, idStr& name ) const;
 
 	bool					HasPivotOverride() const
