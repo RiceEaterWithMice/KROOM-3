@@ -5319,6 +5319,7 @@ void idAI::GetMuzzle( const char* jointname, idVec3& muzzle, idMat3& axis )
 	{
 		muzzle = physicsObj.GetOrigin() + viewAxis[ 0 ] * physicsObj.GetGravityAxis() * 14;
 		muzzle -= physicsObj.GetGravityNormal() * physicsObj.GetBounds()[ 1 ].z * 0.5f;
+		axis = viewAxis * physicsObj.GetGravityAxis();
 	}
 	else
 	{
