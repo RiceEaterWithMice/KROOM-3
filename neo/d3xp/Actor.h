@@ -252,6 +252,7 @@ public:
 	virtual void			ResetAnimStates();
 	virtual idActorAnimationState* GetAnimationStateAdapter();
 	virtual bool			UsesSkeletalAnimationChannels() const;
+	virtual bool			CanModifyJointTransforms() const override;
 	virtual jointHandle_t	GetJointHandle( const char* jointname ) override;
 	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis ) override;
 	const char* 			WaitState() const;
