@@ -57,6 +57,13 @@ If you have questions concerning the license or the applicable additional terms,
 
 class idMaterial;
 
+typedef struct spriteDeclAnchor_s
+{
+	idStr	name;
+	int		frame;		// -1 supplies the default position for every frame.
+	idVec2	position;	// Normalized image coordinates: origin is top-left.
+} spriteDeclAnchor_t;
+
 typedef enum
 {
 	SPRITE_PLAYBACK_LOOP,
@@ -116,6 +123,9 @@ public:
 
 	const idVec2&			GetPivot() const;
 
+	bool					GetAnchorPosition( const char* name, int frame, idVec2& position ) const;
+	bool					HasAnchor( const char* name ) const;
+
 	bool					HasPivotOverride() const
 	{
 		return hasPivotOverride;
@@ -133,6 +143,7 @@ private:
 
 	bool					hasPivotOverride;
 	idVec2					pivot;
+	idList<spriteDeclAnchor_t> anchors;
 };
 
 #endif /* !__DECLSPRITE_H__ */
