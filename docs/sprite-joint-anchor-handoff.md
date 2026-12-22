@@ -90,6 +90,7 @@ The generic path is:
 1. `idEntity` defines virtual `GetJointHandle` and `GetJointWorldTransform` methods. Its default implementation reports no joints.
 2. `idAnimatedEntity` implements those methods with its normal `idAnimator`.
 3. `idActor` delegates to `GetAnimationStateAdapter()` when a specialized animation state exists; otherwise it calls the inherited skeletal implementation.
+4. `CanModifyJointTransforms()` reports whether the entity supports skeletal joint mutation. It is true for normal `idAnimatedEntity` and follows `UsesSkeletalAnimationChannels()` for actors. The inherited joint-mutator script events are no-ops for sprite actors so a logical anchor handle is never accidentally passed to `idAnimator::SetJointPos/SetJointAxis`.
 4. `idSpriteActor`, `idSpriteAI`, and `idSpritePlayer` supply their owned `idSpriteAnimationState`.
 5. `idEntity::BindToJoint`, spawn-bind joint resolution, and `GetMasterPosition` use the generic virtual path. A bound child therefore follows either an MD5 bone or a sprite anchor.
 
@@ -134,7 +135,7 @@ Player hip/chest/head handle initialization, AI aim targets, bone-triggered FX, 
 
 These are not hidden-skeleton requirements; they are capabilities that still need sprite-specific design:
 
-- **Look articulation:** AI focus/look calculations can consume anchor positions, but joint rotation and eye-joint position edits are skipped. Use directional/aim-specific clips and state mappings until a sprite pose-selection mechanism consumes look angles.
+- **Look articulation:** AI focus/look calculations can consume anchor positions, but joint rotation and eye-joint position edits are skipped. Skeletal joint-mutator script events are intentionally inert for sprite actors. Use directional/aim-specific clips and state mappings until a sprite pose-selection mechanism consumes look angles.
 - **Player pose selection:** player movement computes turning/body-angle state, but hip rotation and 3-channel animation-weight blending are skipped. Map movement/aim/crouch states to full-body clips or add a compact sprite pose-selection layer.
 - **Root motion:** there is no skeletal root-motion delta. Sprite AI movement uses its normal movement physics/path logic.
 - **Ragdoll/IK:** not available for sprite characters. Use sprite death/knockback animation and normal physics movement.
