@@ -706,8 +706,9 @@ const char* Sys_TimeStampToStr( ID_TIME_T timeStamp )
 	tm*	time = localtime( &ts );
 	if( time == NULL )
 	{
-		// String separated to prevent detection of trigraphs
-		return "??" "/" "??" "/" "???? ??:??";
+		// retail Prey: fixed fallback string when the time stamp cannot be converted
+		idStr::snPrintf( timeString, sizeof( timeString ), "01/01/06\t01:01am" );
+		return timeString;
 	}
 
 	idStr out;
