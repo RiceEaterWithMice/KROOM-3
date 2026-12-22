@@ -854,6 +854,11 @@ idSpriteAnimationState::GetDamageGroupScale
 */
 float idSpriteAnimationState::GetDamageGroupScale( const char* groupName ) const
 {
+	if( !groupName || !groupName[0] )
+	{
+		return defaultDamageScale;
+	}
+
 	for( int i = 0; i < damageZoneNames.Num(); i++ )
 	{
 		if( !damageZoneNames[i].Icmp( groupName ) )
@@ -2119,6 +2124,8 @@ void idSpriteWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
 {
 	viewSpriteVisual.Clear();
 	worldSpriteVisual.Clear();
+	viewAnchorNames.Clear();
+	worldAnchorNames.Clear();
 	idWeapon::GetWeaponDef( objectname, ammoinclip );
 	ConfigureSpriteVisuals();
 	RegisterSpriteWeaponAnchors();
