@@ -88,6 +88,7 @@ public:
 	void					SetFrameRate( float framesPerSecond );
 	void					SetPlaybackMode( spritePlaybackMode_t mode );
 	void					SetFacingMode( spriteDeclFacingMode_t mode );
+	spriteDeclFacingMode_t	GetFacingMode() const { return facingMode; }
 	void					SetSpriteSize( float width, float height );
 
 	int					GetCurrentFrame() const
