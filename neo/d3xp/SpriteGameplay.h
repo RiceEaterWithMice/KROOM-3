@@ -92,6 +92,7 @@ private:
 	};
 
 	void				LoadMappings( const idDict& args );
+	void				RegisterDamageZonesForDeclaration( const char* declarationName );
 	void				AddMapping( idList<spriteAnimationMapping_t>& mappings, const char* name, const char* spriteDecl );
 	const char*			FindMapping( const idList<spriteAnimationMapping_t>& mappings, const char* name ) const;
 	int					FindDamageZoneHandle( const char* name );
