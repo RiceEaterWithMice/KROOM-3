@@ -9036,8 +9036,11 @@ void idPlayer::Think()
 	buttonMask &= usercmd.buttons;
 	usercmd.buttons &= ~buttonMask;
 
-	// clear the ik before we do anything else so the skeleton doesn't get updated twice
-	walkIK.ClearJointMods();
+	// Clear skeletal IK only when a skeletal actor has an initialized controller.
+	if( UsesSkeletalAnimationChannels() && walkIK.IsInitialized() )
+	{
+		walkIK.ClearJointMods();
+	}
 
 	// if this is the very first frame of the map, set the delta view angles
 	// based on the usercmd angles
@@ -10297,8 +10300,11 @@ void idPlayer::Teleport( const idVec3& origin, const idAngles& angles, idEntity*
 		SetOrigin( org );
 	}
 
-	// clear the ik heights so model doesn't appear in the wrong place
-	walkIK.EnableAll();
+	// Clear skeletal IK heights only for model-backed players.
+	if( UsesSkeletalAnimationChannels() && walkIK.IsInitialized() )
+	{
+		walkIK.EnableAll();
+	}
 
 	GetPhysics()->SetLinearVelocity( vec3_origin );
 
@@ -11496,8 +11502,11 @@ void idPlayer::Event_ExitTeleporter()
 	// teleport fx
 	playerView.Flash( colorWhite, 120 );
 
-	// clear the ik heights so model doesn't appear in the wrong place
-	walkIK.EnableAll();
+	// Clear skeletal IK heights only for model-backed players.
+	if( UsesSkeletalAnimationChannels() && walkIK.IsInitialized() )
+	{
+		walkIK.EnableAll();
+	}
 
 	UpdateVisuals();
 
@@ -11570,8 +11579,11 @@ void idPlayer::ClientThink( const int curTime, const float fraction, const bool 
 		}
 	}
 
-	// clear the ik before we do anything else so the skeleton doesn't get updated twice
-	walkIK.ClearJointMods();
+	// Clear skeletal IK only when a skeletal actor has an initialized controller.
+	if( UsesSkeletalAnimationChannels() && walkIK.IsInitialized() )
+	{
+		walkIK.ClearJointMods();
+	}
 
 	if( gameLocal.isNewFrame )
 	{
