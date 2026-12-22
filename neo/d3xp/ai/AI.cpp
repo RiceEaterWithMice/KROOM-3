@@ -851,7 +851,10 @@ void idAI::Spawn()
 	allowMove			= true;
 	allowHiddenMovement = false;
 
-	animator.RemoveOriginOffset( true );
+	if( UsesSkeletalAnimationChannels() )
+	{
+		animator.RemoveOriginOffset( true );
+	}
 
 	// create combat collision hull for exact collision detection
 	SetCombatModel();
@@ -2939,7 +2942,14 @@ void idAI::GetMoveDelta( const idMat3& oldaxis, const idMat3& axis, idVec3& delt
 	idVec3 oldModelOrigin;
 	idVec3 modelOrigin;
 
-	animator.GetDelta( gameLocal.previousTime, gameLocal.time, delta );
+	if( UsesSkeletalAnimationChannels() )
+	{
+		animator.GetDelta( gameLocal.previousTime, gameLocal.time, delta );
+	}
+	else
+	{
+		delta.Zero();
+	}
 	delta = axis * delta;
 
 	if( modelOffset != vec3_zero )
@@ -4094,8 +4104,11 @@ void idAI::PlayCinematic()
 	ResetAnimStates();
 	ProcessEvent( &AI_PlayAnim, ANIMCHANNEL_TORSO, animname );
 
-	// make sure our model gets updated
-	animator.ForceUpdate();
+	// Force skeletal pose evaluation only for model-backed actors.
+	if( UsesSkeletalAnimationChannels() )
+	{
+		animator.ForceUpdate();
+	}
 
 	// update the anim bounds
 	UpdateAnimation();
@@ -4165,8 +4178,11 @@ void idAI::Activate( idEntity* activator )
 		{
 			UpdateAIScript();
 
-			// make sure our model gets updated
-			animator.ForceUpdate();
+			// Force skeletal pose evaluation only for model-backed actors.
+			if( UsesSkeletalAnimationChannels() )
+			{
+				animator.ForceUpdate();
+			}
 
 			// update the anim bounds
 			UpdateAnimation();
