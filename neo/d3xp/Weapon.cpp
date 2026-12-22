@@ -994,9 +994,9 @@ void idWeapon::InitWorldModel( const idDeclEntityDef* def )
 		ent->Hide();
 	}
 
-	flashJointWorld = ent->GetAnimator()->GetJointHandle( "flash" );
-	barrelJointWorld = ent->GetAnimator()->GetJointHandle( "muzzle" );
-	ejectJointWorld = ent->GetAnimator()->GetJointHandle( "eject" );
+	flashJointWorld = GetWeaponJointHandle( false, "flash" );
+	barrelJointWorld = GetWeaponJointHandle( false, "muzzle" );
+	ejectJointWorld = GetWeaponJointHandle( false, "eject" );
 }
 
 /*
@@ -1101,21 +1101,15 @@ void idWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
 	}
 
 	// find some joints in the model for locating effects
-	barrelJointView = animator.GetJointHandle( "barrel" );
-	flashJointView = animator.GetJointHandle( "flash" );
-	ejectJointView = animator.GetJointHandle( "eject" );
-	guiLightJointView = animator.GetJointHandle( "guiLight" );
-	ventLightJointView = animator.GetJointHandle( "ventLight" );
+	barrelJointView = GetWeaponJointHandle( true, "barrel" );
+	flashJointView = GetWeaponJointHandle( true, "flash" );
+	ejectJointView = GetWeaponJointHandle( true, "eject" );
+	guiLightJointView = GetWeaponJointHandle( true, "guiLight" );
+	ventLightJointView = GetWeaponJointHandle( true, "ventLight" );
 
 	idStr smokeJoint = weaponDef->dict.GetString( "smoke_joint" );
-	if( smokeJoint.Length() > 0 )
-	{
-		smokeJointView = animator.GetJointHandle( smokeJoint );
-	}
-	else
-	{
-		smokeJointView = INVALID_JOINT;
-	}
+	smokeJointView = smokeJoint.Length() > 0 ?
+		GetWeaponJointHandle( true, smokeJoint.c_str() ) : INVALID_JOINT;
 
 	// get the projectile
 	projectileDict.Clear();
@@ -1327,7 +1321,7 @@ void idWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
 			strcpy( newParticle.name, name.c_str() );
 
 			idStr jointName = weaponDef->dict.GetString( va( "%s_joint", name.c_str() ) );
-			newParticle.joint = animator.GetJointHandle( jointName.c_str() );
+			newParticle.joint = GetWeaponJointHandle( true, jointName.c_str() );
 			newParticle.smoke = weaponDef->dict.GetBool( va( "%s_smoke", name.c_str() ) );
 			newParticle.active = false;
 			newParticle.startTime = 0;
@@ -1377,7 +1371,7 @@ void idWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
 			strcpy( newLight.name, name.c_str() );
 
 			idStr jointName = weaponDef->dict.GetString( va( "%s_joint", name.c_str() ) );
-			newLight.joint = animator.GetJointHandle( jointName.c_str() );
+			newLight.joint = GetWeaponJointHandle( true, jointName.c_str() );
 
 			idStr shader = weaponDef->dict.GetString( va( "%s_shader", name.c_str() ) );
 			newLight.light.shader = declManager->FindMaterial( shader, false );
@@ -1694,6 +1688,32 @@ idWeapon::SetSkin
 bool idWeapon::RequiresWorldModelAnchor() const
 {
 	return false;
+}
+
+/*
+================
+idWeapon::GetWeaponJointHandle
+
+Resolve a named point in the view or world weapon representation.
+The normal weapon implementation uses the MD5 animator; sprite weapons
+override this to register named 2D anchors.
+================
+*/
+jointHandle_t idWeapon::GetWeaponJointHandle( bool viewModel, const char* jointName )
+{
+	if( !jointName || !jointName[0] )
+	{
+		return INVALID_JOINT;
+	}
+
+	if( viewModel )
+	{
+		return animator.GetJointHandle( jointName );
+	}
+
+	idAnimatedEntity* world = worldModel.GetEntity();
+	idAnimator* worldAnimator = world ? world->GetAnimator() : NULL;
+	return worldAnimator ? worldAnimator->GetJointHandle( jointName ) : INVALID_JOINT;
 }
 
 void idWeapon::SetSkin( const idDeclSkin* skin )
