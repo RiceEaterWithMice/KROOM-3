@@ -1591,6 +1591,21 @@ idAnimator* idEntity::GetAnimator()
 	return NULL;
 }
 
+jointHandle_t idEntity::GetJointHandle( const char* jointname )
+{
+	(void)jointname;
+	return INVALID_JOINT;
+}
+
+bool idEntity::GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& offset, idMat3& axis )
+{
+	(void)jointHandle;
+	(void)currentTime;
+	(void)offset;
+	(void)axis;
+	return false;
+}
+
 /*
 =============
 idEntity::GetRenderView
@@ -1991,21 +2006,17 @@ idEntity::BindToJoint
 void idEntity::BindToJoint( idEntity* master, const char* jointname, bool orientated )
 {
 	jointHandle_t	jointnum;
-	idAnimator*		masterAnimator;
-
 	if( !InitBind( master ) )
 	{
 		return;
 	}
 
-	masterAnimator = master->GetAnimator();
-	if( !masterAnimator )
+	jointnum = master->GetJointHandle( jointname );
+	if( jointnum == INVALID_JOINT )
 	{
-		gameLocal.Warning( "idEntity::BindToJoint: entity '%s' cannot support skeletal models.", master->GetName() );
+		gameLocal.Warning( "idEntity::BindToJoint: joint '%s' not found or not supported on entity '%s'.", jointname, master->GetName() );
 		return;
 	}
-
-	jointnum = masterAnimator->GetJointHandle( jointname );
 	if( jointnum == INVALID_JOINT )
 	{
 		gameLocal.Warning( "idEntity::BindToJoint: joint '%s' not found on entity '%s'.", jointname, master->GetName() );
@@ -2436,21 +2447,14 @@ bool idEntity::GetMasterPosition( idVec3& masterOrigin, idMat3& masterAxis ) con
 
 	if( bindMaster )
 	{
-		// if bound to a joint of an animated model
+		// Resolve animated bones and sprite anchors through the same entity interface.
 		if( bindJoint != INVALID_JOINT )
 		{
-			masterAnimator = bindMaster->GetAnimator();
-			if( !masterAnimator )
+			if( !bindMaster->GetJointWorldTransform( bindJoint, gameLocal.time, masterOrigin, masterAxis ) )
 			{
 				masterOrigin = vec3_origin;
 				masterAxis = mat3_identity;
 				return false;
-			}
-			else
-			{
-				masterAnimator->GetJointTransform( bindJoint, gameLocal.time, masterOrigin, masterAxis );
-				masterAxis *= bindMaster->renderEntity->axis;
-				masterOrigin = bindMaster->renderEntity->origin + masterOrigin * bindMaster->renderEntity->axis;
 			}
 		}
 		else if( bindBody >= 0 && bindMaster->GetPhysics() )
@@ -4621,19 +4625,14 @@ void idEntity::Event_SpawnBind()
 			if( spawnArgs.GetString( "bindToJoint", "", &joint ) && *joint )
 			{
 				parentAnimator = parent->GetAnimator();
-				if( parentAnimator == NULL )
-				{
-					gameLocal.Error( "Cannot bind to joint '%s' on '%s'.  Entity does not support skeletal models.", joint, name.c_str() );
-					return;
-				}
-				bindJoint = parentAnimator->GetJointHandle( joint );
+				bindJoint = parent->GetJointHandle( joint );
 				if( bindJoint == INVALID_JOINT )
 				{
 					gameLocal.Error( "Joint '%s' not found for bind on '%s'", joint, name.c_str() );
 				}
 
-				// bind it relative to a specific anim
-				if( ( parent->spawnArgs.GetString( "bindanim", "", &bindanim ) || parent->spawnArgs.GetString( "anim", "", &bindanim ) ) && *bindanim )
+				// Animated bind poses are supported by skeletal parents only.
+				if( parentAnimator && ( parent->spawnArgs.GetString( "bindanim", "", &bindanim ) || parent->spawnArgs.GetString( "anim", "", &bindanim ) ) && *bindanim )
 				{
 					animNum = parentAnimator->GetAnim( bindanim );
 					if( !animNum )
@@ -6188,6 +6187,11 @@ idAnimator* idAnimatedEntity::GetAnimator()
 	return &animator;
 }
 
+jointHandle_t idAnimatedEntity::GetJointHandle( const char* jointname )
+{
+	return animator.GetJointHandle( jointname );
+}
+
 /*
 ================
 idAnimatedEntity::SetModel
@@ -6503,7 +6507,7 @@ void idAnimatedEntity::Event_GetJointHandle( const char* jointname )
 {
 	jointHandle_t joint;
 
-	joint = animator.GetJointHandle( jointname );
+	joint = GetJointHandle( jointname );
 	idThread::ReturnInt( joint );
 }
 
