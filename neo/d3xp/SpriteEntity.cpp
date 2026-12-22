@@ -317,6 +317,69 @@ bool idSpriteEntity::SetSprite( const idDeclSprite* decl )
 	return true;
 }
 
+bool idSpriteEntity::GetAnchorPosition( const char* name, idVec2& position ) const
+{
+	return spriteDecl != NULL && spriteDecl->GetAnchorPosition( name, currentFrame, position );
+}
+
+/*
+=================
+idSpriteEntity::GetSpriteWorldSize
+=================
+*/
+void idSpriteEntity::GetSpriteWorldSize( float& width, float& height ) const
+{
+	width = 16.0f;
+	height = 16.0f;
+
+	const idMaterial* material = spriteDecl ? spriteDecl->GetMaterial() : NULL;
+	if( material != NULL )
+	{
+		int pixelWidth = 0;
+		int pixelHeight = 0;
+		if( material->GetSpriteFrameSize( pixelWidth, pixelHeight ) )
+		{
+			width = ( float )pixelWidth;
+			height = ( float )pixelHeight;
+		}
+
+		float unitsPerPixel = material->GetSpriteUnitsPerPixel();
+		if( unitsPerPixel <= 0.0f )
+		{
+			unitsPerPixel = 1.0f;
+		}
+		width *= unitsPerPixel;
+		height *= unitsPerPixel;
+	}
+
+	const renderEntity_t* render = GetRenderEntity();
+	if( render != NULL )
+	{
+		const float explicitWidth = render->shaderParms[ SHADERPARM_SPRITE_WIDTH ];
+		const float explicitHeight = render->shaderParms[ SHADERPARM_SPRITE_HEIGHT ];
+		if( explicitWidth > 0.0f && explicitHeight > 0.0f )
+		{
+			width = explicitWidth;
+			height = explicitHeight;
+		}
+		else if( explicitWidth > 0.0f && width > 0.0f )
+		{
+			height *= explicitWidth / width;
+			width = explicitWidth;
+		}
+		else if( explicitHeight > 0.0f && height > 0.0f )
+		{
+			width *= explicitHeight / height;
+			height = explicitHeight;
+		}
+	}
+}
+
+/*
+=================
+idSpriteEntity::GetPlaybackFrameCount
+=================
+*/
 int idSpriteEntity::GetPlaybackFrameCount() const
 {
 	if( spriteDecl == NULL )
