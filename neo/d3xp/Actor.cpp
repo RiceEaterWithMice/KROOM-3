@@ -3195,7 +3195,10 @@ idActor::Event_EnableWalkIK
 */
 void idActor::Event_EnableWalkIK()
 {
-	walkIK.EnableAll();
+	if( UsesSkeletalAnimationChannels() && walkIK.IsInitialized() )
+	{
+		walkIK.EnableAll();
+	}
 }
 
 /*
@@ -3205,7 +3208,10 @@ idActor::Event_DisableWalkIK
 */
 void idActor::Event_DisableWalkIK()
 {
-	walkIK.DisableAll();
+	if( UsesSkeletalAnimationChannels() && walkIK.IsInitialized() )
+	{
+		walkIK.DisableAll();
+	}
 }
 
 /*
@@ -3215,7 +3221,10 @@ idActor::Event_EnableLegIK
 */
 void idActor::Event_EnableLegIK( int num )
 {
-	walkIK.EnableLeg( num );
+	if( UsesSkeletalAnimationChannels() && walkIK.IsInitialized() )
+	{
+		walkIK.EnableLeg( num );
+	}
 }
 
 /*
@@ -3225,7 +3234,10 @@ idActor::Event_DisableLegIK
 */
 void idActor::Event_DisableLegIK( int num )
 {
-	walkIK.DisableLeg( num );
+	if( UsesSkeletalAnimationChannels() && walkIK.IsInitialized() )
+	{
+		walkIK.DisableLeg( num );
+	}
 }
 
 /*
