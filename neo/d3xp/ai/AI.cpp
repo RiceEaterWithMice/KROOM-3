@@ -3932,8 +3932,9 @@ void idAI::Killed( idEntity* inflictor, idEntity* attacker, int damage, const id
 
 	if( g_debugDamage.GetBool() )
 	{
-		const char* jointName = GetJointName( ( jointHandle_t )location );
-		gameLocal.Printf( "Damage: joint: '%s', zone '%s'\n", jointName, GetDamageGroup( location ) );
+		const char* damageGroup = GetDamageGroup( location );
+		const char* jointName = damageGroup[0] ? damageGroup : GetJointName( ( jointHandle_t )location );
+		gameLocal.Printf( "Damage: joint: '%s', zone '%s'\n", jointName, damageGroup );
 	}
 
 	if( inflictor )
