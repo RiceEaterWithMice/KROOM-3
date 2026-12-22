@@ -1620,11 +1620,22 @@ void idSpriteWeapon::Spawn()
 void idSpriteWeapon::ClearViewSprite()
 {
 	viewSpriteVisual.Clear();
+	viewAnchorNames.Clear();
+	barrelJointView = INVALID_JOINT;
+	flashJointView = INVALID_JOINT;
+	ejectJointView = INVALID_JOINT;
+	guiLightJointView = INVALID_JOINT;
+	ventLightJointView = INVALID_JOINT;
+	smokeJointView = INVALID_JOINT;
 }
 
 void idSpriteWeapon::ClearWorldSprite()
 {
 	worldSpriteVisual.Clear();
+	worldAnchorNames.Clear();
+	flashJointWorld = INVALID_JOINT;
+	barrelJointWorld = INVALID_JOINT;
+	ejectJointWorld = INVALID_JOINT;
 }
 
 void idSpriteWeapon::Event_GetViewSpriteEntity()
@@ -1645,6 +1656,278 @@ void idSpriteWeapon::Event_ClearViewSprite()
 void idSpriteWeapon::Event_ClearWorldSprite()
 {
 	ClearWorldSprite();
+}
+
+jointHandle_t idSpriteWeapon::RegisterSpriteWeaponAnchor( idList<idStr>& names, const char* name )
+{
+	if( !name || !name[0] )
+	{
+		return INVALID_JOINT;
+	}
+
+	for( int i = 0; i < names.Num(); i++ )
+	{
+		if( !names[i].Icmp( name ) )
+		{
+			return ( jointHandle_t )i;
+		}
+	}
+
+	if( names.Num() >= 32767 )
+	{
+		return INVALID_JOINT;
+	}
+
+	names.Append( name );
+	return ( jointHandle_t )( names.Num() - 1 );
+}
+
+const char* idSpriteWeapon::FindSpriteWeaponAnchor( const idList<idStr>& names, jointHandle_t handle ) const
+{
+	if( handle < 0 || handle >= names.Num() )
+	{
+		return NULL;
+	}
+	return names[handle].c_str();
+}
+
+void idSpriteWeapon::RegisterSpriteWeaponAnchors()
+{
+	const idDeclEntityDef* definition = GetDeclEntityDef();
+	if( !definition )
+	{
+		return;
+	}
+
+	if( viewSpriteVisual.IsConfigured() )
+	{
+		viewAnchorNames.Clear();
+		barrelJointView = RegisterSpriteWeaponAnchor( viewAnchorNames, "barrel" );
+		flashJointView = RegisterSpriteWeaponAnchor( viewAnchorNames, "flash" );
+		ejectJointView = RegisterSpriteWeaponAnchor( viewAnchorNames, "eject" );
+		guiLightJointView = RegisterSpriteWeaponAnchor( viewAnchorNames, "guiLight" );
+		ventLightJointView = RegisterSpriteWeaponAnchor( viewAnchorNames, "ventLight" );
+
+		const char* smokeJoint = definition->dict.GetString( "smoke_joint", "" );
+		smokeJointView = smokeJoint[0] ?
+			RegisterSpriteWeaponAnchor( viewAnchorNames, smokeJoint ) : INVALID_JOINT;
+	}
+
+	if( worldSpriteVisual.IsConfigured() )
+	{
+		worldAnchorNames.Clear();
+		flashJointWorld = RegisterSpriteWeaponAnchor( worldAnchorNames, "flash" );
+		barrelJointWorld = RegisterSpriteWeaponAnchor( worldAnchorNames, "muzzle" );
+		ejectJointWorld = RegisterSpriteWeaponAnchor( worldAnchorNames, "eject" );
+	}
+}
+
+/*
+================
+idSpriteWeapon::GetSpriteWeaponAnchorTransform
+================
+*/
+bool idSpriteWeapon::GetSpriteWeaponAnchorTransform( bool viewModel, jointHandle_t handle,
+	idVec3& origin, idMat3& axis ) const
+{
+	const idList<idStr>& names = viewModel ? viewAnchorNames : worldAnchorNames;
+	const char* anchorName = FindSpriteWeaponAnchor( names, handle );
+	if( !anchorName )
+	{
+		return false;
+	}
+
+	const idSpriteVisual& visual = viewModel ? viewSpriteVisual : worldSpriteVisual;
+	idSpriteEntity* sprite = visual.GetEntity();
+	const idDeclEntityDef* definition = GetDeclEntityDef();
+	if( !definition )
+	{
+		return false;
+	}
+
+	const char* declarationName = NULL;
+	if( sprite && sprite->GetSprite() )
+	{
+		declarationName = sprite->GetSprite()->GetName();
+	}
+	else
+	{
+		declarationName = definition->dict.GetString( viewModel ? "sprite_view" : "sprite_world" );
+	}
+
+	const idDeclSprite* declaration = declarationName && declarationName[0] ?
+		static_cast<const idDeclSprite*>( declManager->FindType( DECL_SPRITE, declarationName, false ) ) : NULL;
+	if( !declaration || declaration->GetState() != DS_PARSED )
+	{
+		return false;
+	}
+
+	const int frame = sprite ? sprite->GetCurrentFrame() : 0;
+	idVec2 anchor;
+	if( !declaration->GetAnchorPosition( anchorName, frame, anchor ) )
+	{
+		return false;
+	}
+
+	float width = 16.0f;
+	float height = 16.0f;
+	if( sprite )
+	{
+		sprite->GetSpriteWorldSize( width, height );
+	}
+	else
+	{
+		const idMaterial* material = declaration->GetMaterial();
+		if( material )
+		{
+			int pixelWidth = 0;
+			int pixelHeight = 0;
+			if( material->GetSpriteFrameSize( pixelWidth, pixelHeight ) )
+			{
+				width = ( float )pixelWidth;
+				height = ( float )pixelHeight;
+			}
+			float unitsPerPixel = material->GetSpriteUnitsPerPixel();
+			if( unitsPerPixel <= 0.0f )
+			{
+				unitsPerPixel = 1.0f;
+			}
+			width *= unitsPerPixel;
+			height *= unitsPerPixel;
+		}
+
+		const char* widthKey = viewModel ? "sprite_view_width" : "sprite_world_width";
+		const char* heightKey = viewModel ? "sprite_view_height" : "sprite_world_height";
+		const float explicitWidth = definition->dict.GetFloat( widthKey, "0" );
+		const float explicitHeight = definition->dict.GetFloat( heightKey, "0" );
+		if( explicitWidth > 0.0f && explicitHeight > 0.0f )
+		{
+			width = explicitWidth;
+			height = explicitHeight;
+		}
+		else if( explicitWidth > 0.0f && width > 0.0f )
+		{
+			height *= explicitWidth / width;
+			width = explicitWidth;
+		}
+		else if( explicitHeight > 0.0f && height > 0.0f )
+		{
+			width *= explicitHeight / height;
+			height = explicitHeight;
+		}
+	}
+
+	idVec3 parentOrigin;
+	idMat3 parentAxis;
+	if( viewModel )
+	{
+		parentOrigin = viewWeaponOrigin;
+		parentAxis = viewWeaponAxis;
+	}
+	else
+	{
+		idAnimatedEntity* worldModel = GetWorldModel();
+		renderEntity_t* worldRender = worldModel ? worldModel->GetRenderEntity() : NULL;
+		if( worldRender == NULL )
+		{
+			return false;
+		}
+		parentOrigin = worldRender->origin;
+		parentAxis = worldRender->axis;
+	}
+
+	idVec3 localOffset = vec3_zero;
+	if( sprite && sprite->GetPhysics() )
+	{
+		localOffset = sprite->GetPhysics()->GetOrigin();
+	}
+	else
+	{
+		definition->dict.GetVector( viewModel ? "sprite_view_offset" : "sprite_world_offset", "0 0 0", localOffset );
+	}
+
+	origin = parentOrigin + localOffset * parentAxis;
+
+	// The renderer uses the active render view to build camera-facing and
+	// upright billboard bases. Weapon gameplay uses the owner's current view
+	// as its canonical first-person basis; world-facing anchors use that same
+	// view for the horizontal projection while retaining the weapon's world up.
+	idMat3 referenceViewAxis = playerViewAxis;
+	if( owner == NULL )
+	{
+		referenceViewAxis = parentAxis;
+	}
+
+	const spriteDeclFacingMode_t facing = sprite ? sprite->GetFacingMode() : declaration->GetFacingMode();
+	idVec3 right;
+	idVec3 up;
+	if( facing == SPRITE_DECL_FACING_CAMERA )
+	{
+		right = referenceViewAxis[1];
+		up = referenceViewAxis[2];
+	}
+	else
+	{
+		up = parentAxis[2];
+		if( up.Normalize() <= 0.0001f )
+		{
+			up.Set( 0.0f, 0.0f, 1.0f );
+		}
+		right = referenceViewAxis[1] - up * ( referenceViewAxis[1] * up );
+		if( right.Normalize() <= 0.0001f )
+		{
+			right = parentAxis[1] - up * ( parentAxis[1] * up );
+		}
+		if( right.Normalize() <= 0.0001f )
+		{
+			right = up.Cross( parentAxis[0] );
+		}
+		if( right.Normalize() <= 0.0001f )
+		{
+			right.Set( 1.0f, 0.0f, 0.0f );
+		}
+	}
+
+	if( right.Normalize() <= 0.0001f || up.Normalize() <= 0.0001f )
+	{
+		return false;
+	}
+
+	const idVec2& pivot = declaration->GetPivot();
+	origin += right * ( ( anchor.x - pivot.x ) * width );
+	origin += up * ( ( pivot.y - anchor.y ) * height );
+
+	axis[1] = right;
+	axis[2] = up;
+	axis[0] = right.Cross( up );
+	if( axis[0].Normalize() <= 0.0001f )
+	{
+		axis = parentAxis;
+	}
+	return true;
+}
+
+/*
+================
+idSpriteWeapon::GetGlobalJointTransform
+================
+*/
+bool idSpriteWeapon::GetGlobalJointTransform( bool viewModel, const jointHandle_t jointHandle,
+	idVec3& offset, idMat3& axis )
+{
+	if( FindSpriteWeaponAnchor( viewModel ? viewAnchorNames : worldAnchorNames, jointHandle ) )
+	{
+		if( GetSpriteWeaponAnchorTransform( viewModel, jointHandle, offset, axis ) )
+		{
+			return true;
+		}
+
+		offset = viewModel ? viewWeaponOrigin : ( GetWorldModel() ? GetWorldModel()->GetPhysics()->GetOrigin() : vec3_origin );
+		axis = viewModel ? viewWeaponAxis : ( GetWorldModel() ? GetWorldModel()->GetPhysics()->GetAxis() : mat3_identity );
+		return false;
+	}
+
+	return idWeapon::GetGlobalJointTransform( viewModel, jointHandle, offset, axis );
 }
 
 void idSpriteWeapon::ConfigureSpriteVisuals()
@@ -1674,6 +1957,8 @@ void idSpriteWeapon::ConfigureSpriteVisuals()
 		viewSpriteVisual.SuppressOwnerModel();
 		viewSpriteVisual.SyncRenderFlags();
 	}
+
+	RegisterSpriteWeaponAnchors();
 }
 
 void idSpriteWeapon::SyncSpriteVisuals()
@@ -1766,6 +2051,7 @@ void idSpriteWeapon::GetWeaponDef( const char* objectname, int ammoinclip )
 	worldSpriteVisual.Clear();
 	idWeapon::GetWeaponDef( objectname, ammoinclip );
 	ConfigureSpriteVisuals();
+	RegisterSpriteWeaponAnchors();
 	if( state.Length() )
 	{
 		ApplySpriteState( state.c_str() );
@@ -1863,6 +2149,7 @@ void idSpriteWeapon::Restore( idRestoreGame* savefile )
 	viewSpriteVisual.Restore( savefile );
 	worldSpriteVisual.SetOwner( GetWorldModel() );
 	worldSpriteVisual.Restore( savefile );
+	RegisterSpriteWeaponAnchors();
 	SyncSpriteVisuals();
 }
 
