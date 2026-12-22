@@ -279,7 +279,7 @@ Existing render events such as `setModel`, `setSkin`, `setShaderParm`, and `setC
 - The owning sprite subclass saves/restores its `idSpriteVisual` child reference and, for actor/AI/player variants, the one-state animation controller, mapping tables, and logical joint-name/handle table.
 - The child `idSpriteEntity` saves/restores its declaration, frame, timing, rate, playback, facing, dimensions, binding, and visibility.
 - Networked sprite children use `networkSync` based on their owner. The sprite entity serializes current playback state in its own snapshots.
-- Spawnarg mappings and the order in which logical joint names are first requested must be identical on all peers. Runtime mapping changes and any new joint-name requests should be executed deterministically on every peer; the mapping tables are save-game state, not a substitute for synchronized script execution.
+- Spawnarg mappings and the order in which logical joint names are first requested must be identical on all peers. Runtime mapping changes, direct child sprite-declaration changes (such as `setSpriteDecl`), and new joint-name requests should be executed deterministically on every peer. New damage-region names from runtime declarations are appended when resolved, so the same declaration changes must be applied on server and clients; the saved mapping tables are not a substitute for synchronized script execution.
 - A sprite world weapon is a distinct child bound through its world-model anchor and has its own snapshot state.
 
 ## Base-class boundary
