@@ -9731,11 +9731,24 @@ void idPlayer::GetAIAimTargets( const idVec3& lastSightPos, idVec3& headPos, idV
 
 	origin = lastSightPos - physicsObj.GetOrigin();
 
-	GetJointWorldTransform( chestJoint, gameLocal.time, offset, axis );
-	headPos = offset + origin;
+	if( GetJointWorldTransform( chestJoint, gameLocal.time, offset, axis ) )
+	{
+		headPos = offset + origin;
+	}
+	else
+	{
+		headPos = GetEyePosition() + origin;
+	}
 
-	GetJointWorldTransform( headJoint, gameLocal.time, offset, axis );
-	chestPos = offset + origin;
+	if( GetJointWorldTransform( headJoint, gameLocal.time, offset, axis ) )
+	{
+		chestPos = offset + origin;
+	}
+	else
+	{
+		chestPos = physicsObj.GetOrigin() + origin -
+			physicsObj.GetGravityNormal() * ( EyeHeight() * 0.5f );
+	}
 }
 
 /*
