@@ -3092,11 +3092,28 @@ void idActor::SetupDamageGroups()
 
 /*
 =====================
+idActor::GetDamageLocation
+=====================
+*/
+int idActor::GetDamageLocation( const idVec3& point, int fallbackLocation )
+{
+	idActorAnimationState* adapter = GetAnimationStateAdapter();
+	return adapter ? adapter->GetDamageLocation( point, fallbackLocation ) : fallbackLocation;
+}
+
+/*
+=====================
 idActor::GetDamageForLocation
 =====================
 */
 int idActor::GetDamageForLocation( int damage, int location )
 {
+	idActorAnimationState* adapter = GetAnimationStateAdapter();
+	if( adapter )
+	{
+		return adapter->GetDamageForLocation( damage, location );
+	}
+
 	if( ( location < 0 ) || ( location >= damageScale.Num() ) )
 	{
 		return damage;
@@ -3112,6 +3129,12 @@ idActor::GetDamageGroup
 */
 const char* idActor::GetDamageGroup( int location )
 {
+	idActorAnimationState* adapter = GetAnimationStateAdapter();
+	if( adapter )
+	{
+		return adapter->GetDamageGroup( location );
+	}
+
 	if( ( location < 0 ) || ( location >= damageGroups.Num() ) )
 	{
 		return "";
@@ -4281,6 +4304,12 @@ idActor::Event_SetDamageGroupScale
 */
 void idActor::Event_SetDamageGroupScale( const char* groupName, float scale )
 {
+	idActorAnimationState* adapter = GetAnimationStateAdapter();
+	if( adapter )
+	{
+		adapter->SetDamageGroupScale( groupName, scale );
+		return;
+	}
 
 	for( int i = 0; i < damageScale.Num(); i++ )
 	{
@@ -4298,6 +4327,12 @@ idActor::Event_SetDamageGroupScaleAll
 */
 void idActor::Event_SetDamageGroupScaleAll( float scale )
 {
+	idActorAnimationState* adapter = GetAnimationStateAdapter();
+	if( adapter )
+	{
+		adapter->SetDamageGroupScaleAll( scale );
+		return;
+	}
 
 	for( int i = 0; i < damageScale.Num(); i++ )
 	{
@@ -4307,6 +4342,12 @@ void idActor::Event_SetDamageGroupScaleAll( float scale )
 
 void idActor::Event_GetDamageGroupScale( const char* groupName )
 {
+	idActorAnimationState* adapter = GetAnimationStateAdapter();
+	if( adapter )
+	{
+		idThread::ReturnFloat( adapter->GetDamageGroupScale( groupName ) );
+		return;
+	}
 
 	for( int i = 0; i < damageScale.Num(); i++ )
 	{
