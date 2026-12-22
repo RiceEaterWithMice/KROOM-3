@@ -134,6 +134,33 @@ Anchor world positions use the active frame's normalized point, effective sprite
 
 The generic entity joint path now covers name lookup, world-transform queries, `BindToJoint`, and bound-entity master transforms. This allows a player weapon/world attachment or another entity to bind to an anchor such as `hand_r` or `chest`, without an animator on the parent. AI joint-driven effects use the same adapter for muzzle, flash, focus, particle, emitter, and FX positions. Player camera/FX/aim-target queries also use it, with root/view fallbacks where appropriate.
 
+### Sprite damage regions
+
+Damage regions use the same normalized sprite-frame coordinate system, but are rectangles rather than points. The name becomes the damage group, so existing group multipliers and pain-animation names continue to work:
+
+```
+sprites/monsters/imp_idle
+{
+    material    textures/sprites/imp_idle
+    frameCount  4
+    frameRate   8
+    playback    loop
+    facing      upright
+
+    damageZone  head   0.36 0.08 0.28 0.22
+    damageZone  chest  0.24 0.30 0.52 0.30
+    damageZone  legs   0.32 0.62 0.36 0.36
+
+    frameDamageZone 2 head 0.39 0.06 0.24 0.20
+}
+```
+
+Syntax is `damageZone <name> <x> <y> <width> <height>` for the declaration-wide fallback and `frameDamageZone <frame> <name> <x> <y> <width> <height>` for a zero-based frame override. The rectangle is top-left based and must remain inside the normalized 0..1 frame. Frame-specific regions are tested before fallback regions; within the same pass, the first matching declaration entry wins.
+
+The damage lookup projects the trace impact point into the active sprite's gameplay plane, then resolves the current frame's region. The resulting stable logical damage handle feeds `GetDamageForLocation`, `GetDamageGroup`, the existing `damage_scale <group>` spawnargs, runtime `setDamageGroupScale` events, and the actor's pain-animation group selection. Projectile impacts, BFG beam impacts, splash closest-visible points, weapon melee traces, and AI melee traces/direct damage use this lookup. Calls that have no meaningful impact point retain their supplied fallback location.
+
+Regions affect damage grouping and multipliers; they do not create new collision surfaces. The actor's existing physics collision bounds still decide whether a hit occurs. Use the same group names in `damageZone` and `damage_scale <group>` / pain clip naming.
+
 Mapping keys are exact names:
 
 | Spawnarg | Meaning |
@@ -145,7 +172,7 @@ The original state/function name is kept case-insensitively. The old channel-pre
 
 ### Sprite weapon definitions
 
-A weapon can use one or both sprite representations. The view sprite replaces the first-person mesh; the world sprite replaces the third-person mesh attached to the owning player's joint.
+A weapon can use one or both sprite representations. The view sprite replaces the first-person mesh; the world sprite replaces the third-person mesh attached to the owning player's joint. Each weapon sprite declaration can also carry its own `anchor` and `frameAnchor` points. These are weapon-local anchors, independent of the player's `hand_r` anchor.
 
 ```
 entityDef weapon_sprite_pistol
@@ -165,6 +192,48 @@ entityDef weapon_sprite_pistol
 ```
 
 The regular `model_view` and `model_world` meshes can be omitted when the respective sprite is used. A `sprite_world` requires `joint_attach`; the weapon creates a hidden model-less world anchor and binds it to that player joint, so a 3D `model_world` is not required.
+
+Use these anchor names to replace the corresponding weapon-model joints:
+
+| Sprite representation | Anchor names |
+|---|---|
+| View sprite | `barrel`, `flash`, `eject`, `guiLight`, `ventLight`, and the custom `smoke_joint` name when configured |
+| World sprite | `muzzle`, `flash`, and `eject` |
+
+For example:
+
+```
+sprites/weapons/pistol_view
+{
+    material    textures/sprites/pistol_view
+    frameCount  4
+    frameRate   12
+    playback    loop
+    facing      camera
+    pivot       bottomCenter
+
+    anchor      barrel    0.52 0.22
+    anchor      flash     0.52 0.15
+    anchor      eject     0.82 0.30
+    anchor      guiLight  0.52 0.18
+}
+
+sprites/weapons/pistol_world
+{
+    material    textures/sprites/pistol_world
+    frameCount  4
+    frameRate   12
+    playback    loop
+    facing      upright
+    pivot       bottomCenter
+
+    anchor      muzzle  0.78 0.31
+    anchor      flash   0.78 0.31
+    anchor      eject   0.46 0.38
+}
+```
+
+The weapon's existing `GetGlobalJointTransform` path is virtual. `idSpriteWeapon` resolves those familiar handles against the current view/world sprite declaration and frame, so projectile launch, muzzle lights, weapon smoke, GUI/vent lights, world muzzle effects, and brass ejection can use sprite anchors without changing weapon gameplay states. A missing anchor returns a failed transform rather than treating a sprite handle as an `idAnimator` bone. Anchor handles are rebuilt deterministically from the weapon definition after a save restore.
 
 Use `sprite_view_state_<weaponState>` and `sprite_world_state_<weaponState>` to map the weapon script state to separate view/world clips. The code also accepts the corresponding `sprite_view_anim_<name>` and `sprite_world_anim_<name>` aliases. The weapon's native script state machine continues to run for weapon gameplay; the two sprite children simply display the mapped clips.
 
@@ -232,7 +301,7 @@ The base gameplay types do not own sprite declarations, visuals, mappings, or sp
 
 Sprite playback is one full-body clip. Skeletal head/torso/legs blending, IK, per-bone rotation/position overrides, and ragdoll are intentionally not run for sprite actors. AI focus/look calculations can still use logical anchor positions, but they do not currently deform the sprite; use directional/aim-specific clips and state mappings until pose selection is added. Player body-angle logic still calculates movement-facing state, but its hip-joint rotation and skeletal aim blending are skipped for sprite players. Root-motion deltas from skeletal animations are not used.
 
-Sprite hit-location/damage-zone authoring is not yet mapped from anchor points. The skeletal `damage_zone` and `damage_scale` spawnargs continue to apply only to model-backed actors. Weapon-local sprite anchors for barrel/flash/eject effects are a separate follow-up; this work enables weapon world-model attachments to bind to a sprite player's anchors.
+Damage zones are now authored directly in sprite declarations and resolve from impact points. Existing `damage_scale <group>` spawnargs and runtime group-scale events remain available for sprite actors. Weapon-local anchors are now supported on both view and world weapon sprite declarations and feed the existing weapon effect/joint-transform path.
 
 The implementation has been updated on `feature/sprite-billboard-renderer`. The source changes have been statically inspected through GitHub, but no local C++ build, runtime test, or passing CI result has been verified. Before merging, build Debug and Release and validate:
 
@@ -243,5 +312,8 @@ The implementation has been updated on `feature/sprite-billboard-renderer`. The 
 - `bindToJoint`/spawn-bind against both skeletal bones and sprite anchors.
 - Frame-specific anchor overrides across looping and one-shot playback.
 - Save/load, multiplayer snapshots, and deterministic joint-handle creation.
+- Sprite damage-zone rectangle selection, frame-specific overrides, damage multipliers, and pain-group mapping.
+- Weapon view/world anchor transforms for projectile launch, muzzle flash, smoke, GUI/vent lights, and eject-brass.
 - Sprite weapon view/world visibility and sprite item pickup/respawn.
+- Verify camera-facing weapon anchors in the owner's first-person view, then in a mirror and remote view to document the remaining per-view transform limitation.
 
