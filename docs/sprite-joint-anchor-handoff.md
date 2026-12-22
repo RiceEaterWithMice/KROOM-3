@@ -193,6 +193,7 @@ View weapon anchors registered by `idSpriteWeapon`:
 - `guiLight`: weapon GUI light origin.
 - `ventLight`: weapon vent/nozzle light origin.
 - A custom anchor named by the weapon definition's `smoke_joint`.
+- Any additional view anchor named in a `weapon_particle` or `weapon_light` entry's corresponding `<name>_joint` spawnarg.
 
 World weapon anchors:
 
