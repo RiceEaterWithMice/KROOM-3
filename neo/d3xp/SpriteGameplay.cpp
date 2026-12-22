@@ -513,6 +513,12 @@ void idSpriteAnimationState::Save( idSaveGame* savefile ) const
 		savefile->WriteString( stateMappings[i].name );
 		savefile->WriteString( stateMappings[i].spriteDecl );
 	}
+
+	savefile->WriteInt( jointNames.Num() );
+	for( int i = 0; i < jointNames.Num(); i++ )
+	{
+		savefile->WriteString( jointNames[i] );
+	}
 }
 
 void idSpriteAnimationState::Restore( idRestoreGame* savefile )
