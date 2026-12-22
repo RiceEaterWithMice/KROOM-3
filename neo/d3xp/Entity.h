@@ -306,6 +306,8 @@ public:
 	bool					UpdateRenderEntity( renderEntity_t* renderEntity, const renderView_t* renderView );
 	static bool				ModelCallback( renderEntity_t* renderEntity, const renderView_t* renderView );
 	virtual idAnimator* 	GetAnimator();	// returns animator object used by this entity
+	virtual jointHandle_t	GetJointHandle( const char* jointname );
+	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& offset, idMat3& axis );
 
 	// sound
 	virtual bool			CanPlayChatterSounds() const;
@@ -698,13 +700,14 @@ public:
 	void					UpdateAnimation();
 
 	virtual idAnimator* 	GetAnimator();
+	virtual jointHandle_t	GetJointHandle( const char* jointname ) override;
+	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& offset, idMat3& axis ) override;
 	virtual void			SetModel( const char* modelname );
 	virtual void			SetSkin( const idDeclSkin* skin );
 	virtual void			SetShaderParm( int parmnum, float value );
 
 	
 
-	bool					GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& offset, idMat3& axis );
 	bool					GetJointTransformForAnim( jointHandle_t jointHandle, int animNum, int currentTime, idVec3& offset, idMat3& axis ) const;
 
 	virtual int				GetDefaultSurfaceType() const;
