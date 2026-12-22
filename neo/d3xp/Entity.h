@@ -308,6 +308,7 @@ public:
 	virtual idAnimator* 	GetAnimator();	// returns animator object used by this entity
 	virtual bool			CanModifyJointTransforms() const;
 	virtual jointHandle_t	GetJointHandle( const char* jointname );
+	virtual const char*		GetJointName( jointHandle_t jointHandle ) const;
 	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& offset, idMat3& axis );
 
 	// sound
@@ -703,6 +704,7 @@ public:
 	virtual idAnimator* 	GetAnimator();
 	virtual bool			CanModifyJointTransforms() const override;
 	virtual jointHandle_t	GetJointHandle( const char* jointname ) override;
+	virtual const char*		GetJointName( jointHandle_t jointHandle ) const override;
 	virtual bool			GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& offset, idMat3& axis ) override;
 	virtual void			SetModel( const char* modelname );
 	virtual void			SetSkin( const idDeclSkin* skin );
