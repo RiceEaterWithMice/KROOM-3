@@ -77,6 +77,12 @@ public:
 	jointHandle_t		GetJointHandle( const char* jointname ) override;
 	const char*			GetJointName( jointHandle_t jointHandle ) const override;
 	bool				GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3& origin, idMat3& axis ) override;
+	int					GetDamageLocation( const idVec3& point, int fallbackLocation ) override;
+	int					GetDamageForLocation( int damage, int location ) const override;
+	const char*			GetDamageGroup( int location ) const override;
+	void				SetDamageGroupScale( const char* groupName, float scale ) override;
+	void				SetDamageGroupScaleAll( float scale ) override;
+	float				GetDamageGroupScale( const char* groupName ) const override;
 
 private:
 	struct spriteAnimationMapping_t
@@ -88,6 +94,7 @@ private:
 	void				LoadMappings( const idDict& args );
 	void				AddMapping( idList<spriteAnimationMapping_t>& mappings, const char* name, const char* spriteDecl );
 	const char*			FindMapping( const idList<spriteAnimationMapping_t>& mappings, const char* name ) const;
+	int					FindDamageZoneHandle( const char* name );
 	bool				SelectDeclaration( const char* declaration, bool cycle, bool useDeclPlayback );
 
 	idActor*				owner;
@@ -99,6 +106,9 @@ private:
 	idList<spriteAnimationMapping_t> animationMappings;
 	idList<spriteAnimationMapping_t> stateMappings;
 	idList<idStr>		jointNames;
+	idList<idStr>		damageZoneNames;
+	idList<float>		damageZoneScales;
+	float				defaultDamageScale;
 	int					animBlendFrames;
 	int					lastAnimBlendFrames;
 	bool					disabled;
