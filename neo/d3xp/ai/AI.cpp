@@ -4666,6 +4666,10 @@ void idAI::CalculateAttackOffsets()
 	modelDef = animator.ModelDef();
 	if( !modelDef )
 	{
+		// Sprite actors have no model animation table, but AI attack code
+		// still indexes the launch-offset table with animation number zero.
+		missileLaunchOffset.SetNum( 1 );
+		missileLaunchOffset[0].Zero();
 		return;
 	}
 	num = modelDef->NumAnims();
@@ -5359,9 +5363,10 @@ void idAI::TriggerWeaponEffects( const idVec3& muzzle )
 		}
 	}
 
-	if( flashJointWorld != INVALID_JOINT )
+	if( flashJointWorld != INVALID_JOINT &&
+		GetJointWorldTransform( flashJointWorld, gameLocal.time, org, axis ) )
 	{
-		GetJointWorldTransform( flashJointWorld, gameLocal.time, org, axis );
+		// The authored flash anchor supplies the effect origin and orientation.
 	}
 	else
 	{
@@ -5416,9 +5421,11 @@ void idAI::UpdateMuzzleFlash()
 	}
 
 	// Follow the muzzle joint while the flash is alive.
-	if( flashJointWorld != INVALID_JOINT )
+	if( flashJointWorld != INVALID_JOINT &&
+		!GetJointWorldTransform( flashJointWorld, gameLocal.time, worldMuzzleFlash.origin, worldMuzzleFlash.axis ) )
 	{
-		GetJointWorldTransform( flashJointWorld, gameLocal.time, worldMuzzleFlash.origin, worldMuzzleFlash.axis );
+		worldMuzzleFlash.origin = physicsObj.GetOrigin();
+		worldMuzzleFlash.axis = viewAxis * physicsObj.GetGravityAxis();
 	}
 
 	// Fade the actual light, not just the material time parm.  This gives the AI
@@ -5839,7 +5846,8 @@ bool idAI::UpdateAnimationControllers()
 		return idActor::UpdateAnimationControllers();
 	}
 
-	if( orientationJoint == INVALID_JOINT )
+	if( orientationJoint == INVALID_JOINT ||
+		!GetJointWorldTransform( orientationJoint, gameLocal.time, orientationJointPos, orientationJointAxis ) )
 	{
 		orientationJointAxis = viewAxis;
 		orientationJointPos = physicsObj.GetOrigin();
@@ -5847,20 +5855,24 @@ bool idAI::UpdateAnimationControllers()
 	}
 	else
 	{
-		GetJointWorldTransform( orientationJoint, gameLocal.time, orientationJointPos, orientationJointAxis );
 		orientationJointYaw = orientationJointAxis[ 2 ].ToYaw();
 		orientationJointAxis = idAngles( 0.0f, orientationJointYaw, 0.0f ).ToMat3();
 	}
 
 	if( focusJoint != INVALID_JOINT )
 	{
+		bool haveFocusTransform = false;
 		if( headEnt )
 		{
-			headEnt->GetJointWorldTransform( focusJoint, gameLocal.time, eyepos, axis );
+			haveFocusTransform = headEnt->GetJointWorldTransform( focusJoint, gameLocal.time, eyepos, axis );
 		}
 		else
 		{
-			GetJointWorldTransform( focusJoint, gameLocal.time, eyepos, axis );
+			haveFocusTransform = GetJointWorldTransform( focusJoint, gameLocal.time, eyepos, axis );
+		}
+		if( !haveFocusTransform )
+		{
+			eyepos = GetEyePosition();
 		}
 		eyeOffset.z = eyepos.z - physicsObj.GetOrigin().z;
 		if( ai_debugMove.GetBool() )
