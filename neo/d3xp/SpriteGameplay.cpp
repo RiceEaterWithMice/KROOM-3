@@ -597,7 +597,12 @@ bool idSpriteAnimationState::GetJointWorldTransform( jointHandle_t jointHandle, 
 	}
 
 	const idVec2& pivot = declaration->GetPivot();
-	axis = owner->GetPhysics()->GetAxis();
+	renderEntity_t* ownerRenderEntity = owner->GetRenderEntity();
+	if( ownerRenderEntity == NULL )
+	{
+		return false;
+	}
+	axis = ownerRenderEntity->axis;
 
 	idVec3 right = axis[1];
 	idVec3 up = axis[2];
@@ -607,8 +612,10 @@ bool idSpriteAnimationState::GetJointWorldTransform( jointHandle_t jointHandle, 
 	}
 
 	// The visual child is bound to the owner, so its physics origin is a
-	// local bind offset. Resolve that offset even before the child is spawned:
-	// gameplay attachments may request joints during the owner's Spawn().
+	// local bind offset. Resolve it through the same render transform used by
+	// ordinary entity binding, including actor facing and visual offsets.
+	// This also works before the child is spawned: gameplay attachments may
+	// request joints during the owner's Spawn().
 	idVec3 localOffset = vec3_zero;
 	if( sprite && sprite->GetPhysics() )
 	{
@@ -618,7 +625,7 @@ bool idSpriteAnimationState::GetJointWorldTransform( jointHandle_t jointHandle, 
 	{
 		owner->spawnArgs.GetVector( "sprite_offset", "0 0 0", localOffset );
 	}
-	origin = owner->GetPhysics()->GetOrigin() + localOffset * axis;
+	origin = ownerRenderEntity->origin + localOffset * ownerRenderEntity->axis;
 	origin += right * ( ( anchor.x - pivot.x ) * width );
 	origin += up * ( ( pivot.y - anchor.y ) * height );
 	return true;
