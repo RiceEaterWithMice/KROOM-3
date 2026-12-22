@@ -271,6 +271,7 @@ public:
 	virtual void			GetWeaponDef( const char* objectname, int ammoinclip );
 	virtual void			SetState( const char* stateName, int blendFrames ) override;
 	virtual bool			RequiresWorldModelAnchor() const override;
+	virtual bool			GetGlobalJointTransform( bool viewModel, const jointHandle_t jointHandle, idVec3& offset, idMat3& axis ) override;
 	virtual void			SetModel( const char* modelname );
 	idSpriteEntity*		GetViewSpriteEntity() const { return viewSpriteVisual.GetEntity(); }
 	idSpriteEntity*		GetWorldSpriteEntity() const { return worldSpriteVisual.GetEntity(); }
@@ -290,8 +291,14 @@ public:
 private:
 	idSpriteVisual			viewSpriteVisual;
 	idSpriteVisual			worldSpriteVisual;
+	idList<idStr>			viewAnchorNames;
+	idList<idStr>			worldAnchorNames;
 
 	void					ConfigureSpriteVisuals();
+	void					RegisterSpriteWeaponAnchors();
+	jointHandle_t			RegisterSpriteWeaponAnchor( idList<idStr>& names, const char* name );
+	const char*				FindSpriteWeaponAnchor( const idList<idStr>& names, jointHandle_t handle ) const;
+	bool					GetSpriteWeaponAnchorTransform( bool viewModel, jointHandle_t handle, idVec3& origin, idMat3& axis ) const;
 	void					ApplySpriteState( const char* stateName );
 	void					SyncSpriteVisuals();
 	void					Event_GetViewSpriteEntity();
