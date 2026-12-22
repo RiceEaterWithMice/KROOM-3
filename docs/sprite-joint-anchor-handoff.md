@@ -26,8 +26,12 @@ A sprite is a complete 2D pose. There is one current full-body clip, not indepen
 - `neo/d3xp/Actor.h/.cpp`: `idActorAnimationState` interface and actor dispatch for animation and logical joint queries.
 - `neo/d3xp/SpriteGameplay.h/.cpp`: `idSpriteAnimationState` and the specialized actor/AI/player/weapon/item classes.
 - `neo/d3xp/Entity.h/.cpp`: generic entity joint-provider virtuals and binding through those virtuals.
-- `neo/d3xp/ai/AI.cpp`: AI use of logical anchors for aim/focus, muzzle, particle, emitter and FX locations.
+- `neo/d3xp/ai/AI.cpp`: AI use of logical anchors for aim/focus, muzzle, particle, emitter and FX locations; AI melee hit-point forwarding for sprite damage zones.
 - `neo/d3xp/Player.cpp`: player spawn joint lookup, aim targets, bone FX, first-person camera lookup, and guards around skeletal-only body pose/IK/ragdoll operations.
+- `neo/d3xp/Game_local.cpp`: radius damage closest-visible point forwarded into sprite damage-region lookup.
+- `neo/d3xp/Projectile.cpp`: direct projectile, BFG beam and soul-cube damage impact-point forwarding.
+- `neo/d3xp/Weapon.cpp`: weapon melee trace point forwarding and virtual global weapon-joint transform calls.
+- `neo/d3xp/SpriteGameplay.cpp`: sprite weapon's view/world anchor-handle registry and transform provider.
 - `neo/d3xp/PlayerIcon.cpp`: player head-marker placement with eye-position fallback when the active sprite clip has no `head` anchor.
 - `docs/sprite-billboards.md`: main system guide and current limitations.
 
@@ -140,18 +144,75 @@ These are not hidden-skeleton requirements; they are capabilities that still nee
 - **Player pose selection:** player movement computes turning/body-angle state, but hip rotation and 3-channel animation-weight blending are skipped. Map movement/aim/crouch states to full-body clips or add a compact sprite pose-selection layer.
 - **Root motion:** there is no skeletal root-motion delta. Sprite AI movement uses its normal movement physics/path logic.
 - **Ragdoll/IK:** not available for sprite characters. Use sprite death/knockback animation and normal physics movement.
-- **Damage zones:** skeletal `damage_zone`/`damage_scale` definitions still refer to animator joints and are not yet translated to sprite anchor regions. Sprite actors currently use default damage for unknown/no joint location.
+- **Damage zones:** sprite rectangles now select a named damage group and existing damage multiplier. They do not create collision geometry; the actor's standard physics bounds still determine the hit. The damage-point projection currently uses the owner's canonical gameplay plane, not a particular observer's camera-facing plane.
 - **Directional anchors:** renderer direction rows are view-dependent; the current anchor system tracks the playback frame/column only.
 - **Camera-facing anchor projection:** not view-dependent yet. Prefer upright/directional for gameplay anchors.
-- **Weapon-local anchors:** world weapon children can bind to player anchors such as `hand_r`, but the weapon's own barrel/flash/eject anchor interface is not yet implemented through `idSpriteAnimationState` because weapons are not actors.
+- **Weapon-local anchors:** implemented through `idSpriteWeapon::GetGlobalJointTransform`, separately from the actor animation-state adapter. View effects use the owner's first-person view basis; world effect transforms are canonical to the owner's current view and are not exact for mirror/security-camera/remote views.
 - **Network determinism:** both peers must create logical handles in the same order. Keep spawnargs and script paths deterministic, and test bind snapshots after load/join.
+
+## Sprite damage regions
+
+Damage regions are rectangles in the same normalized per-frame coordinate system as sprite anchors. They are not skeletal joints and do not require an animator.
+
+```
+sprites/monsters/imp_idle
+{
+    material    textures/sprites/imp_idle
+    frameCount  4
+
+    damageZone  head   0.36 0.08 0.28 0.22
+    damageZone  chest  0.24 0.30 0.52 0.30
+    damageZone  legs   0.32 0.62 0.36 0.36
+
+    frameDamageZone 2 head 0.39 0.06 0.24 0.20
+}
+```
+
+Syntax:
+
+- `damageZone <name> <x> <y> <width> <height>`: fallback region for every frame.
+- `frameDamageZone <frame> <name> <x> <y> <width> <height>`: region override for one zero-based frame.
+
+The rectangle uses normalized top-left coordinates. The parser validates that the rectangle remains within 0..1 and has positive width and height. Frame-specific entries are tested before fallback entries. If regions overlap in the same pass, the first matching declaration entry wins.
+
+The region name is also the damage group. Use names such as `head`, `chest`, and `legs` to preserve existing `damage_scale head` spawnargs and pain group naming. `idSpriteAnimationState` registers stable per-instance damage handles and serializes the name/scale table. The adapter supplies the group name and damage multiplier to the normal `idActor::Damage`/pain path. Existing runtime `setDamageGroupScale`, `setDamageGroupScaleAll`, and `getDamageGroupScale` events are routed through the adapter.
+
+Impact-point routing currently covers projectile direct hits, BFG beam hit points, soul-cube direct hits, radius damage's closest visible point, weapon melee traces, and AI melee traces/direct-damage centers. Calls without a meaningful world hit point continue using their legacy fallback location.
+
+The hit point is projected into the actor's owner-facing gameplay plane using the current frame's pivot and dimensions. This is intentionally not a renderer-view-specific projection: a camera-facing billboard may occupy a different plane in a mirror or remote view. Use upright/directional gameplay sprites for reliable hit-zone mapping until a view-aware trace/render contract is introduced. The rectangles only choose a damage group/multiplier; they do not create separate collision geometry or narrow the actor's existing physics clip bounds.
+
+## Weapon-local sprite anchors
+
+Weapon declarations reuse `anchor`/`frameAnchor` in the view and world sprite declarations. These anchors are distinct from the player's attachment point (for example, the player's `hand_r` anchor used by `joint_attach`).
+
+View weapon anchors registered by `idSpriteWeapon`:
+
+- `barrel`: projectile launch and weapon-smoke origin.
+- `flash`: muzzle light origin.
+- `eject`: brass ejection origin.
+- `guiLight`: weapon GUI light origin.
+- `ventLight`: weapon vent/nozzle light origin.
+- A custom anchor named by the weapon definition's `smoke_joint`.
+
+World weapon anchors:
+
+- `muzzle`: world-model muzzle/barrel point.
+- `flash`: world muzzle-light point.
+- `eject`: world eject point.
+
+`idWeapon::GetGlobalJointTransform` is virtual. `idSpriteWeapon` registers stable name handles for the configured sprite declarations and resolves the current declaration/frame anchor to an origin and basis. Existing `idWeapon` features call this virtual path, so projectile launch, muzzle lights, smoke, GUI/vent lights and brass ejection can use the sprite anchors without adding a second firing/effect implementation. Missing sprite anchors return a failed transform; their handles are not sent to the underlying `idAnimator`.
+
+The view weapon uses `viewWeaponOrigin/viewWeaponAxis` for its parent transform. Camera-facing view anchors use the owner's current first-person view right/up axes. Upright/directional anchors project the current view-right vector onto the sprite's world-up plane, matching the renderer's current billboard basis for that view. The world weapon uses the world anchor entity's render origin/axis and the owner's current view for its horizontal billboard projection. This is the canonical owner-view transform for gameplay weapon effects, not an exact per-render-view result for mirrors, security cameras or other spectators. A world sprite whose muzzle effect must match every observer's camera-facing quad needs a separate render-view-aware light/effect path.
+
+Anchor handles are rebuilt deterministically after a save restore from the weapon definition. Clearing a sprite view/world visual clears its sprite handle map and restores any remaining model-backed weapon joint handles.
 
 ## Save and multiplayer notes
 
-- `idSpriteAnimationState::Save/Restore` serializes the joint-name handle table after the animation/state mapping tables.
+- `idSpriteAnimationState::Save/Restore` serializes the joint-name table and damage-zone name/scale table after the animation/state mapping tables.
 - `idSpriteVisual` saves/restores the child entity link.
 - `idSpriteEntity` owns its current declaration, frame/playback timing, rate, facing, dimensions, binding and snapshot playback state.
-- Anchor coordinates live in decl data and are expected to be identical on all peers.
+- Anchor and damage-region coordinates live in decl data and are expected to be identical on all peers.
+- Weapon view/world anchor name tables are rebuilt from the active weapon definition in a fixed registration order after restore.
 - Dynamic runtime mapping changes and first-time joint-name registration must be executed deterministically on server and clients. The saved name table preserves handles across save/load; it does not itself synchronize arbitrary script execution.
 - Existing save files from before the anchor-table serialization change are not guaranteed to be compatible with this development branch.
 
@@ -160,11 +221,14 @@ These are not hidden-skeleton requirements; they are capabilities that still nee
 1. Read `docs/sprite-billboards.md` and this file first. Confirm the target branch is `feature/sprite-billboard-renderer`.
 2. Inspect current implementations in `DeclSprite.*`, `SpriteEntity.*`, `SpriteGameplay.*`, `Actor.*`, `Entity.*`, `ai/AI.cpp` and `Player.cpp` before editing; branch contents may have changed since this note.
 3. Build Debug and Release with the project's supported Visual Studio configuration. Fix compile errors before expanding features.
-4. Add a small atlas/declaration test with multiple anchors and one `frameAnchor` override. Verify that attachment world positions change as the sprite advances.
+4. Add a small atlas/declaration test with multiple anchors, one `frameAnchor` override, several `damageZone` regions, and one `frameDamageZone` override. Verify attachment and impact classification as the sprite advances.
 5. Test an `idSpriteAI` without any skeletal model: spawn, move, target, fire using `muzzle`, emit `flash`/particles, play pain/death, save/load.
 6. Test an `idSpritePlayer` with `head`, `chest`, `hips`, `camera`, `sound`, and `hand_r`; verify flashlight/weapon attachment and first-person fallback.
-7. Test entity script `bindToJoint` and spawnarg `bindToJoint` on both a normal skeletal entity and a sprite entity.
-8. Test multiplayer snapshot consistency and deterministic logical handle creation.
-9. Keep ordinary skeletal actor/AI/player behavior unchanged.
+7. Test a sprite AI/player damage region with projectile, BFG beam, splash, melee, and group-scale events.
+8. Test a sprite weapon view declaration with `barrel`, `flash`, `eject`, and `guiLight`, plus a world declaration with `muzzle`, `flash`, and `eject`. Verify projectile path, muzzle lights, smoke, GUI/vent lights, and brass ejection.
+9. Test a camera-facing sprite weapon in first-person, mirror and remote views. Record which effects are intentionally canonical to the owner's view and which need a render-view-aware implementation.
+10. Test entity script `bindToJoint` and spawnarg `bindToJoint` on both a normal skeletal entity and a sprite entity.
+11. Test multiplayer snapshot consistency and deterministic logical handle creation.
+12. Keep ordinary skeletal actor/AI/player behavior unchanged.
 
 No successful local build or runtime test has been recorded for this work yet. Treat all changes as needing compiler/runtime verification before merge.
