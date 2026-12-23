@@ -58,6 +58,7 @@ public:
 	static int				NumBinds( const char* binding );
 	static bool				ExecKeyBinding( int keyNum );
 	static const char* 		KeysFromBinding( const char* bind );
+	static const char* 		SingleKeyFromBinding( const char* binding, bool localized );	// HUMANHEAD: name of the first keyboard/mouse key bound to the binding, empty string if none
 	static const char* 		BindingFromKey( const char* key );
 	static bool				KeyIsBoundTo( int keyNum, const char* binding );
 	static void				WriteBindings( idFile* f );

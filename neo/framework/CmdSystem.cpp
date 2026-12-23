@@ -119,6 +119,7 @@ private:
 	static void				GameList_f( const idCmdArgs& args );
 	static void				ToolList_f( const idCmdArgs& args );
 	static void				Exec_f( const idCmdArgs& args );
+	static void				ExecNow_f( const idCmdArgs& args );
 	static void				Vstr_f( const idCmdArgs& args );
 	static void				Echo_f( const idCmdArgs& args );
 	static void				Parse_f( const idCmdArgs& args );
@@ -285,6 +286,50 @@ void idCmdSystemLocal::Exec_f( const idCmdArgs& args )
 
 /*
 ===============
+idCmdSystemLocal::ExecNow_f
+
+Executes every line of a script file immediately instead of buffering it
+===============
+*/
+void idCmdSystemLocal::ExecNow_f( const idCmdArgs& args )
+{
+	char* 	f;
+	idStr	filename;
+	idStr	line;
+
+	if( args.Argc() != 2 )
+	{
+		common->Printf( "execnow <filename> : execute a script file immediately\n" );
+		return;
+	}
+
+	filename = args.Argv( 1 );
+	filename.DefaultFileExtension( ".cfg" );
+	fileSystem->ReadFile( filename, reinterpret_cast<void**>( &f ), NULL );
+	if( !f )
+	{
+		common->Printf( "couldn't exec %s\n", args.Argv( 1 ) );
+		return;
+	}
+	common->Printf( "execing %s\n", args.Argv( 1 ) );
+
+	for( const char* p = f; *p; p++ )
+	{
+		if( *p == '\n' || *p == '\r' )
+		{
+			cmdSystemLocal.ExecuteCommandText( line.c_str() );
+			line.Clear();
+			continue;
+		}
+		line.Append( *p );
+	}
+	cmdSystemLocal.ExecuteCommandText( line.c_str() );
+
+	fileSystem->FreeFile( f );
+}
+
+/*
+===============
 idCmdSystemLocal::Vstr_f
 
 Inserts the current value of a cvar as command text
@@ -374,6 +419,7 @@ void idCmdSystemLocal::Init()
 	AddCommand( "listGameCmds", GameList_f, CMD_FL_SYSTEM, "lists game commands" );
 	AddCommand( "listToolCmds", ToolList_f, CMD_FL_SYSTEM, "lists tool commands" );
 	AddCommand( "exec", Exec_f, CMD_FL_SYSTEM, "executes a config file", ArgCompletion_ConfigName );
+	AddCommand( "execnow", ExecNow_f, CMD_FL_SYSTEM, "executes a config file immediately", ArgCompletion_ConfigName );
 	AddCommand( "vstr", Vstr_f, CMD_FL_SYSTEM, "inserts the current value of a cvar as command text" );
 	AddCommand( "echo", Echo_f, CMD_FL_SYSTEM, "prints text" );
 	AddCommand( "parse", Parse_f, CMD_FL_SYSTEM, "prints tokenized string" );

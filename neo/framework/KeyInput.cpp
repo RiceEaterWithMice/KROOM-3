@@ -656,6 +656,41 @@ idKeyInput::KeysFromBinding
 returns the localized name of the key for the binding
 ============
 */
+/*
+========================
+idKeyInput::SingleKeyFromBinding
+
+HUMANHEAD: returns the (optionally localized) name of the first key bound to the binding,
+an empty string if there is no such key. Gamepad buttons are skipped, the Prey tips only
+show keyboard and mouse keys. The result is only valid until the next call.
+========================
+*/
+const char* idKeyInput::SingleKeyFromBinding( const char* binding, bool localized )
+{
+	static char keyName[ 1024 ];
+
+	keyName[0] = '\0';
+	if( binding == NULL || binding[0] == '\0' )
+	{
+		return keyName;
+	}
+
+	for( int i = 0; i < K_LAST_KEY; i++ )
+	{
+		if( i >= K_JOY1 && i <= K_JOY_DPAD_RIGHT )
+		{
+			continue;
+		}
+		if( keys[i].binding.Icmp( binding ) == 0 )
+		{
+			const char* name = localized ? LocalizedKeyName( ( keyNum_t )i ) : KeyNumToString( ( keyNum_t )i );
+			idStr::Append( keyName, sizeof( keyName ), name );
+			break;
+		}
+	}
+	return keyName;
+}
+
 const char* idKeyInput::KeysFromBinding( const char* bind )
 {
 	static char keyName[MAX_STRING_CHARS];

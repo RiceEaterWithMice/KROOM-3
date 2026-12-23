@@ -544,6 +544,8 @@ private:
 
 private:
 	static void				Toggle_f( const idCmdArgs& args );
+	static void				Inc_f( const idCmdArgs& args );
+	static void				Dec_f( const idCmdArgs& args );
 	static void				Set_f( const idCmdArgs& args );
 	static void				Reset_f( const idCmdArgs& args );
 	static void				ListByFlags( const idCmdArgs& args, cvarFlags_t flags );
@@ -653,6 +655,8 @@ void idCVarSystemLocal::Init()
 
 	modifiedFlags = 0;
 
+	cmdSystem->AddCommand( "inc", Inc_f, CMD_FL_SYSTEM, "increment a cvar" );
+	cmdSystem->AddCommand( "dec", Dec_f, CMD_FL_SYSTEM, "decrement a cvar" );
 	cmdSystem->AddCommand( "toggle", Toggle_f, CMD_FL_SYSTEM, "toggles a cvar" );
 	cmdSystem->AddCommand( "set", Set_f, CMD_FL_SYSTEM, "sets a cvar" );
 	cmdSystem->AddCommand( "seta", Set_f, CMD_FL_SYSTEM, "sets a cvar" );
@@ -1098,6 +1102,73 @@ void idCVarSystemLocal::Toggle_f( const idCmdArgs& args )
 		common->Printf( "set %s = %f\n", args.Argv( 1 ), current );
 		cvar->Set( idStr( current ), false, false );
 	}
+}
+
+/*
+============
+idCVarSystemLocal::Inc_f
+============
+*/
+void idCVarSystemLocal::Inc_f( const idCmdArgs& args )
+{
+	int argc;
+	float amount;
+
+	argc = args.Argc();
+	if( argc != 2 && argc != 3 )
+	{
+		common->Printf( "usage:\n"
+						"   inc <variable> [amount]  - increment a variable\n" );
+		return;
+	}
+
+	idInternalCVar* cvar = localCVarSystem.FindInternal( args.Argv( 1 ) );
+
+	if( cvar == NULL )
+	{
+		common->Warning( "Inc_f: cvar \"%s\" not found", args.Argv( 1 ) );
+		return;
+	}
+
+	amount = ( argc == 3 ) ? atof( args.Argv( 2 ) ) : 1.0f;
+	amount = cvar->GetFloat() + amount;
+
+	common->Printf( "inc %s = %f\n", cvar->GetName(), amount );
+	cvar->SetFloat( amount );
+}
+
+/*
+============
+idCVarSystemLocal::Dec_f
+============
+*/
+void idCVarSystemLocal::Dec_f( const idCmdArgs& args )
+{
+	int argc;
+	float amount;
+
+	argc = args.Argc();
+	if( argc != 2 && argc != 3 )
+	{
+		common->Printf( "usage:\n"
+						"   dec <variable> [amount]  - decrement a variable\n" );
+		return;
+	}
+
+	idInternalCVar* cvar = localCVarSystem.FindInternal( args.Argv( 1 ) );
+
+	if( cvar == NULL )
+	{
+		common->Warning( "Dec_f: cvar \"%s\" not found", args.Argv( 1 ) );
+		return;
+	}
+
+	amount = ( argc == 3 ) ? atof( args.Argv( 2 ) ) : 1.0f;
+	amount = cvar->GetFloat() - amount;
+
+	// retail Prey prints "inc" here as well
+	common->Printf( "inc %s = %f\n", cvar->GetName(), amount );
+	cvar->SetFloat( amount );
 }
 
 /*

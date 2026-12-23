@@ -46,12 +46,13 @@ public:
 	idParticleParm()
 	{
 		table = NULL;
-		from = to = 0.0f;
+		from = to = randomp = 0.0f;	//HUMANHEAD bjk
 	}
 
 	const idDeclTable* 		table;
 	float					from;
 	float					to;
+	float					randomp;			//HUMANHEAD bjk: "a to b with c"
 
 	float					Eval( float frac, idRandom& rand ) const;
 	float					Integrate( float frac, idRandom& rand ) const;
@@ -200,6 +201,8 @@ public:
 	float					softness;			// 0 = off, >0 = soft particle fade range in world units, <0 = auto
 
 	idBounds				bounds;				// derived
+
+	bool					lowSkippable;		// HUMANHEAD bjk: skippable in low quality
 };
 
 

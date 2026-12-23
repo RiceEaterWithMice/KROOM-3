@@ -176,7 +176,9 @@ public:
 	void					DeleteConstraint( const char* name );
 
 	static int				ContentsFromString( const char* str );
+	static int				ClipMaskFromString( const char* str );
 	static const char* 		ContentsToString( const int contents, idStr& str );
+	static const char* 		ClipMaskToString( const int contents, idStr& str );
 
 	static declAFJointMod_t	JointModFromString( const char* str );
 	static const char* 		JointModToString( declAFJointMod_t jointMod );
@@ -205,6 +207,7 @@ public:
 
 private:
 	bool					ParseContents( idLexer& src, int& c ) const;
+	bool					ParseClipMask( idLexer& src, int& c ) const;
 	bool					ParseBody( idLexer& src );
 	bool					ParseFixed( idLexer& src );
 	bool					ParseBallAndSocketJoint( idLexer& src );

@@ -30,10 +30,13 @@ If you have questions concerning this license or the applicable additional terms
 #include "precompiled.h"
 #pragma hdrstop
 
+// HUMANHEAD: authored particle bounds are kept unless this is set; when set the bounds are
+// recalculated from the stages and the decl source is rewritten (retail "r_recalcParticleBounds")
+static idCVar r_recalcParticleBounds( "r_recalcParticleBounds", "0", CVAR_RENDERER | CVAR_BOOL, "recalculate particle bounds from the stages when a particle decl is parsed and rewrite its source" );
 idCVar binaryLoadParticles( "binaryLoadParticles", "1", 0, "enable binary load/write of particle decls" );
 
 static const byte BPRT_VERSION_BFG = 101;
-static const byte BPRT_VERSION = 102;
+static const byte BPRT_VERSION = 103;	// 103: added idParticleParm::randomp and idParticleStage::lowSkippable
 static const unsigned int BPRT_MAGIC_BFG = ( 'B' << 24 ) | ( 'P' << 16 ) | ( 'R' << 8 ) | BPRT_VERSION_BFG;
 static const unsigned int BPRT_MAGIC = ( 'B' << 24 ) | ( 'P' << 16 ) | ( 'R' << 8 ) | BPRT_VERSION;
 
@@ -190,6 +193,17 @@ void idDeclParticle::ParseParms( idLexer& src, float* parms, int maxParms )
 			src.Error( "too many parms on line" );
 			return;
 		}
+		// a lone '-' is followed by the number
+		if( !idStr::Cmp( token, "-" ) )
+		{
+			idToken number;
+			if( !src.ReadTokenOnLine( &number ) )
+			{
+				src.Error( "no number after minus sign" );
+				return;
+			}
+			token = "-" + number;
+		}
 		token.StripQuotes();
 		parms[count] = atof( token );
 		count++;
@@ -216,7 +230,6 @@ void idDeclParticle::ParseParametric( idLexer& src, idParticleParm* parm )
 
 	if( token.IsNumeric() || token == "-" )
 	{
-		// HUMANHEAD: Prey particles use a leading unary minus ("- 5") which the lexer splits off
 		src.UnreadToken( &token );
 		// can have a to + 2nd parm
 		parm->from = parm->to = src.ParseFloat();
@@ -232,12 +245,12 @@ void idDeclParticle::ParseParametric( idLexer& src, idParticleParm* parm )
 			}
 		}
 
-		// HUMANHEAD bjk: "a to b with c" - the random weight is parsed but not used by the engine
+		// a to b with c
 		if( src.ReadToken( &token ) )
 		{
 			if( !token.Icmp( "with" ) )
 			{
-				src.ParseFloat();
+				parm->randomp = src.ParseFloat();	//HUMANHEAD bjk
 			}
 			else
 			{
@@ -509,9 +522,9 @@ idParticleStage* idDeclParticle::ParseParticleStage( idLexer& src )
 			stage->softness = src.ParseFloat();
 			continue;
 		}
-		if( !token.Icmp( "lowSkippable" ) )	// HUMANHEAD bjk: low-detail hint, ignored
+		if( !token.Icmp( "lowSkippable" ) )
 		{
-			src.ReadToken( &token );
+			stage->lowSkippable = src.ParseBool();	//HUMANHEAD bjk
 			continue;
 		}
 		if( !token.Icmp( "gravity" ) )
@@ -569,7 +582,7 @@ bool idDeclParticle::Parse( const char* text, const int textLength, bool allowBi
 		idFileLocal file( fileSystem->OpenFileReadMemory( generatedFileName ) );
 		sourceChecksum = MD5_BlockChecksum( text, textLength );
 
-		if( binaryLoadParticles.GetBool() && LoadBinary( file, sourceChecksum ) )
+		if( binaryLoadParticles.GetBool() && !r_recalcParticleBounds.GetBool() && LoadBinary( file, sourceChecksum ) )
 		{
 			return true;
 		}
@@ -580,6 +593,10 @@ bool idDeclParticle::Parse( const char* text, const int textLength, bool allowBi
 	src.SkipUntilString( "{" );
 
 	depthHack = 0.0f;
+
+	// HUMANHEAD: authored bounds are kept, see r_recalcParticleBounds below
+	bounds.Clear();
+	bool hasBounds = false;
 
 	while( 1 )
 	{
@@ -618,13 +635,15 @@ bool idDeclParticle::Parse( const char* text, const int textLength, bool allowBi
 			continue;
 		}
 
-		// HUMANHEAD: precomputed editor bounds in Prey particles, bounds are derived here instead
 		if( !token.Icmp( "bounds" ) )
 		{
-			for( int i = 0; i < 6; i++ )
-			{
-				src.ParseFloat();
-			}
+			bounds[0][0] = src.ParseFloat();
+			bounds[0][1] = src.ParseFloat();
+			bounds[0][2] = src.ParseFloat();
+			bounds[1][0] = src.ParseFloat();
+			bounds[1][1] = src.ParseFloat();
+			bounds[1][2] = src.ParseFloat();
+			hasBounds = true;
 			continue;
 		}
 
@@ -639,19 +658,31 @@ bool idDeclParticle::Parse( const char* text, const int textLength, bool allowBi
 		bounds = idBounds( vec3_origin ).Expand( 8.0f );
 		return true;
 	}
-	//
-	// calculate the bounds
-	//
-	bounds.Clear();
-	for( int i = 0; i < stages.Num(); i++ )
+	// HUMANHEAD: use the authored bounds unless a recalculation was requested
+	const bool recalc = r_recalcParticleBounds.GetBool();
+	if( !hasBounds || recalc )
 	{
-		GetStageBounds( stages[i] );
-		bounds.AddBounds( stages[i]->bounds );
-	}
+		//
+		// calculate the bounds
+		//
+		for( int i = 0; i < stages.Num(); i++ )
+		{
+			GetStageBounds( stages[i] );
+			bounds.AddBounds( stages[i]->bounds );
+		}
 
-	if( bounds.GetVolume() <= 0.1f )
-	{
-		bounds = idBounds( vec3_origin ).Expand( 8.0f );
+		if( bounds.GetVolume() <= 0.1f )
+		{
+			bounds = idBounds( vec3_origin ).Expand( 8.0f );
+		}
+
+		// retail rewrites the decl source with the derived bounds on every load that has to calculate them;
+		// here this only happens when explicitly requested so loading content never writes to disk
+		if( recalc )
+		{
+			RebuildTextSource();
+			ReplaceSourceFileText();
+		}
 	}
 
 	if( allowBinaryVersion && binaryLoadParticles.GetBool() )
@@ -694,6 +725,7 @@ bool idDeclParticle::LoadBinary( idFile* file, unsigned int checksum )
 
 			file->ReadFloat( parm.from );
 			file->ReadFloat( parm.to );
+			file->ReadFloat( parm.randomp );
 		}
 	};
 
@@ -766,6 +798,7 @@ bool idDeclParticle::LoadBinary( idFile* file, unsigned int checksum )
 		file->ReadBig( s->hidden );
 		file->ReadFloat( s->boundsExpansion );
 		file->ReadFloat( s->softness );
+		file->ReadBig( s->lowSkippable );
 		file->ReadVec3( s->bounds[0] );
 		file->ReadVec3( s->bounds[1] );
 	}
@@ -804,6 +837,7 @@ void idDeclParticle::WriteBinary( idFile* file, unsigned int checksum )
 			}
 			file->WriteFloat( parm.from );
 			file->WriteFloat( parm.to );
+			file->WriteFloat( parm.randomp );
 		}
 	};
 
@@ -858,6 +892,7 @@ void idDeclParticle::WriteBinary( idFile* file, unsigned int checksum )
 		file->WriteBig( s->hidden );
 		file->WriteFloat( s->boundsExpansion );
 		file->WriteFloat( s->softness );
+		file->WriteBig( s->lowSkippable );
 		file->WriteVec3( s->bounds[0] );
 		file->WriteVec3( s->bounds[1] );
 	}
@@ -886,6 +921,7 @@ const char* idDeclParticle::DefaultDefinition() const
 {
 	return
 		"{\n"
+		"\t"	"bounds -1 -1 -1 1 1 1\n"
 		"\t"	"{\n"
 		"\t\t"		"material\t_default\n"
 		"\t\t"		"count\t20\n"
@@ -909,14 +945,18 @@ void idDeclParticle::WriteParticleParm( idFile* f, idParticleParm* parm, const c
 	}
 	else
 	{
-		f->WriteFloatString( "\"%.3f\" ", parm->from );
-		if( parm->from == parm->to )
+		f->WriteFloatString( "%.3f ", parm->from );
+		if( parm->from != parm->to )
+		{
+			f->WriteFloatString( " to %.3f", parm->to );
+		}
+		if( parm->randomp == 0.0f )	//HUMANHEAD bjk
 		{
 			f->WriteFloatString( "\n" );
 		}
 		else
 		{
-			f->WriteFloatString( " to \"%.3f\"\n", parm->to );
+			f->WriteFloatString( " with %.3f\n", parm->randomp );
 		}
 	}
 }
@@ -1023,6 +1063,10 @@ void idDeclParticle::WriteStage( idFile* f, idParticleStage* stage )
 		f->WriteFloatString( "world " );
 	}
 	f->WriteFloatString( "%.3f\n", stage->gravity );
+	if( stage->lowSkippable )	//HUMANHEAD bjk
+	{
+		f->WriteFloatString( "\t\tlowSkippable\t\t1\n" );
+	}
 	f->WriteFloatString( "\t}\n" );
 }
 
@@ -1046,6 +1090,9 @@ bool idDeclParticle::RebuildTextSource()
 	{
 		f.WriteFloatString( "\tdepthHack\t%f\n", depthHack );
 	}
+
+	// HUMANHEAD: the derived bounds are stored in the decl so they do not need to be recalculated
+	f.WriteFloatString( "\tbounds\t%.3f %.3f %.3f %.3f %.3f %.3f\n", bounds[0][0], bounds[0][1], bounds[0][2], bounds[1][0], bounds[1][1], bounds[1][2] );
 
 	for( int i = 0; i < stages.Num(); i++ )
 	{
@@ -1155,6 +1202,7 @@ idParticleStage::idParticleStage()
 	boundsExpansion = 0.0f;
 	softness = -1.0f;
 	bounds.Clear();
+	lowSkippable = false;	//HUMANHEAD bjk
 }
 
 /*
@@ -1230,6 +1278,7 @@ void idParticleStage::Default()
 	randomDistribution = true;
 	entityColor = false;
 	cycleMsec = ( particleLife + deadTime ) * 1000;
+	lowSkippable = false;	//HUMANHEAD bjk
 }
 
 /*
@@ -1922,4 +1971,5 @@ void idParticleStage::operator=( const idParticleStage& src )
 	boundsExpansion = src.boundsExpansion;
 	softness = src.softness;
 	bounds = src.bounds;
+	lowSkippable = src.lowSkippable;	//HUMANHEAD bjk
 }

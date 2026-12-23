@@ -775,6 +775,37 @@ CONSOLE_COMMAND( writeConfig, "writes a config file", NULL )
 }
 
 /*
+===============
+Com_WriteBindings_f
+
+Write the key bindings to a specific file (retail Prey, used by the menu)
+===============
+*/
+CONSOLE_COMMAND( writeBindings, "writes a bindings file", NULL )
+{
+	idStr	filename;
+	idFile* f;
+
+	if( args.Argc() != 2 )
+	{
+		commonLocal.Printf( "Usage: writebindings <filename>\n" );
+		return;
+	}
+
+	filename = args.Argv( 1 );
+	filename.DefaultFileExtension( ".binds" );
+	commonLocal.Printf( "Writing %s.\n", filename.c_str() );
+
+	f = fileSystem->OpenFileWrite( filename, "fs_savepath" );
+	if( !f )
+	{
+		return;
+	}
+	idKeyInput::WriteBindings( f );
+	fileSystem->CloseFile( f );
+}
+
+/*
 ========================
 idCommonLocal::CheckStartupStorageRequirements
 ========================
@@ -2211,66 +2242,97 @@ HUMANHEAD: picks the tip material Prey draws for the first key bound to a comman
 */
 void idCommonLocal::MaterialKeyForBinding( const char* binding, char* keyMaterial, char* key, bool& isBound )
 {
-	isBound = false;
-	keyMaterial[0] = '\0';
-	key[0] = '\0';
+	// HUMANHEAD: picks the tip material and the label for the first key bound to a command.
+	// "isBound" is the "wide" flag of hhGameLocal::GetTip (set for the wide keys with a fixed label).
+	// 256 length see prey/Prey/prey_game.cpp::GetTip
+	idStr first = idKeyInput::SingleKeyFromBinding( binding, false );
+	idStr second = idKeyInput::SingleKeyFromBinding( binding, true );
 
-	int keyNum = -1;
-	if( binding != NULL && binding[0] != '\0' )
+	key[0] = '\0';
+	isBound = false;
+
+	if( first.Length() == 0 )
 	{
-		for( int i = 0; i < K_LAST_KEY; i++ )
-		{
-			if( idKeyInput::KeyIsBoundTo( i, binding ) )
-			{
-				keyNum = i;
-				break;
-			}
-		}
+		// not bound
+		idStr::Copynz( keyMaterial, "textures/interface/tips/keywide", MAX_KEY_MATERIAL_LENGTH );
+		idStr::Copynz( key, GetLanguageDictionary()->GetString( "#str_07133" ), MAX_KEY_MATERIAL_LENGTH );
+		isBound = true;
+		return;
 	}
 
-	if( keyNum >= 0 )
+	if( !first.Icmp( "mouse1" ) )
 	{
-		const char* mouseTip = NULL;
-		switch( keyNum )
+		idStr::Copynz( keyMaterial, "textures/interface/tips/mouse1", MAX_KEY_MATERIAL_LENGTH );
+	}
+	else if( !first.Icmp( "mouse2" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/mouse2", MAX_KEY_MATERIAL_LENGTH );
+	}
+	else if( !first.Icmp( "mouse3" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/mouse3", MAX_KEY_MATERIAL_LENGTH );
+	}
+	else if( !first.Icmp( "mwheelup" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/mouseup", MAX_KEY_MATERIAL_LENGTH );
+	}
+	else if( !first.Icmp( "mwheeldown" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/mousedn", MAX_KEY_MATERIAL_LENGTH );
+	}
+	else if( !first.Icmp( "uparrow" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/uparrow", MAX_KEY_MATERIAL_LENGTH );
+	}
+	else if( !first.Icmp( "downarrow" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/downarrow", MAX_KEY_MATERIAL_LENGTH );
+	}
+	else if( !first.Icmp( "leftarrow" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/leftarrow", MAX_KEY_MATERIAL_LENGTH );
+	}
+	else if( !first.Icmp( "rightarrow" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/rightarrow", MAX_KEY_MATERIAL_LENGTH );
+	}
+	else if( !first.Icmp( "enter" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/enter", MAX_KEY_MATERIAL_LENGTH );
+		isBound = true;
+	}
+	else if( !first.Icmp( "backspace" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/backspace", MAX_KEY_MATERIAL_LENGTH );
+		isBound = true;
+	}
+	else if( !first.Icmp( "tab" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/tab", MAX_KEY_MATERIAL_LENGTH );
+		isBound = true;
+	}
+	else if( !first.Icmp( "menu" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/menu", MAX_KEY_MATERIAL_LENGTH );
+	}
+	else if( !first.Icmp( "shift" ) )
+	{
+		idStr::Copynz( keyMaterial, "textures/interface/tips/shift", MAX_KEY_MATERIAL_LENGTH );
+		isBound = true;
+	}
+	else
+	{
+		if( !first.Icmp( "printscreen" ) || !first.Icmpn( "kp_", 3 ) || !first.Icmp( "pause" ) || !first.Icmp( "capslock" ) ||
+				!first.Icmp( "lwin" ) || !first.Icmp( "rwin" ) || !first.Icmp( "ctrl" ) || !first.Icmp( "alt" ) || !first.Icmp( "space" ) ||
+				second.Length() > 3 )
 		{
-			case K_MOUSE1:
-				mouseTip = "textures/interface/tips/mouse1";
-				break;
-			case K_MOUSE2:
-				mouseTip = "textures/interface/tips/mouse2";
-				break;
-			case K_MOUSE3:
-				mouseTip = "textures/interface/tips/mouse3";
-				break;
-			case K_MWHEELDOWN:
-				mouseTip = "textures/interface/tips/mousedn";
-				break;
-			case K_MWHEELUP:
-				mouseTip = "textures/interface/tips/mouseup";
-				break;
-			default:
-				break;
-		}
-
-		if( mouseTip != NULL )
-		{
-			idStr::Copynz( keyMaterial, mouseTip, MAX_KEY_MATERIAL_LENGTH );
+			idStr::Copynz( keyMaterial, "textures/interface/tips/keywide", MAX_KEY_MATERIAL_LENGTH );
 		}
 		else
 		{
-			const char* name = idKeyInput::KeyNumToString( ( keyNum_t )keyNum );
-			if( name != NULL && name[0] != '\0' )
-			{
-				isBound = idStr::Length( name ) > 1;
-				idStr::Copynz( key, name, MAX_KEY_MATERIAL_LENGTH );
-				idStr::ToLower( key );
-			}
+			idStr::Copynz( keyMaterial, "textures/interface/tips/key", MAX_KEY_MATERIAL_LENGTH );
 		}
-	}
-
-	if( keyMaterial[0] == '\0' )
-	{
-		idStr::Copynz( keyMaterial, isBound ? "textures/interface/tips/keywide" : "textures/interface/tips/key", MAX_KEY_MATERIAL_LENGTH );
+		idStr::Copynz( key, second.c_str(), MAX_KEY_MATERIAL_LENGTH );
 	}
 }
 

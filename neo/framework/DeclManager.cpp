@@ -944,7 +944,7 @@ void idDeclManagerLocal::Init()
 	cmdSystem->AddCommand( "listParticles", idListDecls_f<DECL_PARTICLE>, CMD_FL_SYSTEM, "lists particle systems", idCmdSystem::ArgCompletion_String<listDeclStrings> );
 	cmdSystem->AddCommand( "listAF", idListDecls_f<DECL_AF>, CMD_FL_SYSTEM, "lists articulated figures", idCmdSystem::ArgCompletion_String<listDeclStrings> );
 	cmdSystem->AddCommand( "listAtmos", idListDecls_f<DECL_ATMOS>, CMD_FL_SYSTEM, "lists atmos decls", idCmdSystem::ArgCompletion_String<listDeclStrings> );
-	cmdSystem->AddCommand( "listBeams", idListDecls_f<DECL_BEAM>, CMD_FL_SYSTEM, "lists beam decls", idCmdSystem::ArgCompletion_String<listDeclStrings> );
+	cmdSystem->AddCommand( "listBeams", idListDecls_f<DECL_BEAM>, CMD_FL_SYSTEM, "lists beams", idCmdSystem::ArgCompletion_String<listDeclStrings> );
 
 	cmdSystem->AddCommand( "printTable", idPrintDecls_f<DECL_TABLE>, CMD_FL_SYSTEM, "prints a table", idCmdSystem::ArgCompletion_Decl<DECL_TABLE> );
 	cmdSystem->AddCommand( "printMaterial", idPrintDecls_f<DECL_MATERIAL>, CMD_FL_SYSTEM, "prints a material", idCmdSystem::ArgCompletion_Decl<DECL_MATERIAL> );
@@ -956,7 +956,7 @@ void idDeclManagerLocal::Init()
 	cmdSystem->AddCommand( "printParticle", idPrintDecls_f<DECL_PARTICLE>, CMD_FL_SYSTEM, "prints a particle system", idCmdSystem::ArgCompletion_Decl<DECL_PARTICLE> );
 	cmdSystem->AddCommand( "printAF", idPrintDecls_f<DECL_AF>, CMD_FL_SYSTEM, "prints an articulated figure", idCmdSystem::ArgCompletion_Decl<DECL_AF> );
 	cmdSystem->AddCommand( "printAtmos", idPrintDecls_f<DECL_ATMOS>, CMD_FL_SYSTEM, "prints an atmosphere", idCmdSystem::ArgCompletion_Decl<DECL_ATMOS> );
-	cmdSystem->AddCommand( "printBeam", idPrintDecls_f<DECL_BEAM>, CMD_FL_SYSTEM, "prints a beam decl", idCmdSystem::ArgCompletion_Decl<DECL_BEAM> );
+	cmdSystem->AddCommand( "printBeam", idPrintDecls_f<DECL_BEAM>, CMD_FL_SYSTEM, "prints a beam", idCmdSystem::ArgCompletion_Decl<DECL_BEAM> );
 
 	cmdSystem->AddCommand( "listHuffmanFrequencies", ListHuffmanFrequencies_f, CMD_FL_SYSTEM, "lists decl text character frequencies" );
 
@@ -1802,6 +1802,15 @@ const idDeclSkin* idDeclManagerLocal::SkinByIndex( int index, bool forceParse )
 
 const idSoundShader* idDeclManagerLocal::FindSound( const char* name, bool makeDefault )
 {
+	// HUMANHEAD: with gore disabled a "<name>_nogore" sound shader takes precedence
+	if( cvarSystem->GetCVarBool( "g_nogore" ) )
+	{
+		const idSoundShader* shader = static_cast<const idSoundShader*>( FindType( DECL_SOUND, va( "%s_nogore", name ), false ) );
+		if( shader )
+		{
+			return shader;
+		}
+	}
 	return static_cast<const idSoundShader*>( FindType( DECL_SOUND, name, makeDefault ) );
 }
 

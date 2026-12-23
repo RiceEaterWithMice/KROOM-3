@@ -94,6 +94,7 @@ public:
 	virtual int				ReadVec2( idVec2& vec );
 	virtual int				ReadVec3( idVec3& vec );
 	virtual int				ReadVec4( idVec4& vec );
+	virtual int				ReadVec5( idVec5& vec );		// HUMANHEAD
 	virtual int				ReadVec6( idVec6& vec );
 	virtual int				ReadMat3( idMat3& mat );
 
@@ -110,6 +111,7 @@ public:
 	virtual int				WriteVec2( const idVec2& vec );
 	virtual int				WriteVec3( const idVec3& vec );
 	virtual int				WriteVec4( const idVec4& vec );
+	virtual int				WriteVec5( const idVec5& vec );	// HUMANHEAD
 	virtual int				WriteVec6( const idVec6& vec );
 	virtual int				WriteMat3( const idMat3& mat );
 

@@ -244,6 +244,8 @@ public:
 	virtual idFile* 		OpenExplicitFileRead( const char* OSPath ) = 0;
 	// Opens a file for writing to a full OS path.
 	virtual idFile* 		OpenExplicitFileWrite( const char* OSPath ) = 0;
+	// HUMANHEAD pdm: Opens a file for appending to a full OS path.
+	virtual idFile* 		OpenExplicitFileAppend( const char* OSPath, bool sync = false ) = 0;
 	// opens a zip container
 	virtual idFile_Cached* 	OpenExplicitPakFile( const char* OSPath ) = 0;
 	// Opens a file for reading, but allows the file system to return data in chunks through the pipeline interface.

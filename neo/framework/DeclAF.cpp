@@ -436,7 +436,7 @@ bool idDeclAF::WriteBody( idFile* f, const idDeclAF_Body& body ) const
 		f->WriteFloatString( "\tfriction %f, %f, %f\n", body.linearFriction, body.angularFriction, body.contactFriction );
 	}
 	f->WriteFloatString( "\tcontents %s\n", ContentsToString( body.contents, str ) );
-	f->WriteFloatString( "\tclipMask %s\n", ContentsToString( body.clipMask, str ) );
+	f->WriteFloatString( "\tclipMask %s\n", ClipMaskToString( body.clipMask, str ) );
 	f->WriteFloatString( "\tselfCollision %d\n", body.selfCollision );
 	if( body.frictionDirection.ToVec3() != vec3_origin )
 	{
@@ -658,7 +658,7 @@ bool idDeclAF::WriteSettings( idFile* f ) const
 	f->WriteFloatString( "\tmaxMoveTime %f\n", maxMoveTime );
 	f->WriteFloatString( "\ttotalMass %f\n", totalMass );
 	f->WriteFloatString( "\tcontents %s\n", ContentsToString( contents, str ) );
-	f->WriteFloatString( "\tclipMask %s\n", ContentsToString( clipMask, str ) );
+	f->WriteFloatString( "\tclipMask %s\n", ClipMaskToString( clipMask, str ) );
 	f->WriteFloatString( "\tselfCollision %d\n", selfCollision );
 	f->WriteFloatString( "}\n" );
 	return true;
@@ -761,6 +761,64 @@ int idDeclAF::ContentsFromString( const char* str )
 		{
 			c |= CONTENTS_MONSTERCLIP;
 		}
+		else if( token.Icmp( "shootable" ) == 0 )
+		{
+			c |= CONTENTS_SHOOTABLE;
+		}
+		else if( token == "," )
+		{
+			continue;
+		}
+		else
+		{
+			return c;
+		}
+	}
+	return c;
+}
+
+/*
+================
+idDeclAF::ClipMaskFromString
+================
+*/
+int idDeclAF::ClipMaskFromString( const char* str )
+{
+	int c;
+	idToken token;
+	idLexer src( str, idStr::Length( str ), "idDeclAF::ClipMaskFromString" );
+
+	c = 0;
+	while( src.ReadToken( &token ) )
+	{
+		if( token.Icmp( "none" ) == 0 )
+		{
+			c = 0;
+		}
+		else if( token.Icmp( "solid" ) == 0 )
+		{
+			c |= CONTENTS_SOLID | CONTENTS_FORCEFIELD;
+		}
+		else if( token.Icmp( "body" ) == 0 )
+		{
+			c |= CONTENTS_BODY;
+		}
+		else if( token.Icmp( "corpse" ) == 0 )
+		{
+			c |= CONTENTS_CORPSE;
+		}
+		else if( token.Icmp( "playerclip" ) == 0 )
+		{
+			c |= CONTENTS_PLAYERCLIP;
+		}
+		else if( token.Icmp( "monsterclip" ) == 0 )
+		{
+			c |= CONTENTS_MONSTERCLIP;
+		}
+		else if( token.Icmp( "shootable" ) == 0 )
+		{
+			c |= CONTENTS_SHOOTABLE;
+		}
 		else if( token == "," )
 		{
 			continue;
@@ -779,6 +837,61 @@ idDeclAF::ContentsToString
 ================
 */
 const char* idDeclAF::ContentsToString( const int contents, idStr& str )
+{
+	str = "";
+	if( contents & CONTENTS_SOLID )
+	{
+		if( str.Length() )
+		{
+			str += ", ";
+		}
+		str += "solid";
+	}
+	if( contents & CONTENTS_BODY )
+	{
+		if( str.Length() )
+		{
+			str += ", ";
+		}
+		str += "body";
+	}
+	if( contents & CONTENTS_CORPSE )
+	{
+		if( str.Length() )
+		{
+			str += ", ";
+		}
+		str += "corpse";
+	}
+	if( contents & CONTENTS_PLAYERCLIP )
+	{
+		if( str.Length() )
+		{
+			str += ", ";
+		}
+		str += "playerclip";
+	}
+	if( contents & CONTENTS_MONSTERCLIP )
+	{
+		if( str.Length() )
+		{
+			str += ", ";
+		}
+		str += "monsterclip";
+	}
+	if( str[0] == '\0' )
+	{
+		str = "none";
+	}
+	return str.c_str();
+}
+
+/*
+================
+idDeclAF::ClipMaskToString
+================
+*/
+const char* idDeclAF::ClipMaskToString( const int contents, idStr& str )
 {
 	str = "";
 	if( contents & CONTENTS_SOLID )
@@ -905,6 +1018,29 @@ bool idDeclAF::ParseContents( idLexer& src, int& c ) const
 		str += ",";
 	}
 	c = ContentsFromString( str );
+	return true;
+}
+
+/*
+================
+idDeclAF::ParseClipMask
+================
+*/
+bool idDeclAF::ParseClipMask( idLexer& src, int& c ) const
+{
+	idToken token;
+	idStr str;
+
+	while( src.ReadToken( &token ) )
+	{
+		str += token;
+		if( !src.CheckTokenString( "," ) )
+		{
+			break;
+		}
+		str += ",";
+	}
+	c = ClipMaskFromString( str );
 	return true;
 }
 
@@ -1098,7 +1234,7 @@ bool idDeclAF::ParseBody( idLexer& src )
 		}
 		else if( !token.Icmp( "clipMask" ) )
 		{
-			ParseContents( src, body->clipMask );
+			ParseClipMask( src, body->clipMask );
 		}
 		else if( !token.Icmp( "selfCollision" ) )
 		{
@@ -1768,7 +1904,7 @@ bool idDeclAF::ParseSettings( idLexer& src )
 		}
 		else if( !token.Icmp( "clipMask" ) )
 		{
-			ParseContents( src, clipMask );
+			ParseClipMask( src, clipMask );
 		}
 		else if( !token.Icmp( "selfCollision" ) )
 		{

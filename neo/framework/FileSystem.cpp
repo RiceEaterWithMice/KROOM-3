@@ -164,6 +164,7 @@ public:
 	virtual idFile* 		OpenFileByMode( const char* relativePath, fsMode_t mode );
 	virtual idFile* 		OpenExplicitFileRead( const char* OSPath );
 	virtual idFile* 		OpenExplicitFileWrite( const char* OSPath );
+	virtual idFile* 		OpenExplicitFileAppend( const char* OSPath, bool sync = false );
 	virtual idFile_Cached* 	OpenExplicitPakFile( const char* OSPath );
 	virtual bool			OpenPipelineFileForReading( idFile_SaveGamePipelined* pipe, idFile* file );
 	virtual void			CloseFile( idFile* f );
@@ -4869,6 +4870,49 @@ idFile* idFileSystemLocal::OpenExplicitFileWrite( const char* OSPath )
 	f->mode = ( 1 << FS_WRITE );
 	f->handleSync = false;
 	f->fileSize = 0;
+
+	return f;
+}
+
+/*
+===========
+idFileSystemLocal::OpenExplicitFileAppend
+
+HUMANHEAD pdm: opens a file for appending to a full OS path
+===========
+*/
+idFile* idFileSystemLocal::OpenExplicitFileAppend( const char* OSPath, bool sync )
+{
+	idFile_Permanent* f;
+
+	if( !IsInitialized() )
+	{
+		common->FatalError( "Filesystem call made without initialization\n" );
+	}
+
+	idStr path = OSPath;
+	path.BackSlashesToSlashes();
+
+	if( fs_debug.GetInteger() )
+	{
+		common->Printf( "idFileSystem::OpenExplicitFileAppend: %s\n", path.c_str() );
+	}
+
+	common->DPrintf( "writing to: %s\n", path.c_str() );
+	CreateOSPath( path );
+
+	f = new( TAG_IDFILE ) idFile_Permanent();
+	f->o = OpenOSFile( path, FS_APPEND );
+	if( !f->o )
+	{
+		delete f;
+		return NULL;
+	}
+	f->name = path;
+	f->fullPath = path;
+	f->mode = ( 1 << FS_WRITE ) + ( 1 << FS_APPEND );
+	f->handleSync = sync;
+	f->fileSize = DirectFileLength( f->o );
 
 	return f;
 }
