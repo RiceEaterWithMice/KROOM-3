@@ -907,6 +907,21 @@ Handles history and console scrollback
 void idConsoleLocal::KeyDownEvent( int key )
 {
 
+	// HUMANHEAD: ctrl+shift+alt+<key> puts that key's binding on the console line
+	if( key != K_LALT && key != K_RALT && key != K_LCTRL && key != K_RCTRL && key != K_LSHIFT && key != K_RSHIFT &&
+			( idKeyInput::IsDown( K_LCTRL ) || idKeyInput::IsDown( K_RCTRL ) ) &&
+			( idKeyInput::IsDown( K_LSHIFT ) || idKeyInput::IsDown( K_RSHIFT ) ) &&
+			( idKeyInput::IsDown( K_LALT ) || idKeyInput::IsDown( K_RALT ) ) )
+	{
+		const char* binding = idKeyInput::GetBinding( key );
+		consoleField.Clear();
+		for( int i = 0; binding[i]; i++ )
+		{
+			consoleField.CharEvent( binding[i] );
+		}
+		return;
+	}
+
 	// Execute F key bindings
 	if( key >= K_F1 && key <= K_F12 )
 	{

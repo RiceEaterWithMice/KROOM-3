@@ -48,6 +48,18 @@ public:
 
 	float					TableLookup( float index ) const;
 
+	// HUMANHEAD: aob - interfaces to allow integrating tables
+	virtual int				NumElements() const
+	{
+		return values.Num();
+	}
+	virtual float			Integrate( float frac ) const;
+
+protected:
+	virtual float			IntegratePreviousAreas( int numAreas, float inverseNumAreas ) const;
+	virtual float			IntegrateArea( int fromElement, int toElement, float inverseNumAreas ) const;
+	// HUMANHEAD END
+
 private:
 	bool					clamp;
 	bool					snap;

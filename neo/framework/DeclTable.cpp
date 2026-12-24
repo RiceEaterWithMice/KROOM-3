@@ -32,6 +32,53 @@ If you have questions concerning this license or the applicable additional terms
 
 /*
 =================
+idDeclTable::Integrate
+
+HUMANHEAD: area under the table curve from 0 to frac (retail behaviour: the table is split into NumElements()-2 areas)
+=================
+*/
+float idDeclTable::Integrate( float frac ) const
+{
+	float numAreas = ( float )NumElements() - 2.0f;
+	if( numAreas > 0.0f )
+	{
+		float inverseNumAreas = 1.0f / numAreas;
+		int area = ( int )( numAreas * frac );
+		float previous = IntegratePreviousAreas( area, inverseNumAreas );
+		float t = fmodf( frac, inverseNumAreas );
+		float v0 = values[area];
+		float v1 = values[area + 1];
+		return ( ( v0 - v1 ) * t * 0.5f + v0 ) * t + previous;
+	}
+	return 0.0f;
+}
+
+/*
+=================
+idDeclTable::IntegrateArea
+=================
+*/
+float idDeclTable::IntegrateArea( int fromElement, int toElement, float inverseNumAreas ) const
+{
+	return ( values[fromElement] + values[toElement] ) * 0.5f * inverseNumAreas;
+}
+
+/*
+=================
+idDeclTable::IntegratePreviousAreas
+=================
+*/
+float idDeclTable::IntegratePreviousAreas( int numAreas, float inverseNumAreas ) const
+{
+	if( numAreas > 0 )
+	{
+		return IntegratePreviousAreas( numAreas - 1, inverseNumAreas ) + IntegrateArea( numAreas - 1, numAreas, inverseNumAreas );
+	}
+	return 0.0f;
+}
+
+/*
+=================
 idDeclTable::TableLookup
 =================
 */
