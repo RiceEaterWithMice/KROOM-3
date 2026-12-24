@@ -761,7 +761,17 @@ void PutPrimitivesInAreas( uEntity_t* e )
 				continue;
 			}
 
-			if( !entity->mapEntity->epairs.GetBool( "inline" ) && !inlineAll )
+			// HUMANHEAD: neverInline overrides both inline and inlineAllStatics
+			bool inlineThis = entity->mapEntity->epairs.GetBool( "inline" );
+			if( entity->mapEntity->epairs.GetBool( "neverInline" ) )
+			{
+				if( inlineThis )
+				{
+					common->Warning( "%s has both inline and neverInline set.  Not inlining.\n", entity->mapEntity->epairs.GetString( "name" ) );
+				}
+				continue;
+			}
+			if( !inlineThis && !inlineAll )
 			{
 				continue;
 			}
