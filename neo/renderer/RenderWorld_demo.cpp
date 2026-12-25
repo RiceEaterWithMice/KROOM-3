@@ -407,6 +407,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile* readDemo, renderView_t
 			{
 				common->Printf( "DC_END_FRAME\n" );
 			}
+			readDemo->framesRead++;		// HUMANHEAD
 			return true;
 		}
 		default:

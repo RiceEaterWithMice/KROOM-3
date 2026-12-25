@@ -69,6 +69,11 @@ public:
 	int				Read( void* buffer, int len );
 	int				Write( const void* buffer, int len );
 
+	// HUMANHEAD: frame count lives in the file header (int right after the compression type);
+	// numFrames is bumped by the renderer as it writes DC_END_FRAME, framesRead by the render world as it reads it
+	int				numFrames;
+	int				framesRead;
+
 private:
 	static idCompressor* AllocCompressor( int type );
 

@@ -878,6 +878,7 @@ void idRenderSystemLocal::WriteEndFrame()
 {
 	common->WriteDemo()->WriteInt( DS_RENDER );
 	common->WriteDemo()->WriteInt( DC_END_FRAME );
+	common->WriteDemo()->numFrames++;		// HUMANHEAD: recorded in the demo header on close
 }
 
 /*

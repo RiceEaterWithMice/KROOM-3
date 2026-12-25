@@ -48,6 +48,8 @@ idDemoFile::idDemoFile()
 	fileImage = NULL;
 	compressor = NULL;
 	writing = false;
+	numFrames = 0;		// HUMANHEAD
+	framesRead = 0;		// HUMANHEAD
 }
 
 /*
@@ -122,12 +124,17 @@ bool idDemoFile::OpenForReading( const char* fileName )
 	if( memcmp( magicBuffer, DEMO_MAGIC, magicLen ) == 0 )
 	{
 		f->ReadInt( compression );
+		// HUMANHEAD: retail header carries the number of frames after the compression type
+		framesRead = 0;
+		f->ReadInt( numFrames );
 	}
 	else
 	{
 		// Ideally we would error out if the magic string isn't there,
 		// but for backwards compatibility we are going to assume it's just an uncompressed demo file
 		compression = 0;
+		numFrames = 0;		// HUMANHEAD: unknown for headerless demos
+		framesRead = 0;
 		f->Rewind();
 	}
 
@@ -188,6 +195,9 @@ bool idDemoFile::OpenForWriting( const char* fileName )
 
 	f->Write( DEMO_MAGIC, sizeof( DEMO_MAGIC ) );
 	f->WriteInt( com_compressDemos.GetInteger() );
+	// HUMANHEAD: frame count placeholder, patched in Close()
+	numFrames = 0;
+	f->WriteInt( 0 );
 	f->Flush();
 
 	compressor = AllocCompressor( com_compressDemos.GetInteger() );
@@ -210,6 +220,14 @@ void idDemoFile::Close()
 
 	if( f )
 	{
+		if( writing )
+		{
+			// HUMANHEAD: patch the frame count into the header (right after magic + compression type)
+			if( f->Seek( sizeof( DEMO_MAGIC ) + sizeof( int ), FS_SEEK_SET ) != -1 )
+			{
+				f->WriteInt( numFrames );
+			}
+		}
 		fileSystem->CloseFile( f );
 		f = NULL;
 	}
